@@ -9,7 +9,7 @@
 - Builds H3 resolution-9 cells with per-cell features and stores them in Supabase.
 - Scrapes unegui.mn and remax.mn every night, then geocodes, de-duplicates and stores the listings.
 
-A Next.js app on Vercel reads the precomputed rows. It uses Claude to parse the query and to write the explanations. It scores cells deterministically in TypeScript and renders one MapLibre GL map. The map shows OSM buildings in 3D, like Google Maps, using the OpenFreeMap vector style, and «3D харах» tilts and flies the map to a zone. Decided with Tsepu on 12-04: Google 3D Tiles were rejected (UB coverage doubtful, no per-building click, terms of use and cost). Clicking a building shows nothing for now; building ids stay in the data so it can be added later. The three.js diorama from `~/Sukhbaatar square` is out of scope.
+A Next.js app on Vercel reads the precomputed rows. It uses Claude to parse the query and to write the explanations. It scores cells deterministically in TypeScript and renders one MapLibre GL map. The map shows OSM buildings in 3D, like Google Maps, using the OpenFreeMap vector style, and «3D харах» tilts and flies the map to a zone. Decided with Tsepu on 12-04: Google 3D Tiles were rejected (UB coverage doubtful, no per-building click, terms of use and cost). Clicking a building shows nothing for now; building ids stay in the data so it can be added later. The three.js diorama is out of scope. If it is used at all (e.g. as a demo link), use the capstone copy `../sukhbaatar-3d-capstone`, never the original `~/Sukhbaatar square`, which Tsepu develops separately as a museum project.
 
 **Tech Stack:**
 - Pipeline: Python 3.12+, `osmium` (pyosmium), `h3` v4, `shapely`, `psycopg[binary]` v3, `httpx`, `selectolax`, `anthropic`, `pytest`
