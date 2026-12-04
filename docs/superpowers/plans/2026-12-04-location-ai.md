@@ -9,11 +9,11 @@
 - Builds H3 resolution-9 cells with per-cell features and stores them in Supabase.
 - Scrapes unegui.mn and remax.mn every night, then geocodes, de-duplicates and stores the listings.
 
-A Next.js app on Vercel reads the precomputed rows. It uses Claude to parse the query and to write the explanations. It scores cells deterministically in TypeScript and renders a Leaflet map and a three.js site view. The 3D view reuses the geometry modules from `~/Sukhbaatar square`.
+A Next.js app on Vercel reads the precomputed rows. It uses Claude to parse the query and to write the explanations. It scores cells deterministically in TypeScript and renders one MapLibre GL map. The map shows OSM buildings in 3D, like Google Maps, using the OpenFreeMap vector style, and «3D харах» tilts and flies the map to a zone. Decided with Tsepu on 12-04: Google 3D Tiles were rejected (UB coverage doubtful, no per-building click, terms of use and cost). Clicking a building shows nothing for now; building ids stay in the data so it can be added later. The three.js diorama from `~/Sukhbaatar square` is out of scope.
 
 **Tech Stack:**
 - Pipeline: Python 3.12+, `osmium` (pyosmium), `h3` v4, `shapely`, `psycopg[binary]` v3, `httpx`, `selectolax`, `anthropic`, `pytest`
-- Web: Next.js (current, App Router, TypeScript), Tailwind, `@supabase/supabase-js`, `zod`, `@anthropic-ai/sdk`, `h3-js`, `leaflet` + `react-leaflet`, `three@0.160.0`, `vitest`
+- Web: Next.js (current, App Router, TypeScript), Tailwind, `@supabase/supabase-js`, `zod`, `@anthropic-ai/sdk`, `h3-js`, `maplibre-gl`, `vitest`
 - Infrastructure: Supabase Postgres, Vercel, GitHub Actions
 
 **Spec:** `docs/superpowers/specs/2026-12-04-location-ai-design.md` (Mongolian). Read it before any task.
@@ -25,7 +25,7 @@ A Next.js app on Vercel reads the precomputed rows. It uses Claude to parse the 
 - Never store a lister's phone number, name or photos. Never republish a listing's photos or full text. Store only: source, source URL, title (with PII scrubbed), area m², monthly rent ₮, floor, district, khoroo, point, location precision, first_seen, last_seen, active.
 - Scrapers wait at least 2 seconds between requests to the same host. They never request a path that the host's robots.txt disallows (unegui: `/api`, `/meta`, `/admin`, `/moderator`, `/profile`, `*/edit`, `*/hide`, `*/author`, `/ru/`, `/en/`, `/map/`, `/static/`, `/get_banner/`).
 - If a site's terms are found to forbid automated collection, stop scraping that source. The switch is `SOURCES_ENABLED` (Task 9).
-- Every page shows OSM attribution: `© OpenStreetMap contributors`.
+- Every page shows the attribution `© OpenStreetMap contributors` and `OpenFreeMap` (the MapLibre attribution control must stay on).
 - Building height rule: use the `height` tag if numeric. Otherwise `building:levels × 3.35 + 1.3`. Otherwise 10 m, with `has_levels = false`.
 - Scoring is deterministic: the same query and the same data give the same ranking. Ties break by H3 id ascending. The LLM never produces scores or numbers.
 - No invented numbers. The explanation text may contain only numbers present in the facts passed to it (Task 15).
@@ -446,9 +446,8 @@ web/
   app/api/feedback/route.ts, app/api/site/route.ts
   app/bot/page.tsx     crawler info page
   app/admin/page.tsx   status (Basic Auth via middleware.ts)
-  components/QueryBox.tsx, Chips.tsx, ZoneMap.tsx, ResultList.tsx, Site3D.tsx, Sources.tsx
-  lib/three/           vendored from ~/Sukhbaatar square/src: buildings.js, facade.js, materials.js, sky.js, post.js
-  lib/three/siteScene.ts
+  components/QueryBox.tsx, Chips.tsx, ZoneMap.tsx, ResultList.tsx, Sources.tsx
+  lib/mapLayers.ts     pure builders for the GeoJSON layers (zones, rings, pins)
 ```
 
 ### Task 11: Next.js app and pure scoring
@@ -566,7 +565,8 @@ interface ScoredCell { h3: string; lat: number; lon: number; score: number; flag
   - Button: «Хайх»
   - Submitting calls `/api/parse` and then `/api/search`.
 - Chips: «Бид ингэж ойлголоо:». One chip each for type, segments, budget and area. Clicking a chip edits it with a select or number input. An edit re-runs `/api/search` only, not `/api/parse`.
-- ZoneMap (Leaflet, OSM tiles)
+- ZoneMap (MapLibre GL, style `https://tiles.openfreemap.org/styles/liberty`)
+  - Check in Step 4 that the style's building layer extrudes heights (`fill-extrusion`). If it does not, add a `fill-extrusion` layer on the style's `building` source-layer using `render_height` / `render_min_height`.
   - h3 polygons via `h3-js` `cellToBoundary`, coloured by score in 5 quantile steps.
   - Low-data cells are grey `#9ca3af` with a tooltip «Мэдээлэл дутуу».
   - The 3 picked zones are outlined and numbered.
@@ -575,7 +575,7 @@ interface ScoredCell { h3: string; lat: number; lon: number; score: number; flag
   - the top 3 positive and top 2 negative contributions, using Mongolian feature labels from a `FEATURE_LABELS_MN` map in `web/lib/labels.ts`
   - each flag as a badge: `over_budget` «Төсвөөс давж магадгүй», `rent_unknown` «Түрээсийн мэдээлэл алга», `low_data` «Мэдээлэл дутуу», `guess_profile` «Таамаг (жагсаалтад ороогүй төрөл)»
   - listings with «Үзэх ↗» linking to each source URL (`target=_blank`, `rel=noopener nofollow`). If `no_matching_listing`, show «Таны төсөвт тохирох зар олдсонгүй».
-  - a button «3D харах», which opens Task 17
+  - a button «3D харах», which flies the map to the zone in 3D (Task 17)
 - Feedback: «Тус болсон уу? 👍 👎» → `POST /api/feedback {query_id, helpful}`.
 - A one-line notice under the box: «Хайлтыг нэргүйгээр хадгалж, үйлчилгээг сайжруулахад ашиглана.»
 - Sources footer: «Эх сурвалж: © OpenStreetMap contributors · unegui.mn · remax.mn · өгөгдөл шинэчилсэн: <max(cells.updated_at)>»
@@ -583,7 +583,7 @@ interface ScoredCell { h3: string; lat: number; lon: number; score: number; flag
 
 - [ ] **Step 1: Write failing test** `chips_edit_budget_triggers_search_only`.
 - [ ] **Step 2:** Run it. Expected: FAIL.
-- [ ] **Step 3:** Implement. Load ZoneMap with `dynamic(..., { ssr: false })`.
+- [ ] **Step 3:** Implement. Load ZoneMap with `dynamic(..., { ssr: false })`. Start at pitch 0 (2D) over UB, centre (47.918, 106.917), zoom 11.
 - [ ] **Step 4:** Run it. Expected: PASS. Then `npm run dev` and run the coffee query in a browser. Take screenshots of the full page, a grey low-data cell tooltip, and a zone with listings. Check the mobile width at 390 px.
 - [ ] **Step 5:** Commit `feat(web): search page`.
 
@@ -621,36 +621,34 @@ interface ScoredCell { h3: string; lat: number; lon: number; score: number; flag
 
 ---
 
-## Phase D — 3D site view (12-11 → 12-14; first to cut if behind on 12-13)
+## Phase D — 3D zone view (12-11 → 12-13; first to cut if behind on 12-13)
 
-### Task 17: Site endpoint and 3D component
+### Task 17: 3D zone view on the same map
 
 **Files:**
-- Create: `web/app/api/site/route.ts`, `web/lib/three/siteScene.ts`, `web/components/Site3D.tsx`
-- Copy unchanged, keeping their header comments and adding a line `// vendored from ~/Sukhbaatar square/src/<file> @ <git sha>`: `web/lib/three/{buildings.js,facade.js,materials.js,sky.js,post.js}`. Copy any of their local imports too (e.g. `textures.js`). Run `grep "^import" ~/Sukhbaatar\ square/src/{buildings,facade,materials,sky,post}.js` to find them.
-- Test: `web/lib/three/project.test.ts`
+- Create: `web/lib/mapLayers.ts`, `web/app/api/site/route.ts`
+- Modify: `web/components/ZoneMap.tsx`, `web/components/ResultList.tsx`
+- Test: `web/lib/mapLayers.test.ts`
 
 **Interfaces:**
-- `GET /api/site?h3=<cell>` → `{center:{lat,lon}, buildings:[{footprint, height_m, kind, name?}], pois:[{lat,lon,kind,name?}], listings: ListingRow[]}`. It returns items within 1000 m of the cell centre, with candidates from `gridDisk(cell, 4)`.
-- `project(lat, lon, lat0, lon0) -> [x, z]` with `x = (lon-lon0)·111320·cos(lat0°)` and `z = -(lat-lat0)·110574`. Metres, +x east, +z south, as in the 3D project.
-- `createSiteScene(container: HTMLElement, site: SiteData) -> { dispose(): void }`
-  - Buildings: `buildingGeometry(pts, h, seed=id)`, merged by material. Kinds are coloured by the materials map; competitor POIs of the query's business type are pins in `#dc2626`.
-  - Bus stops: blue pins. Listings: gold pins.
-  - Rings at 300 / 500 / 1000 m (thin lines) with labels.
-  - Camera: orbit, starting at ~700 m distance looking at the centre. The sky is fixed at 15:00.
-  - Corner label «© OpenStreetMap contributors».
-  - Message «Энэ бүсэд OSM-д барилга бүртгэгдээгүй байна» when `buildings.length === 0`.
-- `Site3D.tsx`: a modal opened by «3D харах», loaded with `dynamic(..., {ssr:false})`. It calls `dispose()` on close.
+- `GET /api/site?h3=<cell>&type=<BusinessType>` → `{center:{lat,lon}, pois:[{lat,lon,kind,name?}], listings: ListingRow[]}`. Items are within 1000 m of the cell centre; candidates come from `gridDisk(cell, 4)`. `pois` holds only competitors of `type` plus bus stops.
+- `ringsGeoJSON(lat, lon, radii = [300, 500, 1000]) -> FeatureCollection<LineString>`: 64-point circles, each feature has `properties.radius_m`.
+- `pinsGeoJSON(site, type) -> FeatureCollection<Point>`: `properties.pin` ∈ `competitor` | `bus_stop` | `listing`.
+- «3D харах» runs `map.flyTo({center, zoom: 16, pitch: 60, bearing: -20})`, adds ring and pin layers, and shows a «2D руу буцах» button that resets the pitch to 0 and removes those layers.
+- Pin colours: competitor `#dc2626`, bus stop `#2563eb`, listing `#d97706`. Ring labels «300 м», «500 м», «1 км».
+- Clicking a building does nothing (decided 12-04). Do not add building click handlers.
 
-- [ ] **Step 1: Write failing tests** `project_origin_is_zero`, and `project_100m_east` (lon + 100/(111320·cos lat0) → x≈100, z≈0).
+- [ ] **Step 1: Write failing tests**
+  - `rings_have_expected_radius`: every vertex of the 500 m ring is within 500 ± 5 m (haversine) of the centre.
+  - `pins_tag_kinds`: 1 competitor, 1 bus stop and 1 listing in → 3 features with the right `pin` values.
 - [ ] **Step 2:** Run them. Expected: FAIL.
-- [ ] **Step 3:** Implement the endpoint, `siteScene.ts` and the modal.
+- [ ] **Step 3:** Implement the endpoint, `mapLayers.ts` and the map changes.
 - [ ] **Step 4:** Run the tests. Expected: PASS. Then check in the browser and take screenshots:
-  - (a) the Бага тойруу zone: buildings appear, rings and pins are visible, no black metallic surfaces (`scene.environment` is set via `sky.js`)
-  - (b) a zone from an outer district
-  - (c) the empty-zone message
-  - (d) closing and reopening 5 times does not grow memory, measured with the browser performance monitor
-- [ ] **Step 5:** Commit `feat(web): 3D site view`.
+  - (a) a Бага тойруу zone: 3D buildings with height, rings and pins
+  - (b) an outer-district zone
+  - (c) the «2D руу буцах» button restores the view
+  - (d) the 390 px mobile width
+- [ ] **Step 5:** Commit `feat(web): 3D zone view`.
 
 ---
 
@@ -677,7 +675,7 @@ interface ScoredCell { h3: string; lat: number; lon: number; score: number; flag
 
 ## Cut order if behind (from spec §9)
 
-1. Task 17 (3D). On 12-13, if Tasks 11–14 are not stable, skip it. The demo links to `sukhbaatar-square-3d.vercel.app` instead.
+1. Task 17 (3D zone view). On 12-13, if Tasks 11–14 are not stable, skip it. The map stays 2D, and the user can still tilt it by hand.
 2. Task 7 (remax)
 3. Price history: `listing_prices` writes stay, but no UI ever needed them.
 4. Task 15 (explanations). The UI shows deterministic fact lines instead.
