@@ -1,0 +1,7 @@
+# ноорог — маркетерууд батална
+segment,label_mn,feature,delta
+office_workers,Оффисын ажилтан,office_count,0.20
+students,Оюутан,university_count,0.30
+families,Гэр бүл,res_floor_m2,0.20
+families,Гэр бүл,school_count,0.15
+general,Ерөнхий,,
