@@ -1,0 +1,9 @@
+.env*
+node_modules/
+.venv/
+data/osm/
+*.pbf
+.next/
+.vercel/
+__pycache__/
+data/bayasakh/
