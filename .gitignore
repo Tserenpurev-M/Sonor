@@ -1,21 +1,25 @@
+# env / нууц
 .env*
-node_modules/
-.venv/
-data/osm/
-*.pbf
-.next/
-.vercel/
-__pycache__/
-data/bayasakh/
 !.env.example
-.DS_Store
-.superpowers/
 
-# pipeline
-pipeline/out/cache/
-# next
+# node / next
+node_modules/
 /.next/
 /out/
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pipeline/out/cache/
+
+# бусад
+data/osm/
+data/bayasakh/
+*.pbf
+.DS_Store
+.superpowers/
