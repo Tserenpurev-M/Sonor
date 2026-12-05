@@ -8,7 +8,7 @@
 //
 // ЖИН ӨӨРЧЛӨХ: зөвхөн DEFAULT_WEIGHTS (эсвэл businessTypes.ts дахь төрлийн weights) засна.
 
-import { getBusinessType, SEGMENTS, type SegmentId } from "./businessTypes.ts";
+import { getBusinessType, POI_LABEL, SEGMENTS, type SegmentId } from "./businessTypes.ts";
 import type { Khoroo, PoiKind } from "./types.ts";
 
 export type MetricKey =
@@ -23,13 +23,14 @@ export const DEFAULT_WEIGHTS: Record<MetricKey, number> = {
   population_density: 0.05,
 };
 
+// Хэрэглэгчид харагдах товч нэр (энгийн хэлээр). Асуулт, тайлбар → lib/explain.ts
 export const METRIC_LABELS: Record<MetricKey, string> = {
   foot_traffic: "Хүний урсгал",
-  target_segment: "Зорилтот бүлэг",
-  rent: "Түрээс (хямд байх тусам сайн)",
-  competitors: "Өрсөлдөгч (цөөн байх тусам сайн)",
-  anchors: "Татах объектууд",
-  population_density: "Хүн амын нягтрал",
+  target_segment: "Зорилтот хэрэглэгч",
+  rent: "Түрээсийн үнэ",
+  competitors: "Өрсөлдөгч",
+  anchors: "Үйлчлүүлэгч татах газрууд",
+  population_density: "Оршин суугчид",
 };
 
 const INVERTED: Set<MetricKey> = new Set(["rent", "competitors"]);
@@ -74,44 +75,55 @@ const SEGMENT_KINDS: Record<Exclude<SegmentId, "household">, PoiKind[]> = {
   tourist: ["tourism"],
 };
 
-const fmt = (n: number, d = 1) => n.toLocaleString("mn-MN", { maximumFractionDigits: d });
+const fmt = (n: number, d = 0) => n.toLocaleString("en-US", { maximumFractionDigits: d }).replace(/,/g, " ");
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const count = (k: Khoroo, kinds: PoiKind[]) => kinds.reduce((s, kind) => s + (k.poi[kind] ?? 0), 0);
+const list = (k: Khoroo, kinds: PoiKind[]) => {
+  const parts = kinds.filter((x) => (k.poi[x] ?? 0) > 0).map((x) => `${POI_LABEL[x]} ${k.poi[x]}`);
+  return parts.length ? cap(parts.join(" · ")) : "Бүртгэлтэй газар алга";
+};
 
-/** Хороо бүрийн хэмжсэн утга (null = өгөгдөлгүй). */
+/** Хороо бүрийн хэмжсэн утга (null = өгөгдөлгүй) + хэрэглэгчид ойлгомжтой бодит баримт (label). */
 function rawValues(k: Khoroo, c: Criteria): Record<MetricKey, { v: number | null; label: string; approx: boolean }> {
   const bt = getBusinessType(c.businessType);
   const seg = SEGMENTS.find((s) => s.id === c.segment)!;
   const segVal = c.segment === "household" ? k.pop_density : density(k, SEGMENT_KINDS[c.segment]);
   const ft = k.foot_traffic;
+  const allPoi = Object.values(k.poi).reduce((s, n) => s + (n ?? 0), 0);
   return {
     foot_traffic: {
       v: ft.value,
-      label: ft.kind === "field" ? `${fmt(ft.value, 0)} хүн/өдөр (газар дээр тоолсон)` : `${fmt(ft.value)} / 100 индекс (ойролцоо тооцоо)`,
+      label: ft.kind === "field"
+        ? `Өдөрт ~${fmt(ft.value)} хүн өнгөрдөг (газар дээр тоолсон)`
+        : `Автобусны буудал ${k.poi.bus_stop ?? 0}, оффис·сургууль·худалдааны төв ${count(k, ["university", "office", "mall"])}, нийт ${allPoi} газар бүртгэлтэй`,
       approx: ft.kind === "proxy",
     },
     target_segment: {
       v: segVal,
-      label: segVal == null ? "өгөгдөлгүй" : `${fmt(segVal)} / км² — ${seg.proxyLabel}`,
-      approx: true,
+      label: c.segment === "household"
+        ? (k.pop_density == null ? "Мэдээлэл алга" : `1 км² талбайд ~${fmt(k.pop_density)} хүн амьдардаг`)
+        : `${list(k, SEGMENT_KINDS[c.segment])} (${seg.note})`,
+      approx: c.segment !== "household",
     },
     rent: {
       v: k.rent.median_m2,
-      label: k.rent.median_m2 == null ? "өгөгдөлгүй"
-        : `${fmt(k.rent.median_m2, 0)} ₮/м² (${k.rent.level === "district" ? "дүүргийн медиан" : "хорооны медиан"}, ${k.rent.count} зар)`,
+      label: k.rent.median_m2 == null ? "Мэдээлэл алга"
+        : `1 м² сард ~${fmt(k.rent.median_m2)} ₮ (${k.rent.count} зарын дунджаар${k.rent.level === "district" ? ", дүүргийн хэмжээнд" : ""})`,
       approx: k.rent.level === "district",
     },
     competitors: {
       v: density(k, bt.competitorKinds),
-      label: `${bt.competitorKinds.reduce((s, x) => s + (k.poi[x] ?? 0), 0)} ширхэг (${fmt(density(k, bt.competitorKinds))} / км²)`,
+      label: `Энэ хороонд ${bt.competitorKinds.map((x) => POI_LABEL[x]).join(", ")} ${count(k, bt.competitorKinds)} бүртгэлтэй`,
       approx: false,
     },
     anchors: {
       v: density(k, bt.anchorKinds),
-      label: `${bt.anchorKinds.reduce((s, x) => s + (k.poi[x] ?? 0), 0)} ширхэг (${fmt(density(k, bt.anchorKinds))} / км²)`,
+      label: list(k, bt.anchorKinds),
       approx: false,
     },
     population_density: {
       v: k.pop_density,
-      label: k.pop_density == null ? "өгөгдөлгүй" : `${fmt(k.pop_density, 0)} хүн/км²`,
+      label: k.pop_density == null ? "Мэдээлэл алга" : `1 км² талбайд ~${fmt(k.pop_density)} хүн амьдардаг`,
       approx: false,
     },
   };
