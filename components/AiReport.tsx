@@ -8,7 +8,7 @@ const SECTIONS = [
   { key: "strengths", label: "Давуу тал", c: "border-emerald-300 bg-emerald-50" },
   { key: "weaknesses", label: "Сул тал", c: "border-red-300 bg-red-50" },
   { key: "opportunities", label: "Боломж", c: "border-sky-300 bg-sky-50" },
-  { key: "threats", label: "Анхаарах эрсдэл", c: "border-amber-300 bg-amber-50" },
+  { key: "threats", label: "Анхаарах зүйлс", c: "border-amber-300 bg-amber-50" },
 ] as const;
 
 export default function AiReport({ khorooId, criteria }: { khorooId: string; criteria: Criteria }) {
@@ -55,7 +55,7 @@ export default function AiReport({ khorooId, criteria }: { khorooId: string; cri
       )}
       {!loading && state.error && (
         <p className="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          Тайлан ачаалж чадсангүй. Интернэт холболтоо шалгаад хороог дахин сонгоно уу.
+          Тайлан ачаалж чадсангүй. Интернет холболтоо шалгаад хороог дахин сонгоно уу.
         </p>
       )}
       {!loading && state.data && (

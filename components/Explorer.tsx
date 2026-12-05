@@ -33,7 +33,7 @@ export default function Explorer({ data }: { data: KhorooData }) {
   const [tableVisible, setTableVisible] = useState(false);
   const hasCompare = compare.length > 0;
 
-  // Харьцуулах хүснэгт дэлгэцэнд харагдаж байвал доод товч мөрийг нууна
+  // Харьцуулах хүснэгт дэлгэцэд харагдаж байвал доод товч мөрийг нууна
   useEffect(() => {
     const el = document.getElementById("compare");
     if (!el) return; // хүснэгт алга бол мөр ч харагдахгүй (compareItems хоосон)

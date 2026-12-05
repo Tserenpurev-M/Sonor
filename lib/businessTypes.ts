@@ -44,14 +44,14 @@ export const BUSINESS_TYPES: BusinessType[] = [
 
 export type SegmentId = "student" | "office" | "household" | "tourist";
 
-// Зорилтот бүлэг. Хорооны түвшинд шууд тоо байхгүй тул ОЙРОЛЦОО үзүүлэлтээр орлуулна.
+// Зорилтот бүлэг. Хороо бүрээр шууд тоо байхгүй тул ОЙРОЛЦОО үзүүлэлтээр орлуулна.
 //   question — хэрэглэгчид харагдах асуулт;  more — "хотын хороодын N хувиас илүү ___"
 //   short — жагсаалтын товч давуу тал;  note — ойролцоо тооцоог юугаар хийснийг энгийнээр
 export const SEGMENTS: { id: SegmentId; label: string; icon: string; question: string; more: string; short: string; note: string }[] = [
   { id: "student", label: "Оюутан", icon: "🎓", question: "Оюутан олон уу?", more: "оюутан олонтой", short: "Оюутан олон",
     note: "оюутны тоог их, дээд сургуулийн тоогоор ойролцоолсон" },
-  { id: "office", label: "Оффисын ажилтан", icon: "💼", question: "Оффисын ажилтан олон уу?", more: "оффисын ажилтан олонтой", short: "Оффис олон",
-    note: "ажилтны тоог оффисын тоогоор ойролцоолсон" },
+  { id: "office", label: "Офисын ажилтан", icon: "💼", question: "Офисын ажилтан олон уу?", more: "офисын ажилтан олонтой", short: "Офис олон",
+    note: "ажилтны тоог офисын тоогоор ойролцоолсон" },
   { id: "household", label: "Өрх", icon: "🏠", question: "Айл өрх олон уу?", more: "айл өрх олонтой", short: "Айл өрх олон",
     note: "хүн амын тооллогоос (1212.mn)" },
   { id: "tourist", label: "Жуулчин", icon: "🧳", question: "Жуулчин олон уу?", more: "жуулчин олонтой", short: "Жуулчин олон",
@@ -62,7 +62,7 @@ export const SEGMENTS: { id: SegmentId; label: string; icon: string; question: s
 export const POI_LABEL: Record<PoiKind, string> = {
   cafe: "кафе, кофе шоп", restaurant: "ресторан", grocery: "хүнсний дэлгүүр", salon: "гоо сайхны салон",
   university: "их, дээд сургууль", school: "сургууль", mall: "худалдааны төв", hospital: "эмнэлэг",
-  office: "оффис", bus_stop: "автобусны буудал", tourism: "зочид буудал, музей, үзвэр",
+  office: "офис", bus_stop: "автобусны буудал", tourism: "зочид буудал, музей, үзвэр",
 };
 
 export function getBusinessType(id: string): BusinessType {

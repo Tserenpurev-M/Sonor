@@ -23,3 +23,6 @@ data/bayasakh/
 *.pbf
 .DS_Store
 .superpowers/
+
+# spellcheck толь бичиг
+/.cache/

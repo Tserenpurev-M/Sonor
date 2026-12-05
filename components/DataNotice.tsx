@@ -17,7 +17,7 @@ export default function DataNotice({ meta }: { meta: KhorooData["meta"] }) {
         <span>
           <b>⚠ Урьдчилсан дүн.</b>{" "}
           {gaps.length > 0 && <>Одоогоор ороогүй мэдээлэл: {gaps.join(", ")}. </>}
-          Хүний урсгалыг газар дээр тоолоогүй, ойр орчмын буудал, оффис, дэлгүүрийн тооноос тооцсон.
+          Хүний урсгалыг газар дээр тоолоогүй, ойр орчмын буудал, офис, дэлгүүрийн тооноос тооцсон.
         </span>
         <button onClick={() => setOpen((o) => !o)} className="font-bold underline decoration-amber-400 underline-offset-2 hover:text-amber-700">
           {open ? "Хураах" : "Дэлгэрэнгүй"}
@@ -25,7 +25,7 @@ export default function DataNotice({ meta }: { meta: KhorooData["meta"] }) {
       </div>
       {open && (
         <ul className="mt-1.5 list-disc space-y-0.5 pl-6 text-amber-800 animate-fade-in">
-          <li>Ойр орчмын газрууд (кафе, дэлгүүр, сургууль, оффис, буудал): OpenStreetMap. Жижиг дэлгүүр, кафе дутуу бүртгэгдсэн байж болно.</li>
+          <li>Ойр орчмын газрууд (кафе, дэлгүүр, сургууль, офис, буудал): OpenStreetMap. Жижиг дэлгүүр, кафе дутуу бүртгэгдсэн байж болно.</li>
           <li>Хорооны хил: албан бус эх сурвалж (khoroo-map).</li>
           <li>Мэдээлэл шинэчилсэн огноо: {meta.built}.</li>
           <li>Шийдвэр гаргахаасаа өмнө сонгосон хороондоо очиж, хүний урсгал, түрээсийн үнийг заавал шалгаарай.</li>

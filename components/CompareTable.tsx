@@ -58,7 +58,7 @@ export default function CompareTable({ items, total, segment, onRemove, onOpen }
                     <span className="inline-grid h-10 w-10 place-items-center rounded-full font-black text-white" style={{ background: TIER_COLOR[s.tier] }}>{Math.round(s.score)}</span>
                     <div className="leading-tight">
                       <div className="font-bold" style={{ color: TIER_COLOR[s.tier] }}>{VERDICT[s.tier].word}{scoreBest != null && s.score === scoreBest && " ★"}</div>
-                      <div className="text-xs text-slate-500">{total}-аас {s.rank}-р байр</div>
+                      <div className="text-xs text-slate-500">{total} хорооноос {s.rank}-р байр</div>
                     </div>
                   </div>
                 </td>
