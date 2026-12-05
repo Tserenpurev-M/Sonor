@@ -8,6 +8,7 @@ import { getBusinessType } from "@/lib/businessTypes";
 import CriteriaForm from "./CriteriaForm";
 import RankedList from "./RankedList";
 import KhorooDetail from "./KhorooDetail";
+import CompareTable from "./CompareTable";
 import Header from "./Header";
 import DataNotice from "./DataNotice";
 
@@ -86,6 +87,14 @@ export default function Explorer({ data }: { data: KhorooData }) {
           )}
         </aside>
       </main>
+      {compare.length > 0 && (
+        <CompareTable
+          items={compare.map((id) => byId.get(id)!).filter(Boolean)}
+          total={scored.length}
+          onRemove={(id) => setCompare((c) => c.filter((x) => x !== id))}
+          onOpen={setSelected}
+        />
+      )}
     </>
   );
 }

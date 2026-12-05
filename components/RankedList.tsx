@@ -23,7 +23,7 @@ export default function RankedList({ scored, compare, title, onSelect, onCompare
           <li key={s.khoroo.id} className="flex items-stretch gap-2">
             <button
               onClick={() => onSelect(s.khoroo.id)}
-              className="flex flex-1 items-center gap-3 rounded-xl border border-slate-200 px-3 py-2 text-left hover:border-emerald-400 hover:bg-emerald-50/40"
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-slate-200 px-3 py-2 text-left hover:border-emerald-400 hover:bg-emerald-50/40"
             >
               <span className="w-6 text-center text-sm font-black text-slate-400">{s.rank}</span>
               <span className="min-w-0 flex-1">
