@@ -9,7 +9,7 @@ import type { Khoroo } from "./types.ts";
 export function metricQuestion(key: MetricKey, segment: SegmentId): string {
   const seg = SEGMENTS.find((s) => s.id === segment)!;
   return {
-    foot_traffic: "Хүн их холхидог үү?",
+    foot_traffic: "Хүн их холхидог уу?",
     target_segment: seg.question,
     rent: "Түрээс хямд уу?",
     competitors: "Өрсөлдөгч цөөн үү?",
@@ -62,14 +62,14 @@ export function metricSentence(m: Pick<MetricResult, "key" | "normalized"> & { r
   if (m.key === "competitors" && m.raw === 0) return "Энэ хороонд бүртгэлтэй өрсөлдөгч алга.";
   if (n >= 95) return "Энэ талаараа хотын шилдэг хороодын нэг.";
   if (n >= 60) return `Хотын хороодын ${n} хувиас илүү ${more(m.key, segment)}.`;
-  if (n >= 40) return "Энэ талаараа хотын дунджид ойролцоо.";
+  if (n >= 40) return "Энэ талаараа хотын дундаж түвшинд.";
   if (n >= 5) return `Хотын хороодын ${100 - n} хувь нь үүнээс илүү ${more(m.key, segment)}.`;
   return "Энэ талаараа хотын хамгийн сул хороодын нэг.";
 }
 
 export const VERDICT = {
   high: { word: "Тохиромжтой", hint: "хотын шилдэг гуравны нэгт орно" },
-  mid: { word: "Дунд зэрэг", hint: "хотын дунд хэсэгт орно" },
+  mid: { word: "Дунд зэрэг", hint: "хотын дунд түвшинд" },
   low: { word: "Тохиромж муу", hint: "хотын сул гуравны нэгт орно" },
 } as const;
 
@@ -85,14 +85,14 @@ export function reliability(q: Khoroo["data_quality"]) {
 export const SOURCE_INFO: Record<string, { label: string; full: string; half: string; none: string }> = {
   poi: {
     label: "Ойр орчмын газрууд",
-    full: "Кафе, дэлгүүр, сургууль, офис, буудлын тоо (OpenStreetMap)",
+    full: "Кафе, дэлгүүр, сургууль, оффис, буудлын тоо (OpenStreetMap)",
     half: "Хэсэгчлэн бүртгэгдсэн",
     none: "Мэдээлэл алга",
   },
   foot_traffic: {
     label: "Хүний урсгал",
     full: "Газар дээр нь тоолсон",
-    half: "Ойролцоо тооцоо: буудал, офис, дэлгүүрийн тооноос таамагласан",
+    half: "Ойролцоо тооцоо: буудал, оффис, дэлгүүрийн тооноос таамагласан",
     none: "Мэдээлэл алга",
   },
   population: {

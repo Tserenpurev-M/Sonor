@@ -102,7 +102,7 @@ export default function CriteriaForm({ initial, onSubmit, compact, submitLabel }
 
       <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
         <div>
-          <label className={label} htmlFor="budget">3. Сард түрээст хэдийг зарцуулж чадах вэ?</label>
+          <label className={label} htmlFor="budget">3. Сард түрээсэнд хэдийг зарцуулж чадах вэ?</label>
           <p className={hint}>Хамгийн их дүн. Төсвөөс давсан хороог хасахгүй, тэмдэглэнэ.</p>
           <div className="relative">
             <input id="budget" className={`${field} pr-24 text-base`} inputMode="numeric" value={spaced(c.budget)}

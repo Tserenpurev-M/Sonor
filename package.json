@@ -8,8 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.ts",
-    "pipeline": "cd pipeline && ../.venv/bin/python boundaries.py && ../.venv/bin/python poi.py && ../.venv/bin/python rent_scraper.py && ../.venv/bin/python population.py && ../.venv/bin/python build.py",
-    "spellcheck": "python3 scripts/spellcheck.py"
+    "pipeline": "cd pipeline && ../.venv/bin/python boundaries.py && ../.venv/bin/python poi.py && ../.venv/bin/python rent_scraper.py && ../.venv/bin/python population.py && ../.venv/bin/python build.py"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

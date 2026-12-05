@@ -9,5 +9,3 @@ data/bayasakh/
 .superpowers/
 __pycache__/
 .pytest_cache/
-.cache/
-scripts/
