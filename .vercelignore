@@ -1,0 +1,11 @@
+# Vercel CLI .gitignore-г ТООХГҮЙ — нууц ба том файлыг энд хасна
+.env*
+!.env.example
+.venv/
+pipeline/
+data/osm/
+data/bayasakh/
+*.pbf
+.superpowers/
+__pycache__/
+.pytest_cache/
