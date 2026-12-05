@@ -13,3 +13,9 @@ data/bayasakh/
 
 # pipeline
 pipeline/out/cache/
+# next
+/.next/
+/out/
+*.tsbuildinfo
+next-env.d.ts
+.vercel

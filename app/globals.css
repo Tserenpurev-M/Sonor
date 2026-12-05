@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
+
+.leaflet-container {
+  font-family: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
