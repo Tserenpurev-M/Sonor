@@ -5,7 +5,7 @@
                       төрлөөс хамаарна).
   data/poi.json     — POI цэгүүд (дэлгэрэнгүй газрын зурагт)
 
-Дараалал: boundaries.py → poi.py → rent_scraper.py → population.py → build.py
+Дараалал: boundaries.py → poi.py → rent_scraper.py → population_nso.py → population.py → build.py
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from datetime import date
 
 import geopandas as gpd
 
-from common import DATA, OUT, write_json
+from common import DATA, OUT, RAW, write_json
 
 MIN_RENT_LISTINGS = 3  # хорооны медиан итгэлтэй гэж үзэх хамгийн бага зарын тоо
 
@@ -22,6 +22,15 @@ MIN_RENT_LISTINGS = 3  # хорооны медиан итгэлтэй гэж ү�
 def _load(name, default):
     p = OUT / name
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
+
+
+def _pop_source() -> str:
+    """population_nso.py бичсэн эх сурвалж/он, эсвэл гараар оруулсан CSV."""
+    p = RAW / "population_source.json"
+    if p.exists():
+        s = json.loads(p.read_text(encoding="utf-8"))
+        return f"Үндэсний статистикийн хороо (1212.mn), {s['year']} он"
+    return "1212.mn (гараар)"
 
 
 def pct_rank(values: dict[str, float]) -> dict[str, float]:
@@ -117,7 +126,7 @@ def main() -> None:
             "boundaries": kh["boundary_source"].iat[0],
             "poi": "OpenStreetMap (Overpass API)",
             "rent": rent.get("sources") or [],
-            "population": "1212.mn (гараар)" if pop else None,
+            "population": _pop_source() if pop else None,
             "foot_traffic": "газар дээр тоолсон" if field else "ойролцоо тооцоо (OSM proxy)",
         },
     }

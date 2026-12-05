@@ -97,7 +97,7 @@ export const SOURCE_INFO: Record<string, { label: string; full: string; half: st
   },
   population: {
     label: "Хүн амын тоо",
-    full: "1212.mn-ээс",
+    full: "Үндэсний статистикийн хороо (1212.mn)",
     half: "Дүүргийн хэмжээнд",
     none: "Одоогоор ороогүй",
   },

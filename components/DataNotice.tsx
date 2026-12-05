@@ -26,6 +26,7 @@ export default function DataNotice({ meta }: { meta: KhorooData["meta"] }) {
       {open && (
         <ul className="mt-1.5 list-disc space-y-0.5 pl-6 text-amber-800 animate-fade-in">
           <li>Ойр орчмын газрууд (кафе, дэлгүүр, сургууль, оффис, буудал): OpenStreetMap. Жижиг дэлгүүр, кафе дутуу бүртгэгдсэн байж болно.</li>
+          {s.population && <li>Хүн ам, өрхийн тоо: {String(s.population)}.</li>}
           <li>Хорооны хил: албан бус эх сурвалж (khoroo-map).</li>
           <li>Мэдээлэл шинэчилсэн огноо: {meta.built}.</li>
           <li>Шийдвэр гаргахаасаа өмнө сонгосон хороондоо очиж, хүний урсгал, түрээсийн үнийг заавал шалгаарай.</li>

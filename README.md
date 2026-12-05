@@ -70,7 +70,7 @@ npm run build && npm start
 | Түрээс (урвуу) | 20% | Хорооны медиан ₮/м² × талбай |
 | Өрсөлдөгч (урвуу) | 15% | Ижил төрлийн газрын нягтрал (тоо/км²) |
 | Татах объект | 10% | Бизнесийн төрлөөс хамаарна (`lib/businessTypes.ts`) |
-| Хүн амын нягтрал | 5% | 1212.mn |
+| Хүн амын нягтрал | 5% | Үндэсний статистикийн хороо (1212.mn API), 2025 он |
 
 3. **Өгөгдөлгүй** үзүүлэлтийн жинг бусад үзүүлэлтэд пропорциональ хуваана. Ямар үзүүлэлт дутуу байсныг UI дээр "Дутуу" шошго, жингийн өөрчлөлтөөр (жишээ нь `20% → 27%`) харуулна.
 
@@ -148,7 +148,8 @@ cd pipeline
 ../.venv/bin/python boundaries.py     # 1. Хорооны хил → out/khoroo_boundaries.geojson
 ../.venv/bin/python poi.py            # 2. OSM-ээс POI (Overpass) → хороо бүрээр тоолно
 ../.venv/bin/python rent_scraper.py   # 3. Түрээсийн зар → хорооны медиан ₮/м²
-../.venv/bin/python population.py     # 4. 1212.mn хүн ам + газар дээрх тооллого
+../.venv/bin/python population_nso.py # 4a. 1212.mn API → хороо бүрийн хүн ам, өрх (raw/population.csv)
+../.venv/bin/python population.py     # 4b. Хүн ам + газар дээрх тооллогыг хороотой холбоно
 ../.venv/bin/python build.py          # 5. Бүгдийг нэгтгэж → data/khoroo.json, data/poi.json
 ```
 
@@ -160,7 +161,7 @@ cd pipeline
 
 | Файл | Багана | Тайлбар |
 |---|---|---|
-| `population.csv` | `district,khoroo,population,households` | 1212.mn-ээс гараар татсан хорооны хүн ам |
+| `population.csv` | `district,khoroo,population,households` | **Автоматаар** `population_nso.py` үүсгэнэ (ҮСХ-ны нээлттэй API: DT_NSO_0300_004V5, DT_NSO_0300_006V5). Гараар солих шаардлагагүй |
 | `rent_listings.csv` | `source,url,price_mnt,area_m2,location_text,posted_at,title` | Түрээсийн зарууд. Үнийг `2.5 сая`, `2,500,000` гэх мэтээр бичиж болно |
 | `field_counts.csv` | `district,khoroo,foot_traffic` | Газар дээр тоолсон хүний урсгал. Бөглөсөн хороонд ойролцоо тооцоог **орлоно** |
 
@@ -195,7 +196,7 @@ cd pipeline
 - **OSM жижиг дэлгүүр, кафег дутуу тоолдог.** Жишээ нь бүх хотод ердөө 221 кафе бүртгэлтэй.
 - **Нягтрал (тоо/км²) нь жижиг талбайтай төвийн хороодыг өндөр үнэлэх** хандлагатай.
 - **Хорооны хил албан бус** эх сурвалжаас авсан.
-- **Хүн ам ба түрээс одоогоор хоосон.** Бүх хороонд "Дутуу" шошго гарч, жин дахин хуваарилагдана.
+- **Түрээсийн үнэ одоогоор хоосон.** Бүх хороонд "Мэдээлэл алга" гарч, бусад хүчин зүйлсээр дүгнэнэ. Хүн ам 2025 оны ҮСХ-ны мэдээгээр бүрэн.
 
 Хороо бүрийн `data_quality` талбарыг `data/khoroo.json`-оос харж болно.
 
@@ -223,4 +224,4 @@ Vercel дээр Python pipeline **ажиллахгүй**, шаардлага ч 
 
 Next.js 16 (App Router, TypeScript), Tailwind CSS 4, Leaflet + react-leaflet (OpenStreetMap tile), Anthropic SDK (`claude-sonnet-5-5`, structured JSON output, server-side fallback), zod; Python: geopandas, requests, BeautifulSoup, rapidfuzz.
 
-Өгөгдлийн эх сурвалж: © OpenStreetMap contributors (ODbL), khoroo-map, 1212.mn.
+Өгөгдлийн эх сурвалж: © OpenStreetMap contributors (ODbL), khoroo-map (0BSD), Үндэсний статистикийн хороо (1212.mn).
