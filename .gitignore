@@ -12,6 +12,4 @@ data/bayasakh/
 .superpowers/
 
 # pipeline
-pipeline/raw/*.csv
-!pipeline/raw/*TEMPLATE*.csv
 pipeline/out/cache/
