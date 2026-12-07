@@ -1,0 +1,74 @@
+"use client";
+
+// AI тайлбар. AI ажиллахгүй үед mock-ийг AI мэт ХАРУУЛАХГҮЙ — «AI биш» хураангуйг тодорхой шошготой харуулна.
+import { useState } from "react";
+import { SECTION_KEYS, SECTION_LABELS, type ReportResponse, type ReportSections } from "@/lib/report";
+
+export interface ReportRequest { locations: { lat: number; lng: number; khorooId: string | null }[]; radius: number; businessType: string | null }
+
+export default function ReportPanel({ request }: { request: ReportRequest | null }) {
+  const key = request ? JSON.stringify(request) : null;
+  const [state, setState] = useState<{ key: string; loading: boolean; data?: ReportResponse; error?: string } | null>(null);
+  const cur = state && state.key === key ? state : null;
+
+  const run = async () => {
+    if (!request || !key) return;
+    setState({ key, loading: true });
+    try {
+      const r = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      setState({ key, loading: false, data: await r.json() });
+    } catch (e) {
+      setState({ key, loading: false, error: e instanceof Error ? e.message : "алдаа" });
+    }
+  };
+
+  return (
+    <section className="mx-3 md:mx-4 mb-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200" aria-label="AI тайлбар">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-extrabold">AI тайлбар</h2>
+          <p className="text-xs text-slate-500">AI зөвхөн дээрх өгөгдлийг 5 хэсэгт тайлбарлана. Оноо, эрэмбэ, түрээс, хүний урсгал, орлогын таамаг гаргахгүй.</p>
+        </div>
+        <button onClick={run} disabled={!request || cur?.loading}
+          className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-slate-700 active:scale-95 disabled:opacity-40">
+          {cur?.loading ? "Бэлдэж байна…" : request && request.locations.length > 1 ? "А, Б байршлын тайлбар гаргах" : "Тайлбар гаргах"}
+        </button>
+      </div>
+      {!request && <p className="mt-2 text-sm text-slate-500">Эхлээд газрын зураг дээр байршил сонгоно уу.</p>}
+      {cur?.error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Тайлан авч чадсангүй ({cur.error}).</p>}
+      {cur?.data && <ReportView data={cur.data} />}
+    </section>
+  );
+}
+
+function ReportView({ data }: { data: ReportResponse }) {
+  const ai = data.status === "ai_generated" && data.ai_report;
+  const sections: ReportSections | null = ai ? data.ai_report : data.data_summary;
+  return (
+    <div className="mt-3 animate-fade-in" data-report-status={data.status}>
+      {ai ? (
+        <div className="mb-2 inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700 ring-1 ring-violet-200">✨ AI бичсэн ({data.model}) · 5-р хэсгийг систем эх metadata-аас бүрдүүлэв</div>
+      ) : (
+        <div className="mb-3 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-200" role="status">
+          <div className="font-extrabold text-amber-900">AI шинжилгээ одоогоор боломжгүй</div>
+          <div className="text-amber-900">{data.reason}</div>
+          <div className="mt-1.5 inline-flex rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-slate-700 ring-1 ring-slate-300">{data.data_summary_label}</div>
+        </div>
+      )}
+      {data.warnings.map((w) => <p key={w} className="mb-2 text-xs text-amber-800">⚠ {w}</p>)}
+      {sections && (
+        <div className="grid gap-2 md:grid-cols-2">
+          {SECTION_KEYS.map((k) => (
+            <div key={k} className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200" data-section={k}>
+              <div className="text-xs font-extrabold">{SECTION_LABELS[k]} <span className="font-mono text-[10px] font-normal text-slate-400">{k}</span></div>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[13px] leading-snug">
+                {sections[k].map((t, i) => <li key={i}>{t}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

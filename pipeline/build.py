@@ -136,6 +136,12 @@ def main() -> None:
     write_json(DATA / "poi.json", {"kinds": kinds, "points": [
         [kinds.index(p["kind"]), p["lat"], p["lng"], p["name"], p["khoroo_id"]] for p in points]})
 
+    # MVP (Task #011): апп-ын сервер талын ойр POI хайлт ба хорооны тодорхойлолт эх файлуудыг
+    # БАЙТ ТҮВШИНД хуулж ашиглана (audit хийсэн SHA-256-тай таарах ёстой → tests/data.test.ts).
+    import shutil
+    shutil.copyfile(OUT / "poi_points.json", DATA / "poi_points.json")
+    shutil.copyfile(OUT / "khoroo_boundaries.geojson", DATA / "khoroo_boundaries.json")
+
     full = sum(1 for k in out if not k["data_quality"]["missing"])
     print(f"✓ data/khoroo.json: {len(out)} хороо (бүх төрлийн өгөгдөлтэй {full}), data/poi.json: {len(points)} цэг")
     print("  Дутуу өгөгдөл:", {f: sum(f in k["data_quality"]["missing"] for k in out) for f in ("poi", "population", "rent")})

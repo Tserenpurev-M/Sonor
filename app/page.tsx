@@ -1,9 +1,13 @@
 import Explorer from "@/components/Explorer";
 import raw from "@/data/khoroo.json";
-import type { KhorooData } from "@/lib/types";
+import type { RawKhorooData } from "@/lib/types";
 
-const data = raw as unknown as KhorooData;
+// Клиент рүү зөвхөн газрын зураг, хорооны жагсаалтад хэрэгтэй талбарыг илгээнэ.
+// Хуучин оноо/proxy талбар (foot_traffic, rent, data_quality, poi) дамжуулахгүй.
+const khoroos = (raw as unknown as RawKhorooData).khoroos.map((k) => ({
+  id: k.id, name: k.name, district: k.district, khoroo: k.khoroo, lat: k.lat, lng: k.lng, geometry: k.geometry,
+}));
 
 export default function Home() {
-  return <Explorer data={data} />;
+  return <Explorer khoroos={khoroos} />;
 }

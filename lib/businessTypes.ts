@@ -1,70 +1,62 @@
-// Бизнесийн төрлүүд. ШИНЭ ТӨРӨЛ НЭМЭХ: энд нэг объект нэмэхэд л хангалттай.
-// competitorKinds / anchorKinds нь pipeline/poi.py-ийн POI төрлүүд (lib/types.ts → PoiKind).
+// Бизнесийн ангилал (MVP). Оноо, жин, төсөв БАЙХГҮЙ — ангилал нь зөвхөн
+// ойр орчмын жагсаалтад «ижил ангиллын бүртгэл»-ийг тодруулахад ашиглагдана.
+// sameCategoryKinds: OSM tag-ийн одоо байгаа 11 ангиллаас ШУУД тохирохыг л заана (pipeline/poi.py).
+// Шууд тохирох ангилал байхгүй бол хоосон — шинэ mapping зохиохгүй.
 
 import type { PoiKind } from "./types.ts";
-import type { MetricKey } from "./scoring.ts";
 
 export interface BusinessType {
   id: string;
   label: string;
-  icon: string;               // UI-д харагдах emoji
-  competitorKinds: PoiKind[]; // 500м биш — ХОРООНЫ нягтрал (тоо/км²)
-  anchorKinds: PoiKind[];     // үйлчлүүлэгч татдаг объектууд
-  defaultAreaM2: number;
-  defaultBudget: number;      // ₮/сар
-  weights?: Partial<Record<MetricKey, number>>; // DEFAULT_WEIGHTS-ийг дарж бичих (заавал биш)
+  icon: string;
+  sameCategoryKinds: PoiKind[];
+  /** Ижил ангиллын тайлбар — юуг тоолсныг ил тод хэлнэ. */
+  sameCategoryNote: string;
 }
 
 export const BUSINESS_TYPES: BusinessType[] = [
   {
-    id: "coffee", label: "Кофе шоп", icon: "☕",
-    competitorKinds: ["cafe"],
-    anchorKinds: ["university", "office", "mall", "hospital"],
-    defaultAreaM2: 60, defaultBudget: 4_000_000,
+    id: "coffee", label: "Кофе шоп", icon: "☕", sameCategoryKinds: ["cafe"],
+    sameCategoryNote: "OSM amenity=cafe (кафе, кофе шоп хамт)",
   },
   {
-    id: "grocery", label: "Хүнсний дэлгүүр", icon: "🛒",
-    competitorKinds: ["grocery"],
-    anchorKinds: ["school", "bus_stop", "hospital"],
-    defaultAreaM2: 80, defaultBudget: 3_500_000,
+    id: "restaurant", label: "Ресторан", icon: "🍽️", sameCategoryKinds: ["restaurant"],
+    sameCategoryNote: "OSM amenity=restaurant, fast_food, food_court",
   },
   {
-    id: "salon", label: "Гоо сайхны салон", icon: "💇",
-    competitorKinds: ["salon"],
-    anchorKinds: ["office", "mall", "university"],
-    defaultAreaM2: 50, defaultBudget: 3_000_000,
+    id: "retail", label: "Жижиглэн худалдаа", icon: "🛍️", sameCategoryKinds: ["grocery", "mall"],
+    sameCategoryNote: "Зөвхөн хүнсний дэлгүүр, худалдааны төв. Бусад төрлийн дэлгүүр OSM-ийн энэ багцад ороогүй",
   },
   {
-    id: "restaurant", label: "Ресторан", icon: "🍽️",
-    competitorKinds: ["restaurant"],
-    anchorKinds: ["office", "mall", "university", "tourism"],
-    defaultAreaM2: 120, defaultBudget: 7_000_000,
+    id: "office_service", label: "Оффис, үйлчилгээ", icon: "💼", sameCategoryKinds: ["office", "salon"],
+    sameCategoryNote: "OSM office=* ба гоо сайхны салон. Бусад үйлчилгээ энэ багцад ороогүй",
+  },
+  {
+    id: "other", label: "Бусад", icon: "🏷️", sameCategoryKinds: [],
+    sameCategoryNote: "Шууд тохирох OSM ангилал байхгүй",
   },
 ];
 
-export type SegmentId = "student" | "office" | "household" | "tourist";
+export function getBusinessType(id: string | null | undefined): BusinessType | null {
+  return BUSINESS_TYPES.find((b) => b.id === id) ?? null;
+}
 
-// Зорилтот бүлэг. Хорооны түвшинд шууд тоо байхгүй тул ОЙРОЛЦОО үзүүлэлтээр орлуулна.
-//   question — хэрэглэгчид харагдах асуулт;  more — "хотын хороодын N хувиас илүү ___"
-//   short — жагсаалтын товч давуу тал;  note — ойролцоо тооцоог юугаар хийснийг энгийнээр
-export const SEGMENTS: { id: SegmentId; label: string; icon: string; question: string; more: string; short: string; note: string }[] = [
-  { id: "student", label: "Оюутан", icon: "🎓", question: "Оюутан олон уу?", more: "оюутан олонтой", short: "Оюутан олон",
-    note: "оюутны тоог их, дээд сургуулийн тоогоор ойролцоолсон" },
-  { id: "office", label: "Оффисын ажилтан", icon: "💼", question: "Оффисын ажилтан олон уу?", more: "оффисын ажилтан олонтой", short: "Оффис олон",
-    note: "ажилтны тоог оффисын тоогоор ойролцоолсон" },
-  { id: "household", label: "Өрх", icon: "🏠", question: "Айл өрх олон уу?", more: "айл өрх олонтой", short: "Айл өрх олон",
-    note: "хүн амын тооллогоос (1212.mn)" },
-  { id: "tourist", label: "Жуулчин", icon: "🧳", question: "Жуулчин олон уу?", more: "жуулчин олонтой", short: "Жуулчин олон",
-    note: "жуулчны тоог зочид буудал, музей, үзвэрийн тоогоор ойролцоолсон" },
-];
-
-// POI төрлийн нэр — хэрэглэгчид харагдана
+/** POI ангиллын нэр — хэрэглэгчид харагдана */
 export const POI_LABEL: Record<PoiKind, string> = {
-  cafe: "кафе, кофе шоп", restaurant: "ресторан", grocery: "хүнсний дэлгүүр", salon: "гоо сайхны салон",
-  university: "их, дээд сургууль", school: "сургууль", mall: "худалдааны төв", hospital: "эмнэлэг",
-  office: "оффис", bus_stop: "автобусны буудал", tourism: "зочид буудал, музей, үзвэр",
+  cafe: "Кафе, кофе шоп", restaurant: "Ресторан, түргэн хоол", grocery: "Хүнсний дэлгүүр", salon: "Гоо сайхны салон",
+  university: "Их, дээд сургууль", school: "Сургууль, цэцэрлэг", mall: "Худалдааны төв", hospital: "Эмнэлэг",
+  office: "Оффис", bus_stop: "Автобусны буудал", tourism: "Зочид буудал, музей, үзвэр",
 };
 
-export function getBusinessType(id: string): BusinessType {
-  return BUSINESS_TYPES.find((b) => b.id === id) ?? BUSINESS_TYPES[0];
-}
+/** POI бүлэг. OSM tag нь хувийн/төрийн гэдгийг ялгадаггүй тул «холимог» бүлгийг ил тод тэмдэглэнэ. */
+export type PoiGroup = "commerce" | "institution" | "mixed";
+export const POI_GROUP: Record<PoiKind, PoiGroup> = {
+  cafe: "commerce", restaurant: "commerce", grocery: "commerce", salon: "commerce", mall: "commerce",
+  bus_stop: "institution", school: "institution", university: "institution", hospital: "institution",
+  office: "mixed", tourism: "mixed",
+};
+export const POI_GROUP_LABEL: Record<PoiGroup, { label: string; note: string }> = {
+  commerce: { label: "Худалдаа, үйлчилгээ", note: "Кафе, ресторан, дэлгүүр, салон, худалдааны төв" },
+  institution: { label: "Нийтийн байгууламж, байгууллага", note: "Буудал, сургууль, эмнэлэг. Төрийн эсвэл хувийн эсэхийг OSM ялгаагүй" },
+  mixed: { label: "Холимог", note: "Оффис, зочид буудал, музей. Бизнес эсэх нь бичлэг бүрээр өөр" },
+};

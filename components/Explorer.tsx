@@ -1,159 +1,175 @@
 "use client";
 
+// Хэрэглэгчийн урсгал: 1) бизнесийн ангилал → 2) байршил (газрын зураг/хороо) → 3) хүн ам, өрх →
+// 4) ойр орчмын POI → 5) А/Б харьцуулалт → 6) AI тайлбар. Оноо, эрэмбэ, «тохиромжтой» шошго байхгүй.
+
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { scoreAll, type Criteria } from "@/lib/scoring";
-import type { KhorooData } from "@/lib/types";
-import { getBusinessType } from "@/lib/businessTypes";
-import { TIER_COLOR } from "@/lib/format";
-import CriteriaForm from "./CriteriaForm";
-import RankedList from "./RankedList";
-import KhorooDetail from "./KhorooDetail";
-import CompareTable from "./CompareTable";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { BUSINESS_TYPES, getBusinessType } from "@/lib/businessTypes";
+import { RADII, type LocationAnalysis, type Radius } from "@/lib/analysis";
+import type { Side } from "@/lib/compare";
+import { SIDE_COLOR, radiusLabel } from "@/lib/format";
 import Header from "./Header";
 import DataNotice from "./DataNotice";
+import LocationPanel, { type KhorooOption } from "./LocationPanel";
+import ComparePanel from "./ComparePanel";
+import ReportPanel, { type ReportRequest } from "./ReportPanel";
+import type { MapKhoroo } from "./KhorooMap";
 
-// Leaflet нь import хийхэд `window` уншдаг тул зөвхөн хөтөч дээр ачаална
 const KhorooMap = dynamic(() => import("./KhorooMap"), {
   ssr: false,
-  loading: () => (
-    <div className="grid h-full w-full place-items-center bg-slate-100 text-sm text-slate-500 animate-pulse">Газрын зураг ачаалж байна…</div>
-  ),
+  loading: () => <div className="grid h-full w-full place-items-center bg-slate-100 text-sm text-slate-500 animate-pulse">Газрын зураг ачаалж байна…</div>,
 });
 
-const DEFAULT: Criteria = { businessType: "coffee", budget: 4_000_000, areaM2: 60, segment: "office" };
-const MAX_COMPARE = 3;
+interface Selection { lat: number; lng: number; khorooId: string | null; via: "map" | "list" }
+interface Fetched { key: string; data?: LocationAnalysis; error?: string }
 
-export default function Explorer({ data }: { data: KhorooData }) {
-  const [criteria, setCriteria] = useState<Criteria | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [compare, setCompare] = useState<string[]>([]);
-  const asideRef = useRef<HTMLElement>(null);
-  const [tableVisible, setTableVisible] = useState(false);
-  const hasCompare = compare.length > 0;
+const SIDES: Side[] = ["A", "B"];
+const sideName = (s: Side) => (s === "A" ? "А" : "Б");
 
-  // Харьцуулах хүснэгт дэлгэцэнд харагдаж байвал доод товч мөрийг нууна
+export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhoroo)[] }) {
+  const [businessType, setBusinessType] = useState<string | null>(null);
+  const [radius, setRadius] = useState<Radius>(1000);
+  const [active, setActive] = useState<Side>("A");
+  const [sel, setSel] = useState<Record<Side, Selection | null>>({ A: null, B: null });
+  const [fetched, setFetched] = useState<Record<Side, Fetched | null>>({ A: null, B: null });
+  const [focusPoi, setFocusPoi] = useState<string | null>(null);
+
+  const keyOf = useCallback((s: Selection | null) =>
+    s ? `${s.lat.toFixed(6)},${s.lng.toFixed(6)}|${s.khorooId ?? ""}|${radius}|${businessType ?? ""}` : null, [radius, businessType]);
+
+  // Сонголт/радиус/ангилал өөрчлөгдөхөд сервераас шинжилгээ авна (7,407 цэгийг клиент рүү илгээхгүй)
   useEffect(() => {
-    const el = document.getElementById("compare");
-    if (!el) return; // хүснэгт алга бол мөр ч харагдахгүй (compareItems хоосон)
-    const io = new IntersectionObserver(([e]) => setTableVisible(e.isIntersecting), { threshold: 0.15 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [hasCompare, criteria]);
-
-  const scored = useMemo(() => (criteria ? scoreAll(data.khoroos, criteria) : []), [data, criteria]);
-  const byId = useMemo(() => new Map(scored.map((s) => [s.khoroo.id, s])), [scored]);
-  const sel = selected ? byId.get(selected) ?? null : null;
-
-  const select = useCallback((id: string | null) => {
-    setSelected(id);
-    const el = asideRef.current;
-    if (!el) return;
-    el.scrollTo({ top: 0, behavior: "smooth" });
-    // Утсан дээр (нэг багана) газрын зургийн доор байгаа тул тийш нь гүйлгэнэ
-    if (id && window.matchMedia("(max-width: 1023px)").matches) {
-      setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    const ctrls: AbortController[] = [];
+    for (const side of SIDES) {
+      const s = sel[side];
+      const key = keyOf(s);
+      if (!s || !key) continue;
+      const ctrl = new AbortController();
+      ctrls.push(ctrl);
+      const q = new URLSearchParams({ lat: String(s.lat), lng: String(s.lng), radius: String(radius) });
+      if (s.khorooId) q.set("khoroo", s.khorooId);
+      if (businessType) q.set("business", businessType);
+      fetch(`/api/location?${q}`, { signal: ctrl.signal })
+        .then(async (r) => {
+          const body = await r.json();
+          setFetched((f) => ({ ...f, [side]: r.ok ? { key, data: body } : { key, error: body.error ?? `HTTP ${r.status}` } }));
+        })
+        .catch((e) => { if (e.name !== "AbortError") setFetched((f) => ({ ...f, [side]: { key, error: "Сүлжээний алдаа" } })); });
     }
-  }, []);
+    return () => ctrls.forEach((c) => c.abort());
+  }, [sel, radius, businessType, keyOf]);
 
-  const toggleCompare = (id: string) =>
-    setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= MAX_COMPARE ? [...c.slice(1), id] : [...c, id]));
+  const current = (side: Side) => {
+    const f = fetched[side];
+    return f && f.key === keyOf(sel[side]) ? f : null;
+  };
+  const analysis = (side: Side) => current(side)?.data ?? null;
 
-  if (!criteria) {
-    return (
-      <>
-        <Header />
-        <main className="flex-1 flex items-start md:items-center justify-center p-4 md:p-8">
-          <div className="w-full max-w-xl animate-slide-up">
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Бизнесээ хаана нээх вэ?</h1>
-            <p className="mt-2 text-slate-600">
-              4 асуултад хариулаарай. Улаанбаатарын {data.meta.count} хороог таны бизнест хэр тохирохоор нь
-              харьцуулж, хамгийн тохиромжтой 10-ыг газрын зураг дээр харуулна.
-            </p>
-            <div className="mt-6 rounded-2xl bg-white p-5 md:p-6 shadow-sm ring-1 ring-slate-200">
-              <CriteriaForm initial={DEFAULT} onSubmit={setCriteria} submitLabel="Тохиромжтой хороог олох" />
-            </div>
-          </div>
-        </main>
-      </>
-    );
-  }
+  const pick = useCallback((lat: number, lng: number) => {
+    setFocusPoi(null);
+    setSel((s) => ({ ...s, [active]: { lat, lng, khorooId: null, via: "map" } }));
+  }, [active]);
 
-  const bt = getBusinessType(criteria.businessType);
-  const compareItems = compare.map((id) => byId.get(id)).filter((x) => x != null);
+  const chooseKhoroo = (id: string, moveToCentroid: boolean) => {
+    setFocusPoi(null);
+    const k = khoroos.find((x) => x.id === id);
+    if (!k) return;
+    setSel((s) => {
+      const prev = s[active];
+      const next: Selection = moveToCentroid || !prev
+        ? { lat: k.lat, lng: k.lng, khorooId: id, via: "list" }
+        : { ...prev, khorooId: id };
+      return { ...s, [active]: next };
+    });
+  };
+
+  const a = analysis("A"), b = analysis("B");
+  const reportRequest: ReportRequest | null = useMemo(() => {
+    const locs = SIDES.flatMap((s) => (sel[s] ? [{ lat: sel[s]!.lat, lng: sel[s]!.lng, khorooId: sel[s]!.khorooId }] : []));
+    return locs.length ? { locations: locs, radius, businessType } : null;
+  }, [sel, radius, businessType]);
+
+  const bt = getBusinessType(businessType);
+  const pill = (on: boolean) =>
+    `rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition active:scale-95 ${on ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`;
+
   return (
     <>
       <Header />
-      <div className="border-b border-slate-200 bg-white px-3 md:px-5 py-3">
-        <CriteriaForm initial={criteria} onSubmit={setCriteria} compact />
+      <div className="border-b border-slate-200 bg-white px-3 md:px-5 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Бизнесийн ангилал">
+          <span className="mr-1 text-[11px] font-extrabold text-slate-500">1. Бизнесийн ангилал</span>
+          {BUSINESS_TYPES.map((x) => (
+            <button key={x.id} aria-pressed={businessType === x.id} className={pill(businessType === x.id)} onClick={() => setBusinessType(x.id)}>
+              <span aria-hidden>{x.icon}</span> {x.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5" role="group" aria-label="Хайлтын радиус">
+          <span className="mr-1 text-[11px] font-extrabold text-slate-500">Радиус (шулуун зай)</span>
+          {RADII.map((r) => (
+            <button key={r} aria-pressed={radius === r} className={pill(radius === r)} onClick={() => setRadius(r)}>{radiusLabel(r)}</button>
+          ))}
+        </div>
       </div>
-      <DataNotice meta={data.meta} />
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] gap-3 p-3 md:p-4 min-h-0 animate-fade-in">
-        <section className="h-[55vh] lg:h-[calc(100vh-200px)] min-h-[360px] rounded-2xl overflow-hidden ring-1 ring-slate-200 bg-white">
-          <KhorooMap scored={scored} selected={selected} hovered={hovered} onSelect={select} onHover={setHovered} />
+      <DataNotice />
+
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] gap-3 p-3 md:p-4 min-h-0">
+        <section className="h-[55vh] lg:h-[calc(100vh-210px)] min-h-[360px] rounded-2xl overflow-hidden ring-1 ring-slate-200 bg-white" aria-label="Улаанбаатарын газрын зураг">
+          <KhorooMap
+            khoroos={khoroos}
+            locations={{
+              A: sel.A ? { lat: sel.A.lat, lng: sel.A.lng, analysis: a } : null,
+              B: sel.B ? { lat: sel.B.lat, lng: sel.B.lng, analysis: b } : null,
+            }}
+            active={active}
+            radius={radius}
+            sameKinds={bt?.sameCategoryKinds ?? []}
+            focusPoi={focusPoi}
+            onPick={pick}
+          />
         </section>
-        <aside ref={asideRef} className="scroll-mt-3 lg:h-[calc(100vh-200px)] lg:overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200">
-          {sel ? (
-            <KhorooDetail
-              key={sel.khoroo.id}
-              s={sel}
-              total={scored.length}
-              criteria={criteria}
-              businessLabel={bt.label}
-              inCompare={compare.includes(sel.khoroo.id)}
-              onCompare={() => toggleCompare(sel.khoroo.id)}
-              onBack={() => select(null)}
-            />
-          ) : (
-            <RankedList
-              scored={scored}
-              segment={criteria.segment}
-              compare={compare}
-              hovered={hovered}
-              onSelect={select}
-              onCompare={toggleCompare}
-              onHover={setHovered}
-              title={`${bt.icon} ${bt.label} нээхэд хамгийн тохиромжтой 10 хороо`}
-            />
+        <aside className="lg:h-[calc(100vh-210px)] lg:overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200">
+          <div className="sticky top-0 z-10 flex gap-1 border-b border-slate-200 bg-white p-2" role="tablist" aria-label="Байршил">
+            {SIDES.map((s) => (
+              <button key={s} role="tab" aria-selected={active === s} onClick={() => { setActive(s); setFocusPoi(null); }}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-extrabold transition ${active === s ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: SIDE_COLOR[s] }} />
+                Байршил {sideName(s)}
+                <span className="font-semibold opacity-70">{sel[s] ? "✓" : ""}</span>
+              </button>
+            ))}
+          </div>
+          <LocationPanel
+            key={active}
+            side={active}
+            analysis={analysis(active)}
+            loading={!!sel[active] && !current(active)}
+            error={current(active)?.error ?? null}
+            hasPoint={!!sel[active]}
+            via={sel[active]?.via ?? null}
+            khoroos={khoroos}
+            businessType={businessType}
+            onChooseKhoroo={chooseKhoroo}
+            onFocusPoi={setFocusPoi}
+            onClear={() => setSel((s) => ({ ...s, [active]: null }))}
+          />
+          {active === "A" && sel.A && !sel.B && (
+            <div className="mx-4 mb-4 rounded-xl bg-sky-50 p-3 text-xs text-sky-900 ring-1 ring-sky-200">
+              Харьцуулах бол <button className="font-extrabold underline" onClick={() => setActive("B")}>Байршил Б</button>-г сонгоод газрын зураг дээр дарна уу.
+            </div>
           )}
         </aside>
       </main>
 
-      {compareItems.length > 0 && (
-        <div id="compare" className="scroll-mt-3">
-          <CompareTable
-            items={compareItems}
-            total={scored.length}
-            segment={criteria.segment}
-            onRemove={(id) => setCompare((c) => c.filter((x) => x !== id))}
-            onOpen={select}
-          />
-        </div>
+      {a && b ? <ComparePanel a={a} b={b} /> : (
+        <p className="mx-3 md:mx-4 mb-3 text-xs text-slate-500">Хоёр байршил (А, Б) сонгосны дараа харьцуулалт энд гарна.</p>
       )}
-
-      {/* Харьцуулалтын товч мөр — доор байгаа хүснэгт рүү зөөлөн гүйлгэнэ */}
-      {compareItems.length > 0 && !tableVisible && (
-        <div className="sticky bottom-3 z-[1100] mx-auto mb-3 flex w-[calc(100%-1.5rem)] max-w-2xl items-center gap-2 rounded-2xl bg-slate-900 p-2 pl-4 text-white shadow-xl animate-slide-up">
-          <span className="hidden sm:block text-xs font-bold text-slate-300">Харьцуулах:</span>
-          <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
-            {compareItems.map((s) => (
-              <span key={s.khoroo.id} className="flex shrink-0 items-center gap-1 rounded-full bg-white/10 py-1 pl-2 pr-1 text-xs font-semibold animate-pop">
-                <span className="h-2 w-2 rounded-full" style={{ background: TIER_COLOR[s.tier] }} />
-                {s.khoroo.name}
-                <button onClick={() => toggleCompare(s.khoroo.id)} aria-label={`${s.khoroo.name} хасах`}
-                  className="grid h-5 w-5 place-items-center rounded-full text-slate-300 transition hover:bg-white/20 hover:text-white">✕</button>
-              </span>
-            ))}
-            {compareItems.length < 2 && <span className="self-center text-xs text-slate-400">+ дахиад 1–2 хороо нэмнэ үү</span>}
-          </div>
-          <button
-            onClick={() => document.getElementById("compare")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className="shrink-0 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-extrabold transition hover:bg-emerald-400 active:scale-95">
-            Харьцуулалт үзэх ↓
-          </button>
-        </div>
-      )}
+      <ReportPanel request={reportRequest} />
+      <footer className="px-4 pb-6 text-center text-[11px] text-slate-400">
+        Хүн ам, өрх: ҮСХ (CC BY 4.0) · Газрын зураг, POI: © OpenStreetMap contributors (ODbL) · Хорооны хил: khoroo-map (албан бус) · ҮСХ энэ бүтээгдэхүүнийг дэмжээгүй
+      </footer>
     </>
   );
 }

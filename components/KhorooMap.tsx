@@ -1,42 +1,44 @@
 "use client";
 
+// Газрын зураг: төвийг сахисан хорооны хил (албан бус), сонгосон А/Б цэг, радиус, радиус доторх OSM цэгүүд.
+// Оноо, эрэмбийн өнгө, «шилдэг 10» тэмдэг БАЙХГҮЙ.
+
 import { useEffect, useMemo, useRef } from "react";
-import { GeoJSON, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { Feature, FeatureCollection } from "geojson";
-import { divIcon, type GeoJSON as LGeoJSON, type Layer, type Path, type PathOptions } from "leaflet";
-import type { ScoredKhoroo } from "@/lib/scoring";
-import { TIER_COLOR } from "@/lib/format";
-import { VERDICT } from "@/lib/explain";
+import { divIcon, type CircleMarker as LCircleMarker, type GeoJSON as LGeoJSON, type Layer, type Path, type PathOptions } from "leaflet";
+import type { LocationAnalysis, NearbyPoi } from "@/lib/analysis";
+import type { Side } from "@/lib/compare";
+import { POI_GROUP, POI_LABEL } from "@/lib/businessTypes";
+import { GROUP_COLOR, SIDE_COLOR, dist } from "@/lib/format";
+
+export interface MapKhoroo { id: string; name: string; geometry: unknown }
+export interface MapLocation { lat: number; lng: number; analysis: LocationAnalysis | null }
 
 interface Props {
-  scored: ScoredKhoroo[];
-  selected: string | null;
-  hovered: string | null;
-  onSelect: (id: string) => void;
-  onHover: (id: string | null) => void;
+  khoroos: MapKhoroo[];
+  locations: Record<Side, MapLocation | null>;
+  active: Side;
+  radius: number;
+  sameKinds: string[];
+  focusPoi: string | null;
+  onPick: (lat: number, lng: number) => void;
 }
 
 const UB_CENTER: [number, number] = [47.918, 106.917];
 const UB_ZOOM = 12;
-const LOW_COVERAGE = 0.6; // жингийн 60%-иас бага нь мэдээлэлтэй бол саарал
+const ZOOM_FOR: Record<number, number> = { 500: 15, 1000: 14, 2000: 13 };
 
-function styleFor(s: ScoredKhoroo | undefined, selected: boolean, hovered: boolean): PathOptions {
-  if (!s) return { color: "#94a3b8", weight: 1, fillOpacity: 0.1 };
-  const lowData = s.coverage < LOW_COVERAGE;
-  return {
-    color: selected ? "#0f172a" : hovered ? "#0f172a" : lowData ? "#64748b" : "#ffffff",
-    weight: selected ? 3 : hovered ? 2.5 : 1,
-    dashArray: lowData && !selected && !hovered ? "4 4" : undefined,
-    fillColor: lowData ? "#94a3b8" : TIER_COLOR[s.tier],
-    fillOpacity: selected ? 0.8 : hovered ? 0.75 : lowData ? 0.25 : 0.5,
-  };
+function ClickToPick({ onPick }: { onPick: Props["onPick"] }) {
+  useMapEvents({ click: (e) => onPick(e.latlng.lat, e.latlng.lng) });
+  return null;
 }
 
-function FlyTo({ target }: { target: ScoredKhoroo | null }) {
+function FlyTo({ lat, lng, zoom }: { lat: number | null; lng: number | null; zoom: number }) {
   const map = useMap();
   useEffect(() => {
-    if (target) map.flyTo([target.khoroo.lat, target.khoroo.lng], Math.max(map.getZoom(), 13), { duration: 0.8 });
-  }, [target, map]);
+    if (lat != null && lng != null) map.flyTo([lat, lng], Math.max(map.getZoom(), zoom), { duration: 0.6 });
+  }, [lat, lng, zoom, map]);
   return null;
 }
 
@@ -44,7 +46,7 @@ function ResetView() {
   const map = useMap();
   return (
     <button
-      onClick={() => map.flyTo(UB_CENTER, UB_ZOOM, { duration: 0.8 })}
+      onClick={(e) => { e.stopPropagation(); map.flyTo(UB_CENTER, UB_ZOOM, { duration: 0.6 }); }}
       className="absolute right-3 top-3 z-[1000] rounded-lg bg-white px-3 py-1.5 text-xs font-bold shadow ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95"
     >
       ⤢ Бүх хот
@@ -52,62 +54,73 @@ function ResetView() {
   );
 }
 
-const pinIcon = (rank: number, active: boolean) =>
-  divIcon({ className: "", html: `<div class="rank-pin${active ? " is-active" : ""}">${rank}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+const sideIcon = (side: Side, active: boolean) =>
+  divIcon({
+    className: "",
+    html: `<div class="side-pin${active ? " is-active" : ""}" style="background:${SIDE_COLOR[side]}">${side === "A" ? "А" : "Б"}</div>`,
+    iconSize: [28, 28], iconAnchor: [14, 14],
+  });
 
-export default function KhorooMap({ scored, selected, hovered, onSelect, onHover }: Props) {
+export default function KhorooMap({ khoroos, locations, active, radius, sameKinds, focusPoi, onPick }: Props) {
   const layerRef = useRef<LGeoJSON | null>(null);
-  const byId = useMemo(() => new Map(scored.map((s) => [s.khoroo.id, s])), [scored]);
-  const top10 = scored.slice(0, 10);
+  const cur = locations[active];
+  const a = locations.A?.analysis, b = locations.B?.analysis;
 
   const fc = useMemo<FeatureCollection>(() => ({
     type: "FeatureCollection",
-    features: scored.map((s) => ({
-      type: "Feature",
-      properties: { id: s.khoroo.id },
-      geometry: s.khoroo.geometry as Feature["geometry"],
-    })),
-  }), [scored]);
+    features: khoroos.map((k) => ({ type: "Feature", properties: { id: k.id, name: k.name }, geometry: k.geometry as Feature["geometry"] })),
+  }), [khoroos]);
 
-  // Оноо/сонголт/hover өөрчлөгдөхөд давхаргыг дахин үүсгэхгүйгээр өнгийг шинэчилнэ
+  // Хорооны өнгө: сонгосон хороо (А цэнхэр, Б улбар шар), идэвхтэй цэгийн давхцалын нэр дэвшигч — тасархай шар
+  const styleFor = useMemo(() => {
+    const candidates = new Set(cur?.analysis?.khoroo_resolution.status === "ambiguous_boundary"
+      ? cur.analysis.khoroo_resolution.candidates.map((c) => c.id) : []);
+    return (id: string): PathOptions => {
+      if (a?.khoroo?.id === id || b?.khoroo?.id === id) {
+        const side: Side = a?.khoroo?.id === id ? "A" : "B";
+        return { color: SIDE_COLOR[side], weight: 2.5, fillColor: SIDE_COLOR[side], fillOpacity: 0.12 };
+      }
+      if (candidates.has(id)) return { color: "#d97706", weight: 2.5, dashArray: "6 4", fillColor: "#f59e0b", fillOpacity: 0.15 };
+      return { color: "#64748b", weight: 0.7, fillColor: "#94a3b8", fillOpacity: 0.04 };
+    };
+  }, [a, b, cur]);
+
   useEffect(() => {
     layerRef.current?.eachLayer((l) => {
       const id = (l as Layer & { feature: Feature }).feature.properties?.id as string;
-      const s = byId.get(id);
-      const path = l as unknown as Path;
-      path.setStyle(styleFor(s, id === selected, id === hovered));
-      if (id === selected || id === hovered) path.bringToFront();
-      l.setTooltipContent(tooltip(s, scored.length));
+      (l as unknown as Path).setStyle(styleFor(id));
     });
-  }, [byId, selected, hovered, scored.length]);
+  }, [styleFor]);
+
+  const records = cur?.analysis?.poi.records ?? [];
+  const same = new Set(sameKinds);
 
   return (
     <div className="relative h-full w-full">
-      <MapContainer center={UB_CENTER} zoom={UB_ZOOM} minZoom={9} className="h-full w-full" scrollWheelZoom>
+      <MapContainer center={UB_CENTER} zoom={UB_ZOOM} minZoom={9} className="h-full w-full" scrollWheelZoom preferCanvas>
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> хувь нэмэрлэгчид'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <GeoJSON
           ref={layerRef}
           data={fc}
-          style={(f) => styleFor(byId.get(f?.properties?.id), f?.properties?.id === selected, false)}
+          style={(f) => styleFor(f?.properties?.id)}
           onEachFeature={(f, layer) => {
-            const id = f.properties.id as string;
-            layer.bindTooltip(tooltip(byId.get(id), scored.length), { sticky: true, className: "khoroo-tip", direction: "top", offset: [0, -8] });
-            layer.on({ click: () => onSelect(id), mouseover: () => onHover(id), mouseout: () => onHover(null) });
+            layer.bindTooltip(
+              `<b>${escapeHtml(f.properties.name)}</b><div style="color:#64748b">Албан бус хил · дарж байршил сонгоно</div>`,
+              { sticky: true, className: "khoroo-tip", direction: "top", offset: [0, -8] },
+            );
           }}
         />
-        {top10.map((s) => (
-          <Marker
-            key={s.khoroo.id}
-            position={[s.khoroo.lat, s.khoroo.lng]}
-            icon={pinIcon(s.rank, s.khoroo.id === hovered || s.khoroo.id === selected)}
-            title={`${s.rank}. ${s.khoroo.name}`}
-            eventHandlers={{ click: () => onSelect(s.khoroo.id), mouseover: () => onHover(s.khoroo.id), mouseout: () => onHover(null) }}
-          />
-        ))}
-        <FlyTo target={selected ? byId.get(selected) ?? null : null} />
+        {cur && <Circle center={[cur.lat, cur.lng]} radius={radius} pathOptions={{ color: SIDE_COLOR[active], weight: 1.5, fillOpacity: 0.05, dashArray: "4 4" }} interactive={false} />}
+        {records.map((p) => <PoiDot key={p.record_id} p={p} same={same.has(p.category)} focused={p.record_id === focusPoi} />)}
+        {(["A", "B"] as const).map((s) => {
+          const l = locations[s];
+          return l ? <Marker key={s} position={[l.lat, l.lng]} icon={sideIcon(s, s === active)} interactive={false} zIndexOffset={1000} /> : null;
+        })}
+        <ClickToPick onPick={onPick} />
+        <FlyTo lat={cur?.lat ?? null} lng={cur?.lng ?? null} zoom={ZOOM_FOR[radius] ?? 14} />
         <ResetView />
       </MapContainer>
       <Legend />
@@ -115,33 +128,53 @@ export default function KhorooMap({ scored, selected, hovered, onSelect, onHover
   );
 }
 
-function tooltip(s: ScoredKhoroo | undefined, total: number) {
-  if (!s) return "";
-  const v = VERDICT[s.tier];
-  const warn = s.coverage < LOW_COVERAGE ? `<div style="color:#b45309">Мэдээлэл хангалтгүй</div>` : "";
-  return `<div style="font-weight:800">${s.khoroo.name}</div>
-    <div><b style="color:${TIER_COLOR[s.tier]}">${Math.round(s.score)} оноо · ${v.word}</b></div>
-    <div style="color:#64748b">Хотын ${total} хорооноос ${s.rank}-р байр</div>${warn}
-    <div style="color:#94a3b8;margin-top:2px">Дарж дэлгэрэнгүйг үзнэ</div>`;
+function PoiDot({ p, same, focused }: { p: NearbyPoi; same: boolean; focused: boolean }) {
+  const ref = useRef<LCircleMarker | null>(null);
+  useEffect(() => { if (focused) ref.current?.openPopup(); }, [focused]);
+  const amb = p.location_assignment.status === "ambiguous_boundary";
+  return (
+    <CircleMarker
+      ref={ref}
+      center={[p.lat, p.lng]}
+      radius={focused ? 9 : same ? 6 : 4}
+      bubblingMouseEvents={false}
+      pathOptions={{ color: same || focused ? "#0f172a" : "#ffffff", weight: same || focused ? 1.5 : 1, fillColor: GROUP_COLOR[POI_GROUP[p.category]], fillOpacity: 0.9 }}
+    >
+      <Popup>
+        <div className="text-[13px] leading-snug">
+          <div className="font-extrabold">{p.name ?? <span className="italic text-slate-500">Нэргүй (OSM-д нэр бүртгэгдээгүй)</span>}</div>
+          <div>{POI_LABEL[p.category]} · {dist(p.distance_m)} (шулуун зай)</div>
+          <div className="mt-1 text-[11px] text-slate-500">
+            {p.record_id}
+            <br />
+            {amb
+              ? <span className="font-bold text-amber-700">Хорооны оноолт: хоёрдмол ({p.location_assignment.candidate_khoroo_ids.join(", ")}) — аль нэг хороонд оноогоогүй</span>
+              : <>Хороо (албан бус хилээр): {p.location_assignment.analysis_khoroo_id}</>}
+          </div>
+        </div>
+      </Popup>
+      {focused && <Tooltip permanent direction="top" offset={[0, -8]}>{p.name ?? "Нэргүй"}</Tooltip>}
+    </CircleMarker>
+  );
 }
 
 function Legend() {
-  const item = (c: string, t: string, dashed = false) => (
-    <span className="flex items-center gap-1.5">
-      <span className="inline-block h-3 w-3 rounded-sm" style={{ background: c, outline: dashed ? "1px dashed #475569" : undefined }} />
-      {t}
-    </span>
+  const dot = (c: string, t: string) => (
+    <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{t}</span>
   );
   return (
-    <div className="absolute bottom-3 left-3 z-[1000] max-w-[calc(100%-1.5rem)] rounded-xl bg-white/95 px-3 py-2 text-xs shadow ring-1 ring-slate-200">
-      <div className="mb-1 font-extrabold text-slate-700">Таны бизнест хэр тохирох вэ?</div>
+    <div className="pointer-events-none absolute bottom-6 left-3 z-[1000] max-w-[calc(100%-1.5rem)] rounded-xl bg-white/95 px-3 py-2 text-[11px] shadow ring-1 ring-slate-200">
       <div className="flex flex-wrap gap-x-3 gap-y-1 font-semibold">
-        {item(TIER_COLOR.high, VERDICT.high.word)}
-        {item(TIER_COLOR.mid, VERDICT.mid.word)}
-        {item(TIER_COLOR.low, VERDICT.low.word)}
-        {item("#cbd5e1", "Мэдээлэл хангалтгүй", true)}
-        <span className="flex items-center gap-1.5"><span className="rank-pin" style={{ width: 16, height: 16, fontSize: 9, borderWidth: 1 }}>1</span>Шилдэг 10</span>
+        {dot(GROUP_COLOR.commerce, "Худалдаа, үйлчилгээ")}
+        {dot(GROUP_COLOR.institution, "Нийтийн байгууламж")}
+        {dot(GROUP_COLOR.mixed, "Холимог")}
+        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-slate-900 bg-white" />Ижил ангилал</span>
       </div>
+      <div className="mt-1 text-slate-500">Хорооны хил: олон нийтийн бэлтгэсэн, <b>албан бус</b> · Цэг: OpenStreetMap</div>
     </div>
   );
+}
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }

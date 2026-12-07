@@ -1,38 +1,48 @@
 "use client";
 
+// Эх сурвалж ба хязгаарлалт — үргэлж харагдах товч мөр, дэлгэрэнгүйг дарж нээнэ.
 import { useState } from "react";
-import type { KhorooData } from "@/lib/types";
+import { ALL_SOURCES, type VerificationStatus } from "@/lib/sources";
 
-/** Бүх хороонд дутуу байгаа мэдээллийг нэг дор, энгийн хэлээр (хороо бүр дээр давтахгүй). */
-export default function DataNotice({ meta }: { meta: KhorooData["meta"] }) {
+const BADGE: Record<VerificationStatus, { t: string; c: string }> = {
+  verified: { t: "Баталгаатай", c: "bg-emerald-100 text-emerald-800" },
+  conditional: { t: "Нөхцөлтэй", c: "bg-amber-100 text-amber-800" },
+  not_verified: { t: "Баталгаагүй", c: "bg-slate-200 text-slate-700" },
+  not_available: { t: "Өгөгдөл байхгүй", c: "bg-slate-200 text-slate-600" },
+};
+
+export default function DataNotice() {
   const [open, setOpen] = useState(false);
-  const s = meta.sources;
-  const gaps: string[] = [];
-  if (!s.population) gaps.push("хүн амын тоо");
-  if (!s.rent || (Array.isArray(s.rent) && s.rent.length === 0)) gaps.push("түрээсийн үнэ");
-
   return (
-    <div className="border-b border-amber-200 bg-amber-50 px-3 md:px-5 py-2 text-xs text-amber-900">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span>
-          <b>⚠ Урьдчилсан дүн.</b>{" "}
-          {gaps.length > 0 && <>Одоогоор ороогүй мэдээлэл: {gaps.join(", ")}. </>}
-          Хүний урсгалыг газар дээр тоолоогүй, ойр орчмын буудал, оффис, дэлгүүрийн тооноос тооцсон.
-        </span>
-        <button onClick={() => setOpen((o) => !o)} className="font-bold underline decoration-amber-400 underline-offset-2 hover:text-amber-700">
-          {open ? "Хураах" : "Дэлгэрэнгүй"}
+    <div className="border-b border-slate-200 bg-slate-50 px-3 md:px-5 py-2 text-xs text-slate-700" id="sources">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <b>Өгөгдөл:</b>
+        {ALL_SOURCES.map((s) => (
+          <span key={s.layer} className="inline-flex items-center gap-1">
+            {s.label} <span className={`rounded px-1.5 py-px text-[10px] font-bold ${BADGE[s.verification_status].c}`}>{BADGE[s.verification_status].t}</span>
+          </span>
+        ))}
+        <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="font-bold underline underline-offset-2 hover:text-slate-900">
+          {open ? "Хураах" : "Эх сурвалж, хязгаарлалт"}
         </button>
       </div>
       {open && (
-        <ul className="mt-1.5 list-disc space-y-0.5 pl-6 text-amber-800 animate-fade-in">
-          <li>Ойр орчмын газрууд (кафе, дэлгүүр, сургууль, оффис, буудал): OpenStreetMap. Жижиг дэлгүүр, кафе дутуу бүртгэгдсэн байж болно.</li>
-          {s.population && <li>Хүн ам, өрхийн тоо: {String(s.population)}.</li>}
-          <li>Хорооны хил: албан бус эх сурвалж (khoroo-map).</li>
-          <li>Мэдээлэл шинэчилсэн огноо: {meta.built}.</li>
-          <li>Шийдвэр гаргахаасаа өмнө сонгосон хороондоо очиж, хүний урсгал, түрээсийн үнийг заавал шалгаарай.</li>
-        </ul>
+        <div className="mt-2 grid gap-2 md:grid-cols-2 xl:grid-cols-3 animate-fade-in">
+          {ALL_SOURCES.map((s) => (
+            <div key={s.layer} className="rounded-lg bg-white p-2.5 ring-1 ring-slate-200">
+              <div className="font-extrabold">{s.label} <span className={`ml-1 rounded px-1.5 py-px text-[10px] font-bold ${BADGE[s.verification_status].c}`}>{BADGE[s.verification_status].t}</span></div>
+              <dl className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+                <div><dt className="inline font-bold">Эх сурвалж: </dt><dd className="inline">{s.source_name ?? "байхгүй"}</dd></div>
+                {s.source_version && <div><dt className="inline font-bold">Хувилбар: </dt><dd className="inline break-all">{s.source_version}</dd></div>}
+                <div><dt className="inline font-bold">Хугацаа: </dt><dd className="inline">{s.data_period?.label ?? "тодорхойгүй"}</dd></div>
+                <div><dt className="inline font-bold">Татсан огноо: </dt><dd className="inline">{s.retrieved_at ?? "тодорхойгүй"}</dd></div>
+                {s.license && <div><dt className="inline font-bold">Лиценз: </dt><dd className="inline">{s.license_url ? <a className="underline" href={s.license_url} target="_blank" rel="noreferrer">{s.license}</a> : s.license}</dd></div>}
+              </dl>
+              <ul className="mt-1 list-disc pl-4 text-[11px] text-slate-600">{s.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
 }
-

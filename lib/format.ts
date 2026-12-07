@@ -1,15 +1,14 @@
-export const mnt = (n: number | null | undefined) =>
-  n == null ? "—" : `${Math.round(n).toLocaleString("en-US").replace(/,/g, " ")} ₮`;
+/** 12345 → "12 345"; null → "—" (0 болгохгүй) */
+export const num = (n: number | null | undefined) =>
+  n == null ? "—" : n.toLocaleString("en-US").replace(/,/g, " ");
 
-/** 3 200 000 → "3.2 сая ₮", 850 000 → "850 мянга ₮" — уншихад хялбар */
-export const mntShort = (n: number | null | undefined) => {
-  if (n == null) return "—";
-  if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, "")} сая ₮`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)} мянга ₮`;
-  return `${Math.round(n)} ₮`;
-};
+/** 850 → "850 м", 1240 → "1.2 км" */
+export const dist = (m: number) => (m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace(/\.0$/, "")} км`);
 
-export const num = (n: number | null | undefined, d = 0) =>
-  n == null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: d }).replace(/,/g, " ");
+export const radiusLabel = (m: number) => (m < 1000 ? `${m} м` : `${m / 1000} км`);
 
-export const TIER_COLOR = { high: "#16a34a", mid: "#eab308", low: "#dc2626" } as const;
+/** Байршлын өнгө (А / Б) — эрэмбэ биш, зөвхөн ялгах тэмдэг */
+export const SIDE_COLOR = { A: "#2563eb", B: "#ea580c" } as const;
+
+/** POI бүлгийн өнгө */
+export const GROUP_COLOR = { commerce: "#059669", institution: "#0284c7", mixed: "#7c3aed" } as const;
