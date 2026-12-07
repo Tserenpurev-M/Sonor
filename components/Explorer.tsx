@@ -4,11 +4,11 @@
 // 4) ойр орчмын POI → 5) А/Б харьцуулалт → 6) AI тайлбар. Оноо, эрэмбэ, «тохиромжтой» шошго байхгүй.
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BUSINESS_TYPES, getBusinessType } from "@/lib/businessTypes";
 import { RADII, type LocationAnalysis, type Radius } from "@/lib/analysis";
 import type { Side } from "@/lib/compare";
-import { SIDE_COLOR, radiusLabel } from "@/lib/format";
+import { SIDE_COLOR, num, radiusLabel } from "@/lib/format";
 import Header from "./Header";
 import DataNotice from "./DataNotice";
 import LocationPanel, { type KhorooOption } from "./LocationPanel";
@@ -92,22 +92,32 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
 
   const bt = getBusinessType(businessType);
   const pill = (on: boolean) =>
-    `rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition active:scale-95 ${on ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`;
+    `shrink-0 whitespace-nowrap rounded-full px-3 py-2 md:py-1.5 text-xs font-bold ring-1 transition active:scale-95 ${on ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`;
+
+  // Mobile: газрын зураг ба дэлгэрэнгүй хэсгийн хооронд шилжих
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const chooseSide = (s: Side) => { setActive(s); setFocusPoi(null); };
+  // POI жагсаалтаас дарахад: mobile-д газрын зураг дэлгэцнээс гадуур байдаг тул тийш нь гүйлгэнэ
+  const focusPoiOnMap = (id: string) => {
+    setFocusPoi(id);
+    if (window.matchMedia("(max-width: 1023px)").matches) scrollTo("map-section");
+  };
 
   return (
     <>
       <Header />
-      <div className="border-b border-slate-200 bg-white px-3 md:px-5 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Бизнесийн ангилал">
-          <span className="mr-1 text-[11px] font-extrabold text-slate-500">1. Бизнесийн ангилал</span>
+      <div className="border-b border-slate-200 bg-white px-3 md:px-5 py-2 md:py-2.5 flex flex-col md:flex-row md:flex-wrap md:items-center gap-x-5 gap-y-1.5">
+        {/* Mobile: нэг мөрөнд хажуу тийш гүйлгэнэ; desktop: мөр шилжинэ */}
+        <div className="no-scrollbar fade-x -mx-3 pl-3 pr-8 md:mx-0 md:px-0 flex items-center gap-1.5 overflow-x-auto md:flex-wrap md:overflow-visible" role="group" aria-label="Бизнесийн ангилал">
+          <span className="mr-1 shrink-0 text-[11px] font-extrabold text-slate-500"><span className="md:hidden">Ангилал</span><span className="hidden md:inline">1. Бизнесийн ангилал</span></span>
           {BUSINESS_TYPES.map((x) => (
             <button key={x.id} aria-pressed={businessType === x.id} className={pill(businessType === x.id)} onClick={() => setBusinessType(x.id)}>
               <span aria-hidden>{x.icon}</span> {x.label}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1.5" role="group" aria-label="Хайлтын радиус">
-          <span className="mr-1 text-[11px] font-extrabold text-slate-500">Радиус (шулуун зай)</span>
+        <div className="no-scrollbar -mx-3 px-3 md:mx-0 md:px-0 flex items-center gap-1.5 overflow-x-auto" role="group" aria-label="Хайлтын радиус">
+          <span className="mr-1 shrink-0 text-[11px] font-extrabold text-slate-500">Радиус <span className="font-semibold">(шулуун зай)</span></span>
           {RADII.map((r) => (
             <button key={r} aria-pressed={radius === r} className={pill(radius === r)} onClick={() => setRadius(r)}>{radiusLabel(r)}</button>
           ))}
@@ -116,7 +126,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
       <DataNotice />
 
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] gap-3 p-3 md:p-4 min-h-0">
-        <section className="h-[55vh] lg:h-[calc(100vh-210px)] min-h-[360px] rounded-2xl overflow-hidden ring-1 ring-slate-200 bg-white" aria-label="Улаанбаатарын газрын зураг">
+        <section id="map-section" className="scroll-mt-2 h-[58vh] lg:h-[calc(100vh-210px)] min-h-[340px] rounded-2xl overflow-hidden ring-1 ring-slate-200 bg-white" aria-label="Улаанбаатарын газрын зураг">
           <KhorooMap
             khoroos={khoroos}
             locations={{
@@ -130,10 +140,10 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             onPick={pick}
           />
         </section>
-        <aside className="lg:h-[calc(100vh-210px)] lg:overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200">
+        <aside id="details" className="scroll-mt-2 lg:h-[calc(100vh-210px)] lg:overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200">
           <div className="sticky top-0 z-10 flex gap-1 border-b border-slate-200 bg-white p-2" role="tablist" aria-label="Байршил">
             {SIDES.map((s) => (
-              <button key={s} role="tab" aria-selected={active === s} onClick={() => { setActive(s); setFocusPoi(null); }}
+              <button key={s} role="tab" aria-selected={active === s} onClick={() => chooseSide(s)}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-extrabold transition ${active === s ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: SIDE_COLOR[s] }} />
                 Байршил {sideName(s)}
@@ -152,7 +162,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             khoroos={khoroos}
             businessType={businessType}
             onChooseKhoroo={chooseKhoroo}
-            onFocusPoi={setFocusPoi}
+            onFocusPoi={focusPoiOnMap}
             onClear={() => setSel((s) => ({ ...s, [active]: null }))}
           />
           {active === "A" && sel.A && !sel.B && (
@@ -167,9 +177,61 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
         <p className="mx-3 md:mx-4 mb-3 text-xs text-slate-500">Хоёр байршил (А, Б) сонгосны дараа харьцуулалт энд гарна.</p>
       )}
       <ReportPanel request={reportRequest} />
-      <footer className="px-4 pb-6 text-center text-[11px] text-slate-400">
+      <MobileBar
+        active={active}
+        selected={{ A: !!sel.A, B: !!sel.B }}
+        analysis={analysis(active)}
+        loading={!!sel[active] && !current(active)}
+        error={current(active)?.error ?? null}
+        hasPoint={!!sel[active]}
+        onSide={(s) => { chooseSide(s); scrollTo("map-section"); }}
+        onDetails={() => scrollTo("details")}
+      />
+      <footer className="px-4 pb-24 lg:pb-6 text-center text-[11px] text-slate-400">
         Хүн ам, өрх: ҮСХ (CC BY 4.0) · Газрын зураг, POI: © OpenStreetMap contributors (ODbL) · Хорооны хил: khoroo-map (албан бус) · ҮСХ энэ бүтээгдэхүүнийг дэмжээгүй
       </footer>
     </>
+  );
+}
+
+/** Mobile-ийн доод самбар: А/Б солих, идэвхтэй байршлын товч дүн, дэлгэрэнгүй рүү очих. Desktop-д харагдахгүй. */
+function MobileBar(p: {
+  active: Side; selected: Record<Side, boolean>; analysis: LocationAnalysis | null; loading: boolean; error: string | null;
+  hasPoint: boolean; onSide: (s: Side) => void; onDetails: () => void;
+}) {
+  const a = p.analysis;
+  let summary: ReactNode;
+  if (!p.hasPoint) summary = <>Газрын зураг дээр дарж <b>байршил {sideName(p.active)}</b>-г сонгоно уу</>;
+  else if (p.error) summary = <span className="text-red-700">Ачаалж чадсангүй</span>;
+  else if (p.loading || !a) summary = <span className="text-slate-500">Ачаалж байна…</span>;
+  else if (a.khoroo_resolution.status === "ambiguous_boundary") summary = <span className="font-bold text-amber-800">⚠ Хороо хоёрдмол — дэлгэрэнгүйд сонгоно уу</span>;
+  else if (!a.khoroo) summary = <span className="text-amber-800">Хорооны хилийн гадна</span>;
+  else summary = (
+    <>
+      <b className="block truncate">{a.khoroo.name}</b>
+      <span className="text-slate-600">{num(a.population.population)} хүн · {num(a.population.households)} өрх · {a.poi.total} POI</span>
+    </>
+  );
+  return (
+    <div className="lg:hidden fixed inset-x-0 bottom-0 z-[1100] border-t border-slate-200 bg-white/95 px-3 py-2 shadow-[0_-4px_16px_rgb(15_23_42/0.08)] backdrop-blur"
+      style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }} aria-label="Байршлын товч мэдээлэл">
+      <div className="flex items-center gap-2">
+        <div className="flex shrink-0 rounded-xl bg-slate-100 p-0.5" role="group" aria-label="Идэвхтэй байршил">
+          {SIDES.map((s) => (
+            <button key={s} type="button" aria-pressed={p.active === s} onClick={() => p.onSide(s)}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-extrabold transition ${p.active === s ? "bg-slate-900 text-white" : "text-slate-600"}`}>
+              <span className="h-2 w-2 rounded-full" style={{ background: SIDE_COLOR[s] }} />
+              {sideName(s)}{p.selected[s] ? " ✓" : ""}
+            </button>
+          ))}
+        </div>
+        <div className="min-w-0 flex-1 text-xs leading-snug" aria-live="polite">{summary}</div>
+        {p.hasPoint && (
+          <button type="button" onClick={p.onDetails} className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 text-xs font-extrabold text-white active:scale-95">
+            Дэлгэрэнгүй ↓
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

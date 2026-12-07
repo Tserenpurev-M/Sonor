@@ -37,3 +37,11 @@ html { scroll-behavior: smooth; }
   border: 2px solid #fff; box-shadow: 0 2px 6px rgb(15 23 42 / 0.35);
 }
 .side-pin.is-active { outline: 3px solid rgb(15 23 42 / 0.25); }
+
+/* Mobile-д хажуу тийш гүйлгэх мөр — scrollbar нуух */
+.no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+@media (max-width: 767px) {
+  /* баруун ирмэгийг бүдгэрүүлж, хажуу тийш үргэлжлэл байгааг илтгэнэ */
+  .fade-x { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+}

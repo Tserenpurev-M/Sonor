@@ -16,8 +16,9 @@ export default function ReportPanel({ request }: { request: ReportRequest | null
     setState({ key, loading: true });
     try {
       const r = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      setState({ key, loading: false, data: await r.json() });
+      const body = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(body?.error ?? `HTTP ${r.status}`);
+      setState({ key, loading: false, data: body });
     } catch (e) {
       setState({ key, loading: false, error: e instanceof Error ? e.message : "алдаа" });
     }
@@ -31,12 +32,12 @@ export default function ReportPanel({ request }: { request: ReportRequest | null
           <p className="text-xs text-slate-500">AI зөвхөн дээрх өгөгдлийг 5 хэсэгт тайлбарлана. Оноо, эрэмбэ, түрээс, хүний урсгал, орлогын таамаг гаргахгүй.</p>
         </div>
         <button onClick={run} disabled={!request || cur?.loading}
-          className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-slate-700 active:scale-95 disabled:opacity-40">
+          className="w-full sm:w-auto rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-slate-700 active:scale-95 disabled:opacity-40">
           {cur?.loading ? "Бэлдэж байна…" : request && request.locations.length > 1 ? "А, Б байршлын тайлбар гаргах" : "Тайлбар гаргах"}
         </button>
       </div>
       {!request && <p className="mt-2 text-sm text-slate-500">Эхлээд газрын зураг дээр байршил сонгоно уу.</p>}
-      {cur?.error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Тайлан авч чадсангүй ({cur.error}).</p>}
+      {cur?.error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">Тайлан авч чадсангүй: {cur.error}</p>}
       {cur?.data && <ReportView data={cur.data} />}
     </section>
   );

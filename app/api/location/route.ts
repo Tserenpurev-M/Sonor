@@ -2,8 +2,17 @@
 //   → LocationAnalysis (хүн ам/өрх, хороо тодорхойлолт, радиус доторх POI). Оноо, эрэмбэ байхгүй.
 import { analyzeLocation, isRadius, validCoord } from "@/lib/analysis";
 import { getContext } from "@/lib/server/context";
+import { clientKey, createRateLimiter } from "@/lib/rateLimit";
+
+// Газрын зураг дээр дарах бүрт дуудагдана — хэвийн хэрэглээнд хүрэхгүй, зөвхөн автомат урсгалыг хаана.
+const limiter = createRateLimiter({ max: 120, windowMs: 60_000 });
 
 export async function GET(req: Request) {
+  const rl = limiter.check(clientKey(req.headers));
+  if (!rl.ok) {
+    return Response.json({ error: `Хэт олон хүсэлт ирлээ. ${rl.retryAfterSec} секундын дараа дахин оролдоно уу.` },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } });
+  }
   const u = new URL(req.url).searchParams;
   const lat = Number(u.get("lat")), lng = Number(u.get("lng")), radius = Number(u.get("radius") ?? 1000);
   if (!validCoord(lat, lng)) return Response.json({ error: "Координат буруу эсвэл Улаанбаатарын хүрээнээс гадуур" }, { status: 400 });

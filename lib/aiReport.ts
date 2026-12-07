@@ -20,7 +20,7 @@ interface MinimalMessage {
   content: { type: string; text?: string }[];
 }
 
-const fallback = (input: ReportInput, status: Exclude<ReportStatus, "ai_generated">, reason: string, warnings: string[] = []): ReportResponse => ({
+export const fallbackReport = (input: ReportInput, status: Exclude<ReportStatus, "ai_generated">, reason: string, warnings: string[] = []): ReportResponse => ({
   status, ai_report: null, data_summary: buildDataSummary(input), data_summary_label: DATA_SUMMARY_LABEL, reason, model: null, warnings,
 });
 
@@ -42,20 +42,20 @@ export async function generateReport(
   opts: { apiKey: string | undefined; client?: MessagesClient },
 ): Promise<ReportResponse> {
   if (!opts.apiKey && !opts.client) {
-    return fallback(input, "ai_unavailable", "AI үйлчилгээ тохируулаагүй байна (серверт API түлхүүр алга).");
+    return fallbackReport(input, "ai_unavailable", "AI үйлчилгээ тохируулаагүй байна (серверт API түлхүүр алга).");
   }
   const client: MessagesClient = opts.client ?? (new Anthropic({ apiKey: opts.apiKey }) as unknown as MessagesClient);
   try {
     const res = (await client.beta.messages.create(buildRequest(input))) as MinimalMessage;
-    if (res.stop_reason === "refusal") return fallback(input, "ai_error", "AI хүсэлтийг татгалзсан.");
-    if (res.stop_reason === "max_tokens") return fallback(input, "ai_error", "AI хариу тасарсан.");
+    if (res.stop_reason === "refusal") return fallbackReport(input, "ai_error", "AI хүсэлтийг татгалзсан.");
+    if (res.stop_reason === "max_tokens") return fallbackReport(input, "ai_error", "AI хариу тасарсан.");
     const text = res.content.flatMap((b) => (b.type === "text" && b.text ? [b.text] : [])).join("");
     const parsed = AiSectionsSchema.safeParse(JSON.parse(text));
-    if (!parsed.success) return fallback(input, "ai_error", "AI хариуны бүтэц буруу.");
+    if (!parsed.success) return fallbackReport(input, "ai_error", "AI хариуны бүтэц буруу.");
 
     const violations = findGuardrailViolations(parsed.data);
     if (violations.length) {
-      return fallback(input, "ai_rejected", `AI хариу хамгаалалтын шалгалтад тэнцээгүй (${violations.join(", ")}). Харуулаагүй.`);
+      return fallbackReport(input, "ai_rejected", `AI хариу хамгаалалтын шалгалтад тэнцээгүй (${violations.join(", ")}). Харуулаагүй.`);
     }
     const unverified = findUnverifiedNumbers(parsed.data, input);
     return {
@@ -76,6 +76,6 @@ export async function generateReport(
       : e instanceof SyntaxError ? "AI хариу JSON биш."
       : "Тодорхойгүй алдаа.";
     console.error("[report]", reason, e instanceof Error ? e.message : e);
-    return fallback(input, "ai_error", reason);
+    return fallbackReport(input, "ai_error", reason);
   }
 }

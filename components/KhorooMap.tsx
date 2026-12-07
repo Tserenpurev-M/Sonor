@@ -3,7 +3,7 @@
 // Газрын зураг: төвийг сахисан хорооны хил (албан бус), сонгосон А/Б цэг, радиус, радиус доторх OSM цэгүүд.
 // Оноо, эрэмбийн өнгө, «шилдэг 10» тэмдэг БАЙХГҮЙ.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { Feature, FeatureCollection } from "geojson";
 import { divIcon, type CircleMarker as LCircleMarker, type GeoJSON as LGeoJSON, type Layer, type Path, type PathOptions } from "leaflet";
@@ -162,15 +162,21 @@ function Legend() {
   const dot = (c: string, t: string) => (
     <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{t}</span>
   );
+  const [open, setOpen] = useState(false);
   return (
-    <div className="pointer-events-none absolute bottom-6 left-3 z-[1000] max-w-[calc(100%-1.5rem)] rounded-xl bg-white/95 px-3 py-2 text-[11px] shadow ring-1 ring-slate-200">
-      <div className="flex flex-wrap gap-x-3 gap-y-1 font-semibold">
+    <div className="absolute bottom-6 left-2 md:left-3 z-[1000] max-w-[calc(100%-1rem)] md:max-w-[calc(100%-1.5rem)] rounded-xl bg-white/95 px-2.5 md:px-3 py-1.5 md:py-2 text-[11px] shadow ring-1 ring-slate-200">
+      {/* Mobile: газрын зургийг халхлахгүйн тулд хураасан; албан бус хилийн сануулга хураасан үед ч харагдана */}
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className="md:hidden flex items-center gap-1.5 font-bold text-slate-700">
+        <span aria-hidden>{open ? "▾" : "▸"}</span> Тайлбар · хил <b>албан бус</b>
+      </button>
+      <div className={`${open ? "mt-1.5 flex" : "hidden"} md:mt-0 md:flex flex-wrap gap-x-3 gap-y-1 font-semibold`}>
         {dot(GROUP_COLOR.commerce, "Худалдаа, үйлчилгээ")}
         {dot(GROUP_COLOR.institution, "Нийтийн байгууламж")}
         {dot(GROUP_COLOR.mixed, "Холимог")}
         <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-slate-900 bg-white" />Ижил ангилал</span>
       </div>
-      <div className="mt-1 text-slate-500">Хорооны хил: олон нийтийн бэлтгэсэн, <b>албан бус</b> · Цэг: OpenStreetMap</div>
+      <div className={`${open ? "block" : "hidden"} md:block mt-1 text-slate-500`}>Хорооны хил: олон нийтийн бэлтгэсэн, <b>албан бус</b> · Цэг: OpenStreetMap</div>
     </div>
   );
 }

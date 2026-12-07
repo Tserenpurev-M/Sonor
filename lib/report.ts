@@ -207,7 +207,7 @@ export function buildDataSummary(input: ReportInput): ReportSections {
 
 // ── API хариу ────────────────────────────────────────────────────────────────
 
-export type ReportStatus = "ai_generated" | "ai_unavailable" | "ai_error" | "ai_rejected";
+export type ReportStatus = "ai_generated" | "ai_unavailable" | "ai_rate_limited" | "ai_error" | "ai_rejected";
 
 export interface ReportResponse {
   status: ReportStatus;

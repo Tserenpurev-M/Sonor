@@ -16,11 +16,30 @@ export default function ComparePanel({ a, b }: { a: LocationAnalysis; b: Locatio
       </span>
     </th>
   );
+  const dot = (side: "A" | "B", x: LocationAnalysis) => (
+    <span className="inline-flex items-center gap-1.5"><Badge side={side} /><b>{x.khoroo?.name ?? "Хороо тодорхойгүй"}</b></span>
+  );
   return (
     <section className="mx-3 md:mx-4 mb-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200 animate-fade-in" aria-label="Байршлын харьцуулалт">
       <h2 className="text-lg font-extrabold">Байршлын харьцуулалт</h2>
       <p className="text-xs text-slate-500">Үзүүлэлт бүрийг тусад нь харуулна. Оноо, эрэмбэ, «илүү тохиромжтой» гэсэн дүгнэлт гаргахгүй — шийдвэрийг та гаргана.</p>
-      <div className="mt-3 overflow-x-auto">
+      {/* Mobile: үзүүлэлт бүр тусдаа карт (хүснэгт хажуу тийш гүйхгүй) */}
+      <div className="mt-3 md:hidden">
+        <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">{dot("A", a)}{dot("B", b)}</div>
+        <ul className="space-y-2">
+          {c.rows.map((r) => (
+            <li key={r.key} className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+              <div className="text-xs font-bold text-slate-600">{r.label}</div>
+              <div className="mt-1 grid grid-cols-2 gap-2 text-sm">
+                <div className="flex items-start gap-1.5"><Badge side="A" /><span className="tabular-nums">{r.a}</span></div>
+                <div className="flex items-start gap-1.5"><Badge side="B" /><span className="tabular-nums">{r.b}</span></div>
+              </div>
+              {r.note && <div className="mt-1 text-xs text-slate-500">{r.note}</div>}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="mt-3 hidden md:block overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-slate-50 text-xs text-slate-600">
             <tr><th className="px-3 py-2 text-left">Үзүүлэлт</th>{head("A", a)}{head("B", b)}<th className="px-3 py-2 text-left">Тэмдэглэл</th></tr>
@@ -50,5 +69,13 @@ export default function ComparePanel({ a, b }: { a: LocationAnalysis; b: Locatio
         {c.cautions.map((t) => <li key={t}>{t}</li>)}
       </ul>
     </section>
+  );
+}
+
+function Badge({ side }: { side: "A" | "B" }) {
+  return (
+    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-extrabold text-white" style={{ background: SIDE_COLOR[side] }}>
+      {side === "A" ? "А" : "Б"}
+    </span>
   );
 }
