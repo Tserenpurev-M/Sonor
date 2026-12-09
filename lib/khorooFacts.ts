@@ -1,37 +1,63 @@
 // 204 хорооны баримт + 204 хороотой харьцуулсан хувь (сервер). Оноог клиент хэрэглэгчийн жингээр бодно.
+// Хорооны түвшний бүх тоо ба загварын гаралт нэг эх сурвалжаас: data/khoroo_model.json (pipeline/model.py).
 import type { AnalysisContext } from "./analysis.ts";
 import { getBusinessType } from "./businessTypes.ts";
-import { percentileOf, type KhorooFacts } from "./fit.ts";
+import { MIN_AUC, type KhorooFacts, type ModelSummary, type Zone } from "./fit.ts";
 
-export function buildKhorooFacts(ctx: AnalysisContext, businessId: string | null): KhorooFacts[] {
-  const kinds = getBusinessType(businessId)?.sameCategoryKinds ?? [];
-  const same = new Map<string, number>(), bus = new Map<string, number>();
-  for (const p of ctx.pois) {
-    const id = p.location_assignment.analysis_khoroo_id; // давхцалтай цэгийг аль ч хороонд тоолохгүй
-    if (!id) continue;
-    if (kinds.includes(p.category)) same.set(id, (same.get(id) ?? 0) + 1);
-    if (p.category === "bus_stop") bus.set(id, (bus.get(id) ?? 0) + 1);
-  }
-  const rows = ctx.khoroos.map((k) => {
-    const s = kinds.length ? same.get(k.id) ?? 0 : null;
-    const b = bus.get(k.id) ?? 0;
+const COMMERCE = ["cafe", "restaurant", "grocery", "salon", "mall"];
+
+interface ModelKhoroo { p: number; p_lo: number; p_hi: number; p_pct: number; activity_pct: number; low_competition_pct: number | null }
+interface ModelBusiness extends Omit<ModelSummary, "usable" | "auc" | "auc_by_fold" | "accuracy" | "baseline_accuracy" | "confusion"> {
+  cv: { auc: number; auc_by_fold: number[]; accuracy: number; baseline_accuracy: number; confusion: ModelSummary["confusion"] };
+  khoroos: Record<string, ModelKhoroo>;
+}
+export interface KhorooModel {
+  meta: { method: string; kmeans_silhouette: Record<string, number>; n_khoroo: number };
+  zones: Record<Zone, { n: number; median_households_per_km2: number; median_commerce_per_km2: number; median_bus_per_km2: number; median_area_km2: number }>;
+  khoroos: Record<string, { zone: Zone; area_km2: number; households_per_km2: number; households_density_pct: number; bus_pct: number; counts: Record<string, number> }>;
+  models: Record<string, ModelBusiness>;
+}
+
+/** «Бусад» эсвэл тодорхойгүй бизнест ерөнхий худалдааны загвар. */
+const modelKey = (businessId: string | null) => getBusinessType(businessId)?.id ?? "other";
+
+export function modelSummary(m: KhorooModel, businessId: string | null): ModelSummary {
+  const b = m.models[modelKey(businessId)];
+  return {
+    usable: b.cv.auc >= MIN_AUC,
+    auc: b.cv.auc, auc_by_fold: b.cv.auc_by_fold, accuracy: b.cv.accuracy, baseline_accuracy: b.cv.baseline_accuracy,
+    confusion: b.cv.confusion, positives: b.positives, n: b.n, threshold: b.threshold,
+    features: b.features, coef_std: b.coef_std, spearman_with_count: b.spearman_with_count,
+  };
+}
+
+export function buildKhorooFacts(ctx: AnalysisContext, m: KhorooModel, businessId: string | null): KhorooFacts[] {
+  const bt = getBusinessType(businessId);
+  const kinds: string[] = bt?.sameCategoryKinds ?? [];
+  const mb = m.models[modelKey(businessId)];
+  const usable = mb.cv.auc >= MIN_AUC;
+  return ctx.khoroos.map((k) => {
+    const base = m.khoroos[k.id];
+    const mk = mb.khoroos[k.id];
+    const c = base?.counts ?? {};
+    const same = kinds.length ? kinds.reduce((s, x) => s + (c[x] ?? 0), 0) : null;
     return {
-      id: k.id, name: k.name, district: k.district, households: k.households,
-      same_category: s,
-      same_per_1000hh: s != null && k.households ? Math.round((s / k.households) * 1000 * 100) / 100 : null,
-      bus_stops: b,
-      bus_per_km2: k.area_km2 ? Math.round((b / k.area_km2) * 100) / 100 : null,
+      id: k.id, name: k.name, district: k.district,
+      zone: base?.zone ?? null,
+      households: k.households,
+      households_per_km2: base?.households_per_km2 ?? null,
+      area_km2: base?.area_km2 ?? null,
+      same_category: same,
+      other_commerce: COMMERCE.filter((x) => !kinds.includes(x)).reduce((s, x) => s + (c[x] ?? 0), 0),
+      bus_stops: c.bus_stop ?? 0,
+      model: usable && mk ? { p: mk.p, lo: mk.p_lo, hi: mk.p_hi } : null,
+      pct: {
+        density: base?.households_density_pct ?? null,
+        activity: mk?.activity_pct ?? null,
+        similar: usable && mk ? mk.p_pct : null,
+        low_competition: kinds.length ? mk?.low_competition_pct ?? null : null,
+        bus_access: base?.bus_pct ?? null,
+      },
     };
   });
-  const vals = (f: (r: (typeof rows)[number]) => number | null) => rows.map(f).filter((x): x is number => x != null);
-  const hh = vals((r) => r.households), comp = vals((r) => r.same_per_1000hh), busD = vals((r) => r.bus_per_km2);
-  return rows.map((r) => ({
-    ...r,
-    pct: {
-      households: r.households != null ? percentileOf(hh, r.households) : null,
-      // цөөн байх тусам сайн → урвуу хувь
-      low_competition: r.same_per_1000hh != null ? 100 - percentileOf(comp, r.same_per_1000hh) : null,
-      bus_access: r.bus_per_km2 != null ? percentileOf(busD, r.bus_per_km2) : null,
-    },
-  }));
 }

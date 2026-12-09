@@ -5,7 +5,7 @@ import { useState } from "react";
 import { getBusinessType } from "@/lib/businessTypes";
 import { num } from "@/lib/format";
 import type { Fit, KhorooFacts } from "@/lib/fit";
-import { FitBadge, FitBar } from "./fit-ui";
+import { FitBadge, FitBar, ZoneTag } from "./fit-ui";
 
 export interface RankedPlace { f: KhorooFacts; fit: Fit; n: number }
 
@@ -21,6 +21,7 @@ interface Props {
   onUnpin: () => void;
   shown: number;
   onShowMore: () => void;
+  onMethod: () => void;
 }
 
 export default function PlaceList(p: Props) {
@@ -39,7 +40,8 @@ export default function PlaceList(p: Props) {
 
       <h2 className="text-xl font-black">Танд тохирох газрууд</h2>
       <p className="text-sm text-slate-600">
-        {bt ? <>{bt.icon} {bt.label}-д</> : "Таны бизнест"} тохирох байдлаар Улаанбаатарын 204 хороог эрэмбэлэв. Дарж дэлгэрэнгүйг үзнэ.
+        {bt ? <>{bt.icon} {bt.label}-д</> : "Таны бизнест"} тохирох байдлаар Улаанбаатарын 204 хороог эрэмбэлэв. Дарж дэлгэрэнгүйг үзнэ.{" "}
+        <button type="button" onClick={p.onMethod} className="font-bold text-sky-700 underline hover:text-sky-900">📊 Оноо хэрхэн бодогддог вэ?</button>
       </p>
 
       <div className="mt-3 flex gap-2">
@@ -70,9 +72,12 @@ export default function PlaceList(p: Props) {
                 className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left ring-1 ring-slate-200 transition hover:ring-sky-400 hover:shadow-sm active:scale-[0.99]">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-black text-white">{n}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-extrabold">{f.name}</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate font-extrabold">{f.name}</span>
+                    <ZoneTag zone={f.zone} />
+                  </span>
                   <span className="block text-xs text-slate-500">
-                    {num(f.households)} өрх
+                    {f.households_per_km2 != null && <>{num(Math.round(f.households_per_km2))} өрх/км²</>}
                     {f.same_category != null && <> · {bt?.label.toLowerCase()} {f.same_category}</>}
                     {" "}· буудал {f.bus_stops}
                   </span>

@@ -10,9 +10,9 @@ import { POI_LABEL, getBusinessType } from "@/lib/businessTypes";
 import { dist, num, radiusLabel } from "@/lib/format";
 import { accuracyLabel } from "@/lib/geolocate";
 import { POI_KINDS } from "@/lib/types";
-import type { Fit, FitKey, KhorooFacts } from "@/lib/fit";
+import { ZONE_LABEL, type Fit, type FitKey, type KhorooFacts } from "@/lib/fit";
 import { listingHref, priceLabel, uneguiSearchUrl, LISTING_TYPE_LABEL, type ListingType, type ListingWithFacts } from "@/lib/listings";
-import { FitBadge, PART_COLOR } from "./fit-ui";
+import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
 
@@ -37,6 +37,7 @@ interface Props {
   pinned: { name: string; analysis: LocationAnalysis | null; fit: Fit | null } | null;
   onUnpin: () => void;
   report: ReportRequest | null;
+  onMethod: () => void;
 }
 
 export default function PlaceDetail(p: Props) {
@@ -54,7 +55,10 @@ export default function PlaceDetail(p: Props) {
       {a && !p.loading && (
         <div className="space-y-4">
           <div>
-            <h2 className="text-2xl font-black leading-tight">{a.khoroo?.name ?? "Сонгосон цэг"}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-2xl font-black leading-tight">{a.khoroo?.name ?? "Сонгосон цэг"}</h2>
+              {p.facts && <ZoneTag zone={p.facts.zone} />}
+            </div>
             <p className="text-xs text-slate-500">
               {p.via === "gps" ? <>📍 Таны одоогийн байршил{p.accuracy != null && ` (${accuracyLabel(p.accuracy)})`}</>
                 : p.via === "list" ? "Хорооны төв хэсэг"
@@ -65,7 +69,7 @@ export default function PlaceDetail(p: Props) {
 
           <KhorooNotice a={a} onChoose={p.onChooseKhoroo} />
 
-          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} />}
+          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} />}
 
           <RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} />
 
@@ -137,18 +141,23 @@ function KhorooNotice({ a, onChoose }: { a: LocationAnalysis; onChoose: (id: str
 }
 
 function whyText(key: FitKey, v: number, f: KhorooFacts, bizLabel: string | null): string {
-  if (key === "households") return `${num(f.households)} өрх амьдардаг — хороодын ${v}%-аас олон`;
-  if (key === "low_competition") {
-    const what = bizLabel ?? "Ижил төрлийн газар";
-    return f.same_category === 0
-      ? `${what} OpenStreetMap-д бүртгэгдээгүй — өрсөлдөөн бага байж магадгүй`
-      : `${what} ${f.same_category} бүртгэлтэй (1 000 өрхөд ${f.same_per_1000hh}) — хороодын ${v}%-аас цөөн`;
+  const what = bizLabel ?? "Ижил төрлийн газар";
+  if (key === "density") return `1 км²-т ${num(Math.round(f.households_per_km2 ?? 0))} өрх — хороодын ${v}%-аас нягт`;
+  if (key === "activity") return `Бусад худалдаа, үйлчилгээ ${f.other_commerce} — нягтаараа хороодын ${v}%-аас идэвхтэй`;
+  if (key === "similar" && f.model) {
+    const P = (x: number) => Math.round(x * 100);
+    return `Статистик загвар: ${what.toLowerCase()} байх магадлал ${P(f.model.p)}% (90% интервал ${P(f.model.lo)}–${P(f.model.hi)}%) — хороодын ${v}%-аас өндөр`;
   }
-  if (key === "bus_access") return `Автобусны буудал ${f.bus_stops} — хороодын ${v}%-аас нягт`;
+  if (key === "low_competition") {
+    if (f.same_category === 0) return `${what} OpenStreetMap-д бүртгэгдээгүй (бусад ${f.other_commerce} газрын дунд) — өрсөлдөөн бага байж магадгүй`;
+    const share = Math.round(((f.same_category ?? 0) / Math.max(1, (f.same_category ?? 0) + f.other_commerce)) * 100);
+    return `${what} ${f.same_category} — худалдааны газруудын ${share}%; хороодын ${v}%-аас бага эзлэх хувь`;
+  }
+  if (key === "bus_access") return `Автобусны буудал ${f.bus_stops} — нягтаараа хороодын ${v}%-аас дээгүүр`;
   return `Түрээс төсөвт багтах байдал: ${v}/100`;
 }
 
-function WhyCard({ fit, facts, bizLabel }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null }) {
+function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null; onMethod: () => void }) {
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Таны шалгуураар оноо">
       <div className="flex items-center gap-4">
@@ -158,17 +167,28 @@ function WhyCard({ fit, facts, bizLabel }: { fit: Fit; facts: KhorooFacts; bizLa
           <div className="text-sm text-slate-700">204 хороотой харьцуулсан оноо (100 хүртэл)</div>
         </div>
       </div>
+      {facts.zone === "sparse" && (
+        <p className="mt-3 rounded-xl bg-stone-100 p-2.5 text-xs text-stone-800">
+          <b>{ZONE_LABEL.sparse}:</b> {num(facts.households)} өрх амьдардаг ч {num(Math.round(facts.area_km2 ?? 0))} км² талбайд тархсан
+          (1 км²-т {num(Math.round(facts.households_per_km2 ?? 0))}). Өрхийн тоо олон харагдсан ч ихэнх хүн ойр биш.
+        </p>
+      )}
       <h3 className="mt-3 text-sm font-extrabold">Яагаад ийм оноотой вэ?</h3>
       <ul className="mt-1.5 space-y-1.5">
         {fit.parts.map((pt) => (
           <li key={pt.key} className="flex items-start gap-2 text-sm">
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: PART_COLOR[pt.key] }} />
-            <span className="flex-1 leading-snug">{pt.value == null ? `${pt.label}: мэдээлэл алга` : whyText(pt.key, pt.value, facts, bizLabel)}</span>
+            <span className="flex-1 leading-snug">{pt.value == null
+              ? pt.key === "low_competition" ? `${pt.label}: худалдааны газар 5-аас цөөн тул тооцоогүй` : `${pt.label}: мэдээлэл алга`
+              : whyText(pt.key, pt.value, facts, bizLabel)}</span>
             <span className="shrink-0 font-black tabular-nums text-slate-700">+{Math.round(pt.points)}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[11px] text-slate-500">Аль нь хэр чухлыг дээрх «Юу чухал вэ?» хэсэгт өөрчилж болно.</p>
+      <p className="mt-2 text-[11px] text-slate-500">
+        Аль нь хэр чухлыг дээрх «Юу чухал вэ?» хэсэгт өөрчилж болно.{" "}
+        <button type="button" onClick={onMethod} className="font-bold text-sky-700 underline">📊 Оноо хэрхэн бодогддог вэ?</button>
+      </p>
     </section>
   );
 }

@@ -11,12 +11,13 @@ import { getBusinessType, BUSINESS_TYPES } from "@/lib/businessTypes";
 import type { LocationAnalysis, Radius } from "@/lib/analysis";
 import { GEO_MESSAGE, locateOnce, type GeoStatus } from "@/lib/geolocate";
 import { filterToQuery, listingTypeFor, listingsNear, type ListingFilter, type ListingWithFacts } from "@/lib/listings";
-import { START_WEIGHTS, WEIGHT_LABEL, computeFit, khorooFitValues, type Fit, type FitKey, type KhorooFacts, type Weight } from "@/lib/fit";
+import { WEIGHT_LABEL, computeFit, khorooFitValues, startWeights, type Fit, type FitKey, type KhorooFacts, type ModelSummary, type Weight } from "@/lib/fit";
 import Header from "./Header";
 import Landing from "./Landing";
 import PlaceList, { type RankedPlace } from "./PlaceList";
 import PlaceDetail from "./PlaceDetail";
 import SourcesDialog from "./SourcesDialog";
+import MethodDialog, { type ZoneStats } from "./MethodDialog";
 import { PRIORITY_LABEL, WeightControls } from "./fit-ui";
 import type { ReportRequest } from "./ReportPanel";
 import type { MapKhoroo } from "./KhorooMap";
@@ -31,12 +32,12 @@ export interface KhorooOption { id: string; name: string; district: string; khor
 interface Selection { lat: number; lng: number; khorooId: string | null; via: "map" | "list" | "gps" | "listing"; accuracy?: number }
 interface Fetched { key: string; data?: LocationAnalysis; error?: string }
 
-const PRIORITY_KEYS: FitKey[] = ["households", "low_competition", "bus_access"];
+const PRIORITY_KEYS: FitKey[] = ["similar", "activity", "density", "bus_access", "low_competition"];
 const PAGE = 10;
 
 export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhoroo)[] }) {
   const [businessType, setBusinessType] = useState<string | null>(null);
-  const [weights, setWeights] = useState<Record<FitKey, Weight>>(START_WEIGHTS);
+  const [weights, setWeights] = useState<Record<FitKey, Weight>>(() => startWeights(null));
   const [prioOpen, setPrioOpen] = useState(false);
   const [radius, setRadius] = useState<Radius>(1000);
   const [focus, setFocus] = useState<Selection | null>(null);
@@ -47,22 +48,24 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const [geo, setGeo] = useState<GeoStatus>("idle");
   const [shown, setShown] = useState(PAGE);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [methodOpen, setMethodOpen] = useState(false);
 
   const bt = getBusinessType(businessType);
   const listingType = listingTypeFor(businessType);
 
   // ── 204 хорооны баримт → оноо (хэрэглэгчийн жингээр) ──
-  const [facts, setFacts] = useState<{ business: string; rows: KhorooFacts[] } | null>(null);
+  const [facts, setFacts] = useState<{ business: string; rows: KhorooFacts[]; model: ModelSummary; zones: ZoneStats } | null>(null);
   useEffect(() => {
     if (!businessType) return;
     const ctrl = new AbortController();
     fetch(`/api/khoroo-facts?business=${encodeURIComponent(businessType)}`, { signal: ctrl.signal })
       .then((r) => r.json())
-      .then((body) => setFacts({ business: businessType, rows: body.facts }))
+      .then((body) => setFacts({ business: businessType, rows: body.facts, model: body.model, zones: body.zones }))
       .catch(() => {});
     return () => ctrl.abort();
   }, [businessType]);
   const rows = facts && facts.business === businessType ? facts.rows : null;
+  const model = facts && facts.business === businessType ? facts.model : null;
   const factsById = useMemo(() => new Map((rows ?? []).map((f) => [f.id, f])), [rows]);
   const fitById = useMemo(() => new Map<string, Fit>((rows ?? []).map((f) => [f.id, computeFit(khorooFitValues(f), weights)])), [rows, weights]);
   const ranked: RankedPlace[] | null = useMemo(() => {
@@ -148,15 +151,16 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   };
   const pin = () => { if (focus) { setPinned(focus); setFocus(null); scrollTop(); } };
   const home = () => { setBusinessType(null); setFocus(null); setPinned(null); setShown(PAGE); };
-  const chooseBusiness = (id: string) => { setBusinessType(id); setFocus(null); setShown(PAGE); };
+  const chooseBusiness = (id: string) => { setBusinessType(id); setWeights(startWeights(id)); setFocus(null); setShown(PAGE); };
 
   const nearbyListings = focus ? listingsNear(listings, focus.lat, focus.lng, radius) : [];
   const report: ReportRequest | null = focus
     ? { locations: [focus, ...(pinned ? [pinned] : [])].map((s) => ({ lat: s.lat, lng: s.lng, khorooId: s.khorooId })), radius, businessType }
     : null;
   const fitOfAnalysis = (x: LocationAnalysis | null) => (x?.khoroo ? fitById.get(x.khoroo.id) ?? null : null);
-  const prioSummary = PRIORITY_KEYS.filter((k) => k !== "low_competition" || bt?.sameCategoryKinds.length)
-    .map((k) => `${PRIORITY_LABEL[k].replace(/ байх$/, "")}: ${WEIGHT_LABEL[weights[k]].toLowerCase()}`).join(" · ");
+  // Энэ бизнест хамаарах үзүүлэлтүүд (загвар хангалтгүй, ангилал алга бол харуулахгүй)
+  const prioKeys = PRIORITY_KEYS.filter((k) => (k !== "low_competition" || bt?.sameCategoryKinds.length) && (k !== "similar" || model?.usable));
+  const prioSummary = prioKeys.map((k) => `${PRIORITY_LABEL[k].replace(/ байх$/, "")}: ${WEIGHT_LABEL[weights[k]].toLowerCase()}`).join(" · ");
 
   if (!businessType) {
     return (
@@ -218,7 +222,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             {prioOpen && (
               <div className="mt-3 animate-fade-in">
                 <WeightControls weights={weights} onChange={(k, w) => setWeights((x) => ({ ...x, [k]: w }))}
-                  keys={PRIORITY_KEYS.filter((k) => k !== "low_competition" || bt?.sameCategoryKinds.length)} />
+                  keys={prioKeys} />
                 <p className="mt-2 text-[11px] text-slate-500">Оноо, жагсаалт, газрын зургийн өнгө шууд өөрчлөгдөнө.</p>
                 <button type="button" onClick={() => setPrioOpen(false)} className="mt-2 w-full rounded-xl bg-slate-900 py-2 text-sm font-bold text-white">Болсон</button>
               </div>
@@ -247,6 +251,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               pinned={pinned ? { name: pinnedA?.khoroo?.name ?? "Хадгалсан газар", analysis: pinnedA, fit: fitOfAnalysis(pinnedA) } : null}
               onUnpin={() => setPinned(null)}
               report={report}
+              onMethod={() => setMethodOpen(true)}
             />
           ) : (
             <PlaceList
@@ -261,6 +266,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               onUnpin={() => setPinned(null)}
               shown={shown}
               onShowMore={() => setShown((n) => n + PAGE)}
+              onMethod={() => setMethodOpen(true)}
             />
           )}
           <footer className="px-4 pb-6 pt-2 text-center text-[11px] text-slate-400">
@@ -270,6 +276,8 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
         </aside>
       </div>
       <SourcesDialog open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
+      <MethodDialog open={methodOpen} onClose={() => setMethodOpen(false)} model={model} zones={facts?.zones ?? null} business={bt?.label ?? null}
+        weights={weights} keys={prioKeys} />
     </div>
   );
 }

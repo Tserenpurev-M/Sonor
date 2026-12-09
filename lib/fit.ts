@@ -1,47 +1,104 @@
-// ТАНЫ ШАЛГУУРТ НИЙЦЭХ ОНОО — ил тод, задаргаатай.
+// ТАНЫ ШАЛГУУРТ НИЙЦЭХ ОНОО — ил тод, задаргаатай, статистикаар шалгасан (pipeline/model.py).
 //
-// Зарчим (12-06-ны «баримтгүй оноо» эрсдэлийг давтахгүйн тулд):
-//  * Зөвхөн байгаа өгөгдлөөс: ҮСХ-ны өрх (баталгаатай), OSM цэг (нөхцөлтэй), хорооны талбай, зарын үнэ.
+// Зарчим:
+//  * Зөвхөн байгаа өгөгдлөөс: ҮСХ-ны өрх, OSM цэг (нөхцөлтэй), хорооны талбай, зарын үнэ.
 //    Хүний урсгал, орлого, борлуулалт таамаглахгүй.
-//  * Үзүүлэлт бүрийг 204 хороотой харьцуулсан хувь (0–100) болгоно — «хороодын хэдэн хувиас илүү вэ».
-//  * Жинг хэрэглэгч өөрөө сонгоно (Хамаагүй/Бага/Дунд/Их). Нийт оноо = жигнэсэн дундаж.
-//  * Задаргааны хэсгүүдийн нийлбэр = нийт оноо. Өгөгдөлгүй үзүүлэлтийг 0 гэж тооцохгүй, хасаж тэмдэглэнэ.
+//  * Тоо биш НЯГТ (км² тутамд): өрхийн ТОО ба одоо байгаа бизнесийн Spearman r ≈ 0.1 (бараг хамааралгүй) байсан —
+//    820 км² сийрэг хороо «олон өрхтэй» мэт харагдаж байсан. Нягт r ≈ 0.46.
+//  * «Ижил бизнес байдаг газартай төстэй» = logistic regression-ий магадлал (5-fold CV). CV AUC < 0.7 бол
+//    загвар хангалтгүй гэж үзээд оноонд оруулахгүй (UI-д шалтгааныг хэлнэ).
+//  * Үзүүлэлт бүрийг 204 хороотой харьцуулсан хувь (0–100). Жинг хэрэглэгч сонгоно. Нийт = жигнэсэн дундаж.
+//  * Задаргааны нийлбэр = нийт оноо. Өгөгдөлгүй үзүүлэлтийг 0 гэж тооцохгүй, хасаж тэмдэглэнэ.
 
-export type FitKey = "households" | "low_competition" | "bus_access" | "budget";
-export const FIT_KEYS: FitKey[] = ["households", "low_competition", "bus_access", "budget"];
+export type FitKey = "density" | "activity" | "similar" | "low_competition" | "bus_access" | "budget";
+export const FIT_KEYS: FitKey[] = ["similar", "activity", "density", "bus_access", "low_competition", "budget"];
+export type KhorooFitKey = Exclude<FitKey, "budget">;
 
 export const FIT_LABEL: Record<FitKey, string> = {
-  households: "Өрх олон",
+  density: "Хүн ам нягт",
+  activity: "Худалдаа, үйлчилгээ идэвхтэй",
+  similar: "Ижил бизнес байдаг газартай төстэй",
   low_competition: "Ижил төрлийн газар цөөн",
   bus_access: "Автобусны буудал нягт",
   budget: "Төсөвт багтах",
 };
 
 export const FIT_HELP: Record<FitKey, string> = {
-  households: "Хорооны өрхийн тоо (ҮСХ, 2025). Бусад хороодоос хэдэн хувиас их вэ.",
-  low_competition: "1 000 өрхөд ногдох ижил ангиллын бүртгэл (OpenStreetMap). Цөөн байх тусам оноо өндөр. Өрсөлдөгч гэж батлагдаагүй.",
+  density: "1 км²-т ногдох өрх (ҮСХ 2025 ÷ хорооны талбай). Тоо биш нягт — том талбайтай сийрэг хороо давуу болохгүй.",
+  activity: "1 км²-т ногдох бусад худалдаа, үйлчилгээний газар (OpenStreetMap). Хүмүүс худалдан авалт хийдэг газар мөн эсэх.",
+  similar: "Logistic regression: энэ төрлийн бизнес бүртгэлтэй хороодтой хэр төстэй вэ (нягт, буудал, сургууль/эмнэлэг). 5-fold cross-validation-аар шалгасан.",
+  low_competition: "Худалдаа, үйлчилгээний газруудын дотор ижил төрлийн эзлэх хувь. Бага байх тусам оноо өндөр. Худалдааны газар 5-аас цөөн хороонд тооцохгүй (жижиг түүвэр).",
   bus_access: "Хорооны 1 км² талбайд ногдох автобусны буудал (OpenStreetMap, албан бус хил).",
   budget: "Зарын сарын түрээс таны тавьсан дээд хязгаарт багтах эсэх. 50%-иас их давбал 0.",
 };
 
 export type Weight = 0 | 1 | 2 | 3;
 export const WEIGHT_LABEL: Record<Weight, string> = { 0: "Хамаагүй", 1: "Бага", 2: "Дунд", 3: "Их" };
-export const START_WEIGHTS: Record<FitKey, Weight> = { households: 3, low_competition: 2, bus_access: 2, budget: 2 };
+
+/** Бизнес бүрийн эхлэх жин (хэрэглэгч өөрчилнө). Оффис: хүн амаас илүү худалдааны идэвх, буудал чухал. */
+const START: Record<string, Record<FitKey, Weight>> = {
+  coffee:         { similar: 3, activity: 3, density: 2, bus_access: 2, low_competition: 1, budget: 2 },
+  restaurant:     { similar: 3, activity: 3, density: 2, bus_access: 2, low_competition: 1, budget: 2 },
+  retail:         { similar: 2, activity: 2, density: 3, bus_access: 2, low_competition: 2, budget: 2 },
+  office_service: { similar: 3, activity: 3, density: 1, bus_access: 3, low_competition: 1, budget: 2 },
+  other:          { similar: 2, activity: 3, density: 2, bus_access: 2, low_competition: 1, budget: 2 },
+};
+export const START_WEIGHTS: Record<FitKey, Weight> = START.coffee;
+export function startWeights(businessId: string | null | undefined): Record<FitKey, Weight> {
+  return { ...(START[businessId ?? ""] ?? START_WEIGHTS) };
+}
+
+/** K-means (k=4) хорооны төрөл — pipeline/model.py. */
+export type Zone = "city_center" | "apartment" | "ger" | "sparse";
+export const ZONE_LABEL: Record<Zone, string> = {
+  city_center: "Хотын төв",
+  apartment: "Нягт орон сууц",
+  ger: "Гэр хороолол, холимог",
+  sparse: "Сийрэг, хотын зах",
+};
+export const ZONE_HELP: Record<Zone, string> = {
+  city_center: "Худалдаа, үйлчилгээ хамгийн идэвхтэй бүлэг",
+  apartment: "Өрхийн нягт хамгийн өндөр, худалдаа идэвхтэй",
+  ger: "Дунд нягт, худалдаа харьцангуй бага",
+  sparse: "Өрх маш сийрэг, талбай том",
+};
 
 /** Хорооны баримт ба 204 хороотой харьцуулсан хувь. Сервер (lib/khorooFacts.ts) бэлтгэнэ. */
 export interface KhorooFacts {
   id: string;
   name: string;
   district: string;
+  zone: Zone | null;
   households: number | null;
-  /** Бизнесийн ангилалтай ижил OSM бүртгэл хороонд (давхцалгүй оноогдсон). Ангилалд тохирох OSM алга бол null. */
+  households_per_km2: number | null;
+  area_km2: number | null;
+  /** Бизнесийн ангилалтай ижил OSM бүртгэл хороонд. Ангилалд тохирох OSM алга бол null. */
   same_category: number | null;
-  same_per_1000hh: number | null;
+  /** Бусад худалдаа, үйлчилгээний газар (кафе, ресторан, дэлгүүр, салон, худалдааны төв — ижил төрлөөс бусад). */
+  other_commerce: number;
   bus_stops: number;
-  bus_per_km2: number | null;
+  /** Загварын магадлал ба bootstrap 90% интервал (0–1). Загвар хангалтгүй бол null. */
+  model: { p: number; lo: number; hi: number } | null;
   /** 0–100. null = өгөгдөлгүй эсвэл тухайн ангилалд хамаарахгүй. */
-  pct: { households: number | null; low_competition: number | null; bus_access: number | null };
+  pct: Record<KhorooFitKey, number | null>;
 }
+
+/** Загварын үнэлгээ — «Оноо хэрхэн бодогддог вэ?» хэсэгт ил тод харуулна. */
+export interface ModelSummary {
+  usable: boolean;           // CV AUC ≥ MIN_AUC
+  auc: number;
+  auc_by_fold: number[];
+  accuracy: number;
+  baseline_accuracy: number;
+  confusion: { tp: number; fp: number; fn: number; tn: number };
+  positives: number;
+  n: number;
+  threshold: number;
+  features: string[];
+  coef_std: Record<string, number>;
+  spearman_with_count: Record<string, number>;
+}
+export const MIN_AUC = 0.7;
 
 /** v нь values-ийн хэдэн хувиас их вэ (тэнцүүг хагас тооцно). 0–100. */
 export function percentileOf(values: number[], v: number): number {
@@ -89,9 +146,13 @@ export function computeFit(values: Partial<Record<FitKey, number | null>>, weigh
 }
 
 export function khorooFitValues(f: KhorooFacts): Partial<Record<FitKey, number | null>> {
-  const v: Partial<Record<FitKey, number | null>> = { households: f.pct.households, bus_access: f.pct.bus_access };
-  // Ангилалд тохирох OSM байхгүй бол «ижил төрөл» үзүүлэлт хамаарахгүй (0 гэж тооцохгүй)
-  if (f.same_category != null) v.low_competition = f.pct.low_competition;
+  // null pct = энэ бизнест хамаарахгүй (загвар хангалтгүй, ангилал алга, худалдаа огт байхгүй) — 0 гэж тооцохгүй
+  const v: Partial<Record<FitKey, number | null>> = {};
+  for (const k of Object.keys(f.pct) as KhorooFitKey[]) {
+    if (k === "similar" && f.model == null) continue;
+    if (k === "low_competition" && f.same_category == null) continue;
+    v[k] = f.pct[k];
+  }
   return v;
 }
 

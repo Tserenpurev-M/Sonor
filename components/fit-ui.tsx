@@ -1,15 +1,34 @@
 "use client";
 
 // Онооны дундын UI: тэмдэг (тоо + үг), задаргааны зураас, «Юу чухал вэ?» жин.
-import { FIT_BAND_LABEL, FIT_HELP, WEIGHT_LABEL, fitBand, fitColor, fitTextColor, type Fit, type FitKey, type Weight } from "@/lib/fit";
+import { FIT_BAND_LABEL, FIT_HELP, WEIGHT_LABEL, ZONE_HELP, ZONE_LABEL, fitBand, fitColor, fitTextColor, type Fit, type FitKey, type Weight, type Zone } from "@/lib/fit";
+
+const ZONE_STYLE: Record<Zone, string> = {
+  city_center: "bg-indigo-50 text-indigo-800 ring-indigo-200",
+  apartment: "bg-sky-50 text-sky-800 ring-sky-200",
+  ger: "bg-amber-50 text-amber-900 ring-amber-200",
+  sparse: "bg-stone-100 text-stone-700 ring-stone-300",
+};
+/** K-means хорооны төрлийн шошго. */
+export function ZoneTag({ zone }: { zone: Zone | null }) {
+  if (!zone) return null;
+  return (
+    <span title={`${ZONE_HELP[zone]} (K-means бүлэглэл)`}
+      className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 whitespace-nowrap ${ZONE_STYLE[zone]}`}>
+      {ZONE_LABEL[zone]}
+    </span>
+  );
+}
 
 export const PART_COLOR: Record<FitKey, string> = {
-  households: "#0369a1", low_competition: "#0d9488", bus_access: "#7c3aed", budget: "#b45309",
+  similar: "#1e40af", activity: "#db2777", density: "#0891b2", bus_access: "#7c3aed", low_competition: "#0d9488", budget: "#b45309",
 };
 
 /** Хэрэглэгчид ойлгомжтой нэр (жинг тохируулах үед). */
 export const PRIORITY_LABEL: Record<FitKey, string> = {
-  households: "Олон өрхтэй байх",
+  similar: "Ижил бизнес байдаг газартай төстэй байх",
+  activity: "Худалдаа, үйлчилгээ идэвхтэй байх",
+  density: "Хүн ам нягт байх",
   low_competition: "Ижил төрлийн газар цөөн байх",
   bus_access: "Автобусны буудал ойр байх",
   budget: "Түрээс төсөвт багтах",
