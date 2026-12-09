@@ -6,11 +6,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { Feature, FeatureCollection } from "geojson";
-import { divIcon, type CircleMarker as LCircleMarker, type GeoJSON as LGeoJSON, type Layer, type Path, type PathOptions } from "leaflet";
+import { divIcon, type CircleMarker as LCircleMarker, type GeoJSON as LGeoJSON, type Layer, type Marker as LMarker, type Path, type PathOptions } from "leaflet";
 import type { LocationAnalysis, NearbyPoi } from "@/lib/analysis";
 import type { Side } from "@/lib/compare";
 import { POI_GROUP, POI_LABEL } from "@/lib/businessTypes";
 import { GROUP_COLOR, SIDE_COLOR, dist } from "@/lib/format";
+import { LISTING_TYPE_LABEL, listingHref, priceLabel, type ListingWithFacts } from "@/lib/listings";
 
 export interface MapKhoroo { id: string; name: string; geometry: unknown }
 export interface MapLocation { lat: number; lng: number; analysis: LocationAnalysis | null }
@@ -25,6 +26,8 @@ interface Props {
   onPick: (lat: number, lng: number) => void;
   locating: boolean;
   onLocate: () => void;
+  listings: ListingWithFacts[];
+  focusListing: string | null;
 }
 
 const UB_CENTER: [number, number] = [47.918, 106.917];
@@ -66,7 +69,7 @@ const sideIcon = (side: Side, active: boolean) =>
     iconSize: [28, 28], iconAnchor: [14, 14],
   });
 
-export default function KhorooMap({ khoroos, locations, active, radius, sameKinds, focusPoi, onPick, locating, onLocate }: Props) {
+export default function KhorooMap({ khoroos, locations, active, radius, sameKinds, focusPoi, onPick, locating, onLocate, listings, focusListing }: Props) {
   const layerRef = useRef<LGeoJSON | null>(null);
   const cur = locations[active];
   const a = locations.A?.analysis, b = locations.B?.analysis;
@@ -120,6 +123,7 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
         />
         {cur && <Circle center={[cur.lat, cur.lng]} radius={radius} pathOptions={{ color: SIDE_COLOR[active], weight: 1.5, fillOpacity: 0.05, dashArray: "4 4" }} interactive={false} />}
         {records.map((p) => <PoiDot key={p.record_id} p={p} same={same.has(p.category)} focused={p.record_id === focusPoi} />)}
+        {listings.map((l) => <RentPin key={l.id} l={l} focused={l.id === focusListing} onPick={onPick} />)}
         {(["A", "B"] as const).map((s) => {
           const l = locations[s];
           return l ? <Marker key={s} position={[l.lat, l.lng]} icon={sideIcon(s, s === active)} interactive={false} zIndexOffset={1000} /> : null;
@@ -163,6 +167,42 @@ function PoiDot({ p, same, focused }: { p: NearbyPoi; same: boolean; focused: bo
   );
 }
 
+const rentIcon = (approx: boolean, focused: boolean) =>
+  divIcon({
+    className: "",
+    html: `<div class="rent-pin${approx ? " is-approx" : ""}${focused ? " is-focused" : ""}">₮</div>`,
+    iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12],
+  });
+
+function RentPin({ l, focused, onPick }: { l: ListingWithFacts; focused: boolean; onPick: Props["onPick"] }) {
+  const ref = useRef<LMarker | null>(null);
+  useEffect(() => { if (focused) ref.current?.openPopup(); }, [focused]);
+  return (
+    <Marker ref={ref} position={[l.lat, l.lng]} icon={rentIcon(l.location_precision === "area", focused)} zIndexOffset={500}>
+      <Popup>
+        <div className="text-[13px] leading-snug">
+          <div className="text-[11px] font-bold text-amber-800">{LISTING_TYPE_LABEL[l.type]} · unegui.mn</div>
+          <div className="font-extrabold">{l.title}</div>
+          <div><b>{priceLabel(l.price_mnt)}</b>{l.area_m2 != null && <> · {l.area_m2} м²</>}</div>
+          <div className="mt-1 text-[11px] text-slate-500">
+            {l.location_precision === "area" ? "Ойролцоо байршил: " : ""}{l.location_note}
+            {l.source === "search_index" && <><br /><span className="text-amber-700">Хайлтын системээс ({l.seen_at}), идэвхтэй эсэхийг шалгаагүй</span></>}
+          </div>
+          <div className="mt-2 flex gap-1.5">
+            <a href={listingHref(l, l.facts.khoroo)} target="_blank" rel="noopener noreferrer"
+              className="rounded-md bg-amber-600 px-2 py-1 text-[12px] font-extrabold !text-white">
+              {l.link_kind === "ad" ? "unegui.mn дээр харах ↗" : "Орчмын зар unegui.mn ↗"}
+            </a>
+            <button type="button" onClick={() => onPick(l.lat, l.lng)} className="rounded-md bg-slate-100 px-2 py-1 text-[12px] font-bold">
+              Энд шинжлэх
+            </button>
+          </div>
+        </div>
+      </Popup>
+    </Marker>
+  );
+}
+
 function Legend() {
   const dot = (c: string, t: string) => (
     <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{t}</span>
@@ -180,6 +220,7 @@ function Legend() {
         {dot(GROUP_COLOR.institution, "Нийтийн байгууламж")}
         {dot(GROUP_COLOR.mixed, "Холимог")}
         <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-slate-900 bg-white" />Ижил ангилал</span>
+        <span className="flex items-center gap-1.5"><span className="inline-grid h-3.5 w-3.5 place-items-center rounded bg-amber-700 text-[9px] font-extrabold text-white">₮</span>Түрээсийн зар</span>
       </div>
       <div className={`${open ? "block" : "hidden"} md:block mt-1 text-slate-500`}>Хорооны хил: олон нийтийн бэлтгэсэн, <b>албан бус</b> · Цэг: OpenStreetMap</div>
     </div>

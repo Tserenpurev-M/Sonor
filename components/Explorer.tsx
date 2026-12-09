@@ -10,6 +10,11 @@ import { RADII, type LocationAnalysis, type Radius } from "@/lib/analysis";
 import type { Side } from "@/lib/compare";
 import { SIDE_COLOR, num, radiusLabel } from "@/lib/format";
 import { GEO_MESSAGE, locateOnce, permissionState, type GeoStatus } from "@/lib/geolocate";
+import {
+  AREA_OPTIONS, LISTING_TYPE_LABEL, PRICE_OPTIONS, filterToQuery, listingTypeFor, listingsNear, priceLabel,
+  type ListingFilter, type ListingSort, type ListingType, type ListingWithFacts,
+} from "@/lib/listings";
+import ListingsPanel, { type ListingsResponse } from "./ListingsPanel";
 import Header from "./Header";
 import DataNotice from "./DataNotice";
 import LocationPanel, { type KhorooOption } from "./LocationPanel";
@@ -22,7 +27,7 @@ const KhorooMap = dynamic(() => import("./KhorooMap"), {
   loading: () => <div className="grid h-full w-full place-items-center bg-slate-100 text-sm text-slate-500 animate-pulse">Газрын зураг ачаалж байна…</div>,
 });
 
-interface Selection { lat: number; lng: number; khorooId: string | null; via: "map" | "list" | "gps"; accuracy?: number }
+interface Selection { lat: number; lng: number; khorooId: string | null; via: "map" | "list" | "gps" | "listing"; accuracy?: number }
 interface Fetched { key: string; data?: LocationAnalysis; error?: string }
 
 const SIDES: Side[] = ["A", "B"];
@@ -36,6 +41,36 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const [fetched, setFetched] = useState<Record<Side, Fetched | null>>({ A: null, B: null });
   const [focusPoi, setFocusPoi] = useState<string | null>(null);
   const [geo, setGeo] = useState<{ status: GeoStatus; side: Side | null }>({ status: "idle", side: null });
+
+  // Түрээсийн зарын шүүлтүүр. Төрөл null = бизнесийн ангиллаас автоматаар (кофе → талбай, оффис → оффис)
+  const [typeOverride, setTypeOverride] = useState<ListingType | "all" | null>(null);
+  const [maxPrice, setMaxPrice] = useState<number | null>(null);
+  const [areaId, setAreaId] = useState("any");
+  const [sortBy, setSortBy] = useState<ListingSort>("price_asc");
+  const [focusListing, setFocusListing] = useState<string | null>(null);
+  const [listingsRes, setListingsRes] = useState<{ key: string; data?: ListingsResponse; error?: string } | null>(null);
+  const listingType = typeOverride ?? listingTypeFor(businessType);
+  const filter: ListingFilter = useMemo(() => {
+    const area = AREA_OPTIONS.find((x) => x.id === areaId) ?? AREA_OPTIONS[0];
+    return { type: listingType, maxPrice, minArea: area.min, maxArea: area.max };
+  }, [listingType, maxPrice, areaId]);
+  const listingsKey = `${filterToQuery(filter)}|${businessType ?? ""}|${sortBy}`;
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const q = filterToQuery(filter);
+    if (businessType) q.set("business", businessType);
+    q.set("sort", sortBy);
+    fetch(`/api/listings?${q}`, { signal: ctrl.signal })
+      .then(async (r) => {
+        const body = await r.json();
+        setListingsRes(r.ok ? { key: listingsKey, data: body } : { key: listingsKey, error: body.error ?? `HTTP ${r.status}` });
+      })
+      .catch((e) => { if (e.name !== "AbortError") setListingsRes({ key: listingsKey, error: "Сүлжээний алдаа" }); });
+    return () => ctrl.abort();
+  }, [filter, businessType, sortBy, listingsKey]);
+  // Шинэ хариу иртэл өмнөх жагсаалтыг харуулсаар байна (анивчихгүй)
+  const listingsData = listingsRes?.data ?? null;
+  const listings: ListingWithFacts[] = listingsData?.listings ?? [];
 
   // Одоогийн байршил: auto=true үед зөвхөн тухайн тал хоосон хэвээр байвал тавина (хэрэглэгчийн сонголтыг дарахгүй)
   const locate = useCallback((side: Side, auto: boolean) => {
@@ -91,6 +126,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
 
   const pick = useCallback((lat: number, lng: number) => {
     setFocusPoi(null);
+    setFocusListing(null);
     setSel((s) => ({ ...s, [active]: { lat, lng, khorooId: null, via: "map" } }));
   }, [active]);
 
@@ -114,6 +150,16 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   }, [sel, radius, businessType]);
 
   const bt = getBusinessType(businessType);
+  const activeSel = sel[active];
+  const nearbyListings = activeSel ? listingsNear(listings, activeSel.lat, activeSel.lng, radius) : [];
+  // Зарын жагсаалтаас «Газрын зураг» дарахад: тухайн зарыг идэвхтэй байршил болгож, газрын зураг руу гүйлгэнэ
+  const showListing = (l: ListingWithFacts) => {
+    setFocusPoi(null);
+    setFocusListing(l.id);
+    setSel((s) => ({ ...s, [active]: { lat: l.lat, lng: l.lng, khorooId: null, via: "listing" } }));
+    document.getElementById("map-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const select = "rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold focus:border-sky-500 focus:outline-none";
   const pill = (on: boolean) =>
     `shrink-0 whitespace-nowrap rounded-full px-3 py-2 md:py-1.5 text-xs font-bold ring-1 transition active:scale-95 ${on ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`;
 
@@ -145,6 +191,29 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             <button key={r} aria-pressed={radius === r} className={pill(radius === r)} onClick={() => setRadius(r)}>{radiusLabel(r)}</button>
           ))}
         </div>
+        <div className="no-scrollbar -mx-3 px-3 md:mx-0 md:px-0 flex items-center gap-1.5 overflow-x-auto" role="group" aria-label="Түрээсийн зарын шүүлтүүр">
+          <span className="mr-1 shrink-0 text-[11px] font-extrabold text-slate-500">🏢 Түрээс</span>
+          <select aria-label="Талбайн төрөл" value={typeOverride ?? "auto"} className={select}
+            onChange={(e) => setTypeOverride(e.target.value === "auto" ? null : (e.target.value as ListingType | "all"))}>
+            <option value="auto">{businessType ? `Ангиллаар: ${listingType === "all" ? "бүгд" : LISTING_TYPE_LABEL[listingType].toLowerCase()}` : "Төрөл: бүгд"}</option>
+            <option value="retail">{LISTING_TYPE_LABEL.retail}</option>
+            <option value="office">{LISTING_TYPE_LABEL.office}</option>
+            <option value="all">Бүгд</option>
+          </select>
+          <select aria-label="Сарын түрээсийн дээд хязгаар" value={maxPrice ?? ""} className={select}
+            onChange={(e) => setMaxPrice(e.target.value ? Number(e.target.value) : null)}>
+            {PRICE_OPTIONS.map((v) => <option key={v ?? "any"} value={v ?? ""}>{v == null ? "Үнэ: хязгааргүй" : `≤ ${priceLabel(v)}`}</option>)}
+          </select>
+          <select aria-label="Талбайн хэмжээ" value={areaId} className={select} onChange={(e) => setAreaId(e.target.value)}>
+            {AREA_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+          {listingsData && (
+            <button type="button" onClick={() => document.getElementById("listings")?.scrollIntoView({ behavior: "smooth" })}
+              className="shrink-0 rounded-full bg-amber-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-amber-700">
+              {listings.length} зар ↓
+            </button>
+          )}
+        </div>
       </div>
       <DataNotice />
 
@@ -172,6 +241,8 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             onPick={pick}
             locating={geo.status === "locating"}
             onLocate={() => locate(active, false)}
+            listings={listings}
+            focusListing={focusListing}
           />
         </section>
         <aside id="details" className="scroll-mt-2 lg:h-[calc(100vh-210px)] lg:overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200">
@@ -201,6 +272,9 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             onChooseKhoroo={chooseKhoroo}
             onFocusPoi={focusPoiOnMap}
             onClear={() => setSel((s) => ({ ...s, [active]: null }))}
+            listingType={listingType}
+            nearbyListings={nearbyListings}
+            onFocusListing={(id) => { setFocusListing(id); if (window.matchMedia("(max-width: 1023px)").matches) scrollTo("map-section"); }}
           />
           {active === "A" && sel.A && !sel.B && (
             <div className="mx-4 mb-4 rounded-xl bg-sky-50 p-3 text-xs text-sky-900 ring-1 ring-sky-200">
@@ -210,6 +284,16 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
         </aside>
       </main>
 
+      <ListingsPanel
+        data={listingsData}
+        loading={!listingsRes || listingsRes.key !== listingsKey}
+        error={listingsRes?.error ?? null}
+        businessType={businessType}
+        sort={sortBy}
+        onSort={setSortBy}
+        focused={focusListing}
+        onShowOnMap={showListing}
+      />
       {a && b ? <ComparePanel a={a} b={b} /> : (
         <p className="mx-3 md:mx-4 mb-3 text-xs text-slate-500">Хоёр байршил (А, Б) сонгосны дараа харьцуулалт энд гарна.</p>
       )}
@@ -225,7 +309,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
         onDetails={() => scrollTo("details")}
       />
       <footer className="px-4 pb-24 lg:pb-6 text-center text-[11px] text-slate-400">
-        Хүн ам, өрх: ҮСХ (CC BY 4.0) · Газрын зураг, POI: © OpenStreetMap contributors (ODbL) · Хорооны хил: khoroo-map (албан бус) · ҮСХ энэ бүтээгдэхүүнийг дэмжээгүй
+        Хүн ам, өрх: ҮСХ (CC BY 4.0) · Газрын зураг, POI: © OpenStreetMap contributors (ODbL) · Хорооны хил: khoroo-map (албан бус) · Түрээсийн зар: unegui.mn (холбоос) · ҮСХ энэ бүтээгдэхүүнийг дэмжээгүй
       </footer>
     </>
   );

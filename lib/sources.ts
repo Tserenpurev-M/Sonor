@@ -6,7 +6,7 @@ export type VerificationStatus = "verified" | "conditional" | "not_verified" | "
 export type LicenseStatus = "permitted" | "conditional" | "pending" | "restricted" | "unknown";
 
 export interface SourceMetadata {
-  layer: "population" | "poi" | "boundary" | "rental" | "footfall";
+  layer: "population" | "poi" | "boundary" | "rental" | "listings" | "footfall";
   label: string;                 // UI-д харагдах нэр
   source_name: string | null;
   source_url: string | null;
@@ -88,11 +88,31 @@ export const BOUNDARY_SOURCE: SourceMetadata = {
 
 export const RENTAL_SOURCE: SourceMetadata = {
   layer: "rental",
-  label: "Түрээсийн үнэ",
+  label: "Түрээсийн дундаж үнэ",
   source_name: null, source_url: null, source_version: null, retrieved_at: null, data_period: null,
   license: null, license_url: null, license_status: "unknown",
   verification_status: "not_available",
-  limitations: ["Бодит түрээсийн зарын өгөгдөл байхгүй. Туршилтын (synthetic) 7 мөрийг зах зээлийн мэдээлэл болгон ашиглахгүй."],
+  limitations: ["Хорооны түрээсийн дундаж үнэ тооцох хангалттай зар байхгүй. Цөөн жишээ зарыг (дээр) дундаж болгон ашиглахгүй."],
+};
+
+export const LISTINGS_SOURCE: SourceMetadata = {
+  layer: "listings",
+  label: "Түрээсийн зар (unegui.mn)",
+  source_name: "unegui.mn — зарын холбоос, гарчиг, үнэ, талбай",
+  source_url: "https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/",
+  source_version: null,
+  retrieved_at: "2026-12-09",
+  data_period: null,
+  license: "unegui.mn-ийн өмч. Зөвхөн холбоос ба товч мэдээлэл; утас, нэр, зураг хадгалахгүй",
+  license_url: null,
+  license_status: "pending",
+  verification_status: "not_verified",
+  limitations: [
+    "unegui.mn манай скриптийг хаасан (Cloudflare 403) тул зарыг автоматаар татахгүй. Хаалтыг тойрохгүй.",
+    "Одоогийн жишээ зарууд хайлтын системийн индексээс олдсон (2026-12-09). Зар хаагдсан, үнэ өөрчлөгдсөн байж болно — unegui.mn дээр шалгана уу.",
+    "Байршлыг барилгын нэрээр OpenStreetMap Nominatim-аас олсон. «Ойролцоо» тэмдэгтэй зар зөвхөн орчмыг заана.",
+    "Цөөн жишээ. Улаанбаатарын түрээсийн зах зээлийн бүрэн зураг биш, дундаж үнэ тооцохгүй.",
+  ],
 };
 
 export const FOOTFALL_SOURCE: SourceMetadata = {
@@ -104,7 +124,7 @@ export const FOOTFALL_SOURCE: SourceMetadata = {
   limitations: ["Газар дээр тоолсон хүний урсгалын өгөгдөл байхгүй. POI-ийн тооноос хүний урсгал таамаглахгүй."],
 };
 
-export const ALL_SOURCES = [POPULATION_SOURCE, POI_SOURCE, BOUNDARY_SOURCE, RENTAL_SOURCE, FOOTFALL_SOURCE];
+export const ALL_SOURCES = [POPULATION_SOURCE, POI_SOURCE, BOUNDARY_SOURCE, LISTINGS_SOURCE, RENTAL_SOURCE, FOOTFALL_SOURCE];
 
 /** Байхгүй үзүүлэлтүүд — тайлан болон UI-д `not_available` гэж харуулна. */
 export const UNAVAILABLE_INDICATORS = [

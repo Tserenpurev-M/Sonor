@@ -38,6 +38,15 @@ html { scroll-behavior: smooth; }
 }
 .side-pin.is-active { outline: 3px solid rgb(15 23 42 / 0.25); }
 
+/* unegui.mn түрээсийн зарын цэг */
+.rent-pin {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
+  background: #b45309; color: #fff; font: 800 13px/1 var(--font-nunito), sans-serif;
+  border: 2px solid #fff; box-shadow: 0 2px 6px rgb(15 23 42 / 0.35);
+}
+.rent-pin.is-approx { background: #d97706; border-style: dashed; }
+.rent-pin.is-focused { outline: 3px solid rgb(180 83 9 / 0.35); transform: scale(1.15); }
+
 /* Mobile-д хажуу тийш гүйлгэх мөр — scrollbar нуух */
 .no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

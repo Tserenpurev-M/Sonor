@@ -3,8 +3,10 @@
 import khorooRaw from "@/data/khoroo.json";
 import boundariesRaw from "@/data/khoroo_boundaries.json";
 import poiRaw from "@/data/poi_points.json";
+import listingsRaw from "@/data/rent_listings.json";
 import { createContext, type AnalysisContext } from "@/lib/analysis";
 import type { BoundaryCollection, RawKhorooData, RawPoi } from "@/lib/types";
+import type { RentListing } from "@/lib/listings";
 
 let ctx: AnalysisContext | null = null;
 
@@ -15,4 +17,9 @@ export function getContext(): AnalysisContext {
     poiRaw as unknown as RawPoi[],
   );
   return ctx;
+}
+
+/** unegui.mn түрээсийн зарууд (data/rent_listings.json ← pipeline/listings.py). */
+export function getListings(): RentListing[] {
+  return listingsRaw as unknown as RentListing[];
 }
