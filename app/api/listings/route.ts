@@ -1,7 +1,7 @@
 // GET /api/listings?type=office|retail|all&maxPrice=&minArea=&maxArea=&business=<id>&sort=<ListingSort>
 //   → шүүлтүүрт таарах unegui.mn зарууд + зар бүрийн орчны баримт. Оноо, AI дүгнэлт байхгүй.
 import { getContext, getListings } from "@/lib/server/context";
-import { isSort, listingFacts, matchesFilter, parseFilter, sortListings, uneguiSearchUrl } from "@/lib/listings";
+import { isFresh, isSort, listingFacts, matchesFilter, parseFilter, sortListings, uneguiSearchUrl } from "@/lib/listings";
 import { LISTINGS_SOURCE } from "@/lib/sources";
 import { clientKey, createRateLimiter } from "@/lib/rateLimit";
 
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const business = u.get("business");
   const sort = isSort(u.get("sort")) ? u.get("sort") as Parameters<typeof sortListings>[1] : "price_asc";
   const ctx = getContext();
-  const all = getListings();
+  const all = getListings().filter((l) => isFresh(l));
   const matched = all.filter((l) => matchesFilter(l, filter)).map((l) => ({ ...l, facts: listingFacts(ctx, l, business) }));
   return Response.json({
     filter,

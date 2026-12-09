@@ -3,16 +3,28 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ctx, readJson } from "./helpers.ts";
 import {
-  listingFacts, listingHref, listingTypeFor, listingsNear, matchesFilter, parseFilter, sortListings, uneguiSearchUrl,
+  isFresh, listingFacts, listingHref, listingTypeFor, listingsNear, matchesFilter, parseFilter, sortListings, uneguiSearchUrl,
   type ListingWithFacts, type RentListing,
 } from "../lib/listings.ts";
 
-const listings = readJson<RentListing[]>("data/rent_listings.json");
+const data = readJson<RentListing[]>("data/rent_listings.json");
+
+// Тестийн тогтмол жишээ (бодит зар биш) — data файл хоосон байж болно
+const fx = (id: string, o: Partial<RentListing>): RentListing => ({
+  id, type: "office", title: "Тест зар", price_mnt: 3_000_000, price_basis: "monthly", area_m2: 60,
+  lat: 47.9126036, lng: 106.9314486, location_precision: "building", location_note: "тест",
+  url: `https://www.unegui.mn/adv/${id.replace(/\D/g, "")}_test/`, link_kind: "ad", source: "team", seen_at: "2026-12-09", ...o,
+});
+const listings: RentListing[] = [
+  fx("unegui:1", {}),
+  fx("unegui:2", { type: "retail", price_mnt: 1_500_000, lat: 47.9053316, lng: 106.9307024 }),
+  fx("unegui:3", { price_mnt: null, price_basis: null, area_m2: 120, lat: 47.9187905, lng: 106.8870456 }),
+  fx("row:4", { url: null, link_kind: null, type: "retail", lat: 47.9170700, lng: 106.9382637 }),
+];
 
 test("listing data: unegui https links only, UB coords, no phone numbers, known enums", () => {
-  assert.ok(listings.length > 0);
   const ids = new Set<string>();
-  for (const l of listings) {
+  for (const l of data) {
     assert.ok(!ids.has(l.id), `duplicate ${l.id}`); ids.add(l.id);
     assert.ok(l.type === "office" || l.type === "retail");
     if (l.url) assert.match(l.url, /^https:\/\/www\.unegui\.mn\//);
@@ -59,7 +71,7 @@ test("listing without its own URL jumps to the unegui area search", () => {
 });
 
 test("facts: khoroo + households from NSO, same-category and bus stops within 500 m", () => {
-  const l = listings.find((x) => x.id === "unegui:9475225")!; // UB Tower
+  const l = listings[0]; // UB Tower орчим
   const f = listingFacts(ctx, l, "coffee");
   assert.ok(f.khoroo, "хороо олдох ёстой");
   assert.equal(f.households, ctx.khorooById.get(f.khoroo!.id)!.households);
@@ -80,6 +92,14 @@ test("sorting is user-chosen and puts missing values last; no score field", () =
 test("listingsNear returns only listings inside the radius, nearest first", () => {
   const ub = { lat: 47.9126036, lng: 106.9314486 };
   const near = listingsNear(listings, ub.lat, ub.lng, 500);
-  assert.ok(near.some((x) => x.id === "unegui:9475225"));
+  assert.ok(near.some((x) => x.id === "unegui:1"));
+  assert.ok(!near.some((x) => x.id === "unegui:3"));
   assert.ok(near.every((x, i) => x.distance_m <= 500 && (i === 0 || near[i - 1].distance_m <= x.distance_m)));
+});
+
+test("only team-checked listings seen within 14 days are shown", () => {
+  const now = new Date("2026-12-20T00:00:00Z");
+  assert.ok(isFresh(fx("a", { seen_at: "2026-12-09" }), now));
+  assert.ok(!isFresh(fx("b", { seen_at: "2026-12-01" }), now), "14 хоногоос хуучин");
+  assert.ok(!isFresh(fx("c", { source: "search_index" }), now), "шалгаагүй эх сурвалж");
 });

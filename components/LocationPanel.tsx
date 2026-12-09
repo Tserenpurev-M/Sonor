@@ -7,6 +7,8 @@ import { GROUP_COLOR, dist, num, radiusLabel } from "@/lib/format";
 import { accuracyLabel } from "@/lib/geolocate";
 import { POI_KINDS } from "@/lib/types";
 import type { Side } from "@/lib/compare";
+import type { Fit, FitKey, Weight } from "@/lib/fit";
+import { FitBadge, FitBreakdown, WeightControls } from "./FitPanel";
 import { LISTING_TYPE_LABEL, listingHref, priceLabel, uneguiSearchUrl, type ListingType, type ListingWithFacts } from "@/lib/listings";
 
 export interface KhorooOption { id: string; name: string; district: string; khoroo: string; lat: number; lng: number }
@@ -29,6 +31,9 @@ interface Props {
   listingType: ListingType | "all";
   nearbyListings: (ListingWithFacts & { distance_m: number })[];
   onFocusListing: (id: string) => void;
+  fit: Fit | null;
+  weights: Record<FitKey, Weight>;
+  onWeight: (k: FitKey, w: Weight) => void;
 }
 
 const sideName = (s: Side) => (s === "A" ? "А" : "Б");
@@ -64,6 +69,7 @@ export default function LocationPanel(p: Props) {
             <button onClick={p.onClear} className="shrink-0 text-xs font-bold text-slate-500 underline hover:text-slate-800">Цэвэрлэх</button>
           </div>
           <KhorooStatus a={a} onChoose={(id) => p.onChooseKhoroo(id, false)} />
+          {p.fit && a.khoroo && <FitCard fit={p.fit} weights={p.weights} onWeight={p.onWeight} />}
           <PopulationCards a={a} />
           <RentSection a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} />
           <PoiSection a={a} businessType={p.businessType} onFocus={p.onFocusPoi} />
@@ -153,6 +159,26 @@ function PopulationCards({ a }: { a: LocationAnalysis }) {
   );
 }
 
+function FitCard({ fit, weights, onWeight }: { fit: Fit; weights: Record<FitKey, Weight>; onWeight: (k: FitKey, w: Weight) => void }) {
+  const [edit, setEdit] = useState(false);
+  return (
+    <section aria-label="Таны шалгуурт нийцэх оноо" className="rounded-xl bg-cyan-50/60 p-3 ring-1 ring-cyan-200">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h3 className="text-base font-extrabold">⭐ Таны шалгуураар</h3>
+          <p className="text-[11px] text-slate-600">Энэ хороог 204 хороотой харьцуулсан, таны жингээр</p>
+        </div>
+        <FitBadge total={fit.total} />
+      </div>
+      <div className="mt-2"><FitBreakdown fit={fit} /></div>
+      <button type="button" onClick={() => setEdit((e) => !e)} className="mt-2 text-[11px] font-bold text-cyan-800 underline underline-offset-2">
+        {edit ? "Жин тохируулгыг хаах" : "Юу хэр чухлыг тохируулах"}
+      </button>
+      {edit && <div className="mt-2"><WeightControls weights={weights} onChange={onWeight} keys={["households", "low_competition", "bus_access"]} /></div>}
+    </section>
+  );
+}
+
 function RentSection({ a, type, items, onFocus }: {
   a: LocationAnalysis; type: ListingType | "all"; items: (ListingWithFacts & { distance_m: number })[]; onFocus: (id: string) => void;
 }) {
@@ -171,7 +197,6 @@ function RentSection({ a, type, items, onFocus }: {
                 <span className="block truncate text-[13px] font-semibold">{l.title}</span>
                 <span className="block text-[11px] text-slate-500">
                   <b className="text-slate-700">{priceLabel(l.price_mnt)}</b>{l.area_m2 != null && ` · ${l.area_m2} м²`} · {l.distance_m < 1000 ? `${l.distance_m} м` : `${(l.distance_m / 1000).toFixed(1)} км`}
-                  {l.source === "search_index" && <span className="text-amber-700"> · шалгаагүй</span>}
                 </span>
               </button>
               <a href={listingHref(l, a.khoroo)} target="_blank" rel="noopener noreferrer"
@@ -180,11 +205,11 @@ function RentSection({ a, type, items, onFocus }: {
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-xs text-slate-600">Манай жагсаалтад энэ радиус дотор шүүлтүүрт таарах зар алга.</p>
+        <p className="mt-2 text-xs text-slate-600">Баг шалгасан идэвхтэй зар энэ радиус дотор алга. Доорх товчоор unegui.mn дээрх одоо идэвхтэй заруудыг шууд харна уу.</p>
       )}
       <a href={link.url} target="_blank" rel="noopener noreferrer"
         className="mt-2 flex items-center justify-center gap-1 rounded-lg bg-white px-3 py-2 text-xs font-extrabold text-amber-800 ring-1 ring-amber-300 hover:bg-amber-100">
-        {link.label} ↗
+        {link.scope === "khoroo" ? `Идэвхтэй зарууд — ${link.label}` : link.label} ↗
       </a>
       {link.scope === "city" && a.khoroo && (
         <p className="mt-1 text-[11px] text-slate-500">Энэ хорооны unegui.mn хаяг тодорхойгүй тул хотын хайлтыг нээнэ.</p>

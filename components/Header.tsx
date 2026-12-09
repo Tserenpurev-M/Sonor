@@ -9,10 +9,10 @@ export default function Header() {
         </div>
       </div>
       <span className="md:hidden shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-200 ring-1 ring-white/15">
-        Оноо, эрэмбэгүй
+        Оноо = таны шалгуур
       </span>
       <span className="hidden md:block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-200 ring-1 ring-white/15">
-        Оноо, эрэмбэ гаргахгүй — шийдвэрийг та гаргана
+        Оноо = таны сонгосон шалгуур · задаргаатай · шийдвэрийг та гаргана
       </span>
     </header>
   );

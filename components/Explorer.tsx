@@ -15,6 +15,8 @@ import {
   type ListingFilter, type ListingSort, type ListingType, type ListingWithFacts,
 } from "@/lib/listings";
 import ListingsPanel, { type ListingsResponse } from "./ListingsPanel";
+import FitPanel from "./FitPanel";
+import { START_WEIGHTS, budgetValue, computeFit, khorooFitValues, type Fit, type FitKey, type KhorooFacts, type Weight } from "@/lib/fit";
 import Header from "./Header";
 import DataNotice from "./DataNotice";
 import LocationPanel, { type KhorooOption } from "./LocationPanel";
@@ -46,10 +48,27 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const [typeOverride, setTypeOverride] = useState<ListingType | "all" | null>(null);
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [areaId, setAreaId] = useState("any");
-  const [sortBy, setSortBy] = useState<ListingSort>("price_asc");
+  const [sortBy, setSortBy] = useState<ListingSort>("fit_desc");
   const [focusListing, setFocusListing] = useState<string | null>(null);
   const [listingsRes, setListingsRes] = useState<{ key: string; data?: ListingsResponse; error?: string } | null>(null);
   const listingType = typeOverride ?? listingTypeFor(businessType);
+
+  // Ил тод оноо: сервер 204 хорооны баримт + хувийг өгнө, оноог хэрэглэгчийн жингээр энд бодно
+  const [weights, setWeights] = useState<Record<FitKey, Weight>>(START_WEIGHTS);
+  const [factsRes, setFactsRes] = useState<{ business: string; facts: KhorooFacts[] } | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const b = businessType ?? "";
+    fetch(`/api/khoroo-facts?business=${encodeURIComponent(b)}`, { signal: ctrl.signal })
+      .then((r) => r.json())
+      .then((body) => setFactsRes({ business: b, facts: body.facts }))
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [businessType]);
+  const facts = factsRes?.facts ?? null;
+  const factsById = useMemo(() => new Map((facts ?? []).map((f) => [f.id, f])), [facts]);
+  const fitById = useMemo(() => new Map<string, Fit>((facts ?? []).map((f) => [f.id, computeFit(khorooFitValues(f), weights)])), [facts, weights]);
+  const setWeight = (k: FitKey, w: Weight) => setWeights((x) => ({ ...x, [k]: w }));
   const filter: ListingFilter = useMemo(() => {
     const area = AREA_OPTIONS.find((x) => x.id === areaId) ?? AREA_OPTIONS[0];
     return { type: listingType, maxPrice, minArea: area.min, maxArea: area.max };
@@ -71,6 +90,12 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   // Шинэ хариу иртэл өмнөх жагсаалтыг харуулсаар байна (анивчихгүй)
   const listingsData = listingsRes?.data ?? null;
   const listings: ListingWithFacts[] = listingsData?.listings ?? [];
+  // Зарын оноо = зарын хорооны үзүүлэлтүүд + төсөвт багтах эсэх (дээд хязгаар тавьсан үед)
+  const fitForListing = (l: ListingWithFacts): Fit => {
+    const f = l.facts.khoroo ? factsById.get(l.facts.khoroo.id) : undefined;
+    const v = f ? khorooFitValues(f) : { households: null, bus_access: null };
+    return computeFit(maxPrice != null ? { ...v, budget: budgetValue(l.price_mnt, maxPrice) } : v, weights);
+  };
 
   // Одоогийн байршил: auto=true үед зөвхөн тухайн тал хоосон хэвээр байвал тавина (хэрэглэгчийн сонголтыг дарахгүй)
   const locate = useCallback((side: Side, auto: boolean) => {
@@ -207,7 +232,13 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
           <select aria-label="Талбайн хэмжээ" value={areaId} className={select} onChange={(e) => setAreaId(e.target.value)}>
             {AREA_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
-          {listingsData && (
+          {facts && (
+            <button type="button" onClick={() => document.getElementById("fit")?.scrollIntoView({ behavior: "smooth" })}
+              className="shrink-0 rounded-full bg-cyan-700 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-cyan-800">
+              ⭐ Оноо ↓
+            </button>
+          )}
+          {listingsData && listings.length > 0 && (
             <button type="button" onClick={() => document.getElementById("listings")?.scrollIntoView({ behavior: "smooth" })}
               className="shrink-0 rounded-full bg-amber-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-amber-700">
               {listings.length} зар ↓
@@ -243,6 +274,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             onLocate={() => locate(active, false)}
             listings={listings}
             focusListing={focusListing}
+            fitTotals={fitById}
           />
         </section>
         <aside id="details" className="scroll-mt-2 lg:h-[calc(100vh-210px)] lg:overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200">
@@ -274,6 +306,9 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             onClear={() => setSel((s) => ({ ...s, [active]: null }))}
             listingType={listingType}
             nearbyListings={nearbyListings}
+            fit={analysis(active)?.khoroo ? fitById.get(analysis(active)!.khoroo!.id) ?? null : null}
+            weights={weights}
+            onWeight={setWeight}
             onFocusListing={(id) => { setFocusListing(id); if (window.matchMedia("(max-width: 1023px)").matches) scrollTo("map-section"); }}
           />
           {active === "A" && sel.A && !sel.B && (
@@ -284,6 +319,16 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
         </aside>
       </main>
 
+      <FitPanel
+        facts={facts}
+        fitById={fitById}
+        weights={weights}
+        onWeight={setWeight}
+        businessType={businessType}
+        listingType={listingType}
+        selectedId={analysis(active)?.khoroo?.id ?? null}
+        onChoose={(id) => { chooseKhoroo(id, true); scrollTo("map-section"); }}
+      />
       <ListingsPanel
         data={listingsData}
         loading={!listingsRes || listingsRes.key !== listingsKey}
@@ -293,6 +338,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
         onSort={setSortBy}
         focused={focusListing}
         onShowOnMap={showListing}
+        fitFor={fitForListing}
       />
       {a && b ? <ComparePanel a={a} b={b} /> : (
         <p className="mx-3 md:mx-4 mb-3 text-xs text-slate-500">Хоёр байршил (А, Б) сонгосны дараа харьцуулалт энд гарна.</p>

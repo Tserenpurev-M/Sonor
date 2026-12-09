@@ -98,20 +98,20 @@ export const RENTAL_SOURCE: SourceMetadata = {
 export const LISTINGS_SOURCE: SourceMetadata = {
   layer: "listings",
   label: "Түрээсийн зар (unegui.mn)",
-  source_name: "unegui.mn — зарын холбоос, гарчиг, үнэ, талбай",
+  source_name: "unegui.mn — хорооны шууд хайлтын холбоос; баг шалгасан зарын холбоос, үнэ, талбай",
   source_url: "https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/",
   source_version: null,
-  retrieved_at: "2026-12-09",
-  data_period: null,
+  retrieved_at: null,
+  data_period: { label: "Баг шалгаснаас хойш 14 хоног", start: null, end: null },
   license: "unegui.mn-ийн өмч. Зөвхөн холбоос ба товч мэдээлэл; утас, нэр, зураг хадгалахгүй",
   license_url: null,
   license_status: "pending",
-  verification_status: "not_verified",
+  verification_status: "conditional",
   limitations: [
-    "unegui.mn манай скриптийг хаасан (Cloudflare 403) тул зарыг автоматаар татахгүй. Хаалтыг тойрохгүй.",
-    "Одоогийн жишээ зарууд хайлтын системийн индексээс олдсон (2026-12-09). Зар хаагдсан, үнэ өөрчлөгдсөн байж болно — unegui.mn дээр шалгана уу.",
-    "Байршлыг барилгын нэрээр OpenStreetMap Nominatim-аас олсон. «Ойролцоо» тэмдэгтэй зар зөвхөн орчмыг заана.",
-    "Цөөн жишээ. Улаанбаатарын түрээсийн зах зээлийн бүрэн зураг биш, дундаж үнэ тооцохгүй.",
+    "«unegui.mn дээрх идэвхтэй зар» холбоос unegui-ийн тухайн хорооны хайлтыг шууд нээнэ — зарууд үргэлж тухайн мөчийнх.",
+    "unegui.mn манай скриптийг хаасан (Cloudflare 403) тул зарыг апп дотор автоматаар татахгүй. Хаалтыг тойрохгүй.",
+    "Апп дотор зөвхөн баг unegui дээр идэвхтэй гэж шалгасан зар гарна. 14 хоногийн дотор дахин шалгаагүй зар автоматаар нуугдана.",
+    "Хорооны хаяг unegui дээр дүүрэг бүрт өөр бичигддэг. Баянзүрхийнх баталгаагүй; Налайх, Багахангайд хотын хайлт нээгдэнэ.",
   ],
 };
 

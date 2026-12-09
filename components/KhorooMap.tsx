@@ -11,6 +11,7 @@ import type { LocationAnalysis, NearbyPoi } from "@/lib/analysis";
 import type { Side } from "@/lib/compare";
 import { POI_GROUP, POI_LABEL } from "@/lib/businessTypes";
 import { GROUP_COLOR, SIDE_COLOR, dist } from "@/lib/format";
+import { fitColor, type Fit } from "@/lib/fit";
 import { LISTING_TYPE_LABEL, listingHref, priceLabel, type ListingWithFacts } from "@/lib/listings";
 
 export interface MapKhoroo { id: string; name: string; geometry: unknown }
@@ -28,6 +29,8 @@ interface Props {
   onLocate: () => void;
   listings: ListingWithFacts[];
   focusListing: string | null;
+  /** Хорооны оноо (хэрэглэгчийн жингээр) — газрын зургийг будна. */
+  fitTotals: Map<string, Fit>;
 }
 
 const UB_CENTER: [number, number] = [47.918, 106.917];
@@ -69,8 +72,11 @@ const sideIcon = (side: Side, active: boolean) =>
     iconSize: [28, 28], iconAnchor: [14, 14],
   });
 
-export default function KhorooMap({ khoroos, locations, active, radius, sameKinds, focusPoi, onPick, locating, onLocate, listings, focusListing }: Props) {
+export default function KhorooMap({ khoroos, locations, active, radius, sameKinds, focusPoi, onPick, locating, onLocate, listings, focusListing, fitTotals }: Props) {
   const layerRef = useRef<LGeoJSON | null>(null);
+  // Tooltip нэг удаа холбогддог тул хамгийн сүүлийн оноог ref-ээс уншина
+  const fitRef = useRef(fitTotals);
+  useEffect(() => { fitRef.current = fitTotals; }, [fitTotals]);
   const cur = locations[active];
   const a = locations.A?.analysis, b = locations.B?.analysis;
 
@@ -89,9 +95,11 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
         return { color: SIDE_COLOR[side], weight: 2.5, fillColor: SIDE_COLOR[side], fillOpacity: 0.12 };
       }
       if (candidates.has(id)) return { color: "#d97706", weight: 2.5, dashArray: "6 4", fillColor: "#f59e0b", fillOpacity: 0.15 };
+      const f = fitTotals.get(id);
+      if (f && f.total != null) return { color: "#64748b", weight: 0.6, fillColor: fitColor(f.total), fillOpacity: 0.5 };
       return { color: "#64748b", weight: 0.7, fillColor: "#94a3b8", fillOpacity: 0.04 };
     };
-  }, [a, b, cur]);
+  }, [a, b, cur, fitTotals]);
 
   useEffect(() => {
     layerRef.current?.eachLayer((l) => {
@@ -116,7 +124,10 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
           style={(f) => styleFor(f?.properties?.id)}
           onEachFeature={(f, layer) => {
             layer.bindTooltip(
-              `<b>${escapeHtml(f.properties.name)}</b><div style="color:#64748b">Албан бус хил · дарж байршил сонгоно</div>`,
+              () => {
+                const t = fitRef.current.get(f.properties.id)?.total;
+                return `<b>${escapeHtml(f.properties.name)}</b>${t != null ? `<div>Таны шалгуураар: <b>${t}/100</b></div>` : ""}<div style="color:#64748b">Албан бус хил · дарж байршил сонгоно</div>`;
+              },
               { sticky: true, className: "khoroo-tip", direction: "top", offset: [0, -8] },
             );
           }}
@@ -186,7 +197,7 @@ function RentPin({ l, focused, onPick }: { l: ListingWithFacts; focused: boolean
           <div><b>{priceLabel(l.price_mnt)}</b>{l.area_m2 != null && <> · {l.area_m2} м²</>}</div>
           <div className="mt-1 text-[11px] text-slate-500">
             {l.location_precision === "area" ? "Ойролцоо байршил: " : ""}{l.location_note}
-            {l.source === "search_index" && <><br /><span className="text-amber-700">Хайлтын системээс ({l.seen_at}), идэвхтэй эсэхийг шалгаагүй</span></>}
+            <br /><span className="text-emerald-700">✓ Баг шалгасан: {l.seen_at}</span>
           </div>
           <div className="mt-2 flex gap-1.5">
             <a href={listingHref(l, l.facts.khoroo)} target="_blank" rel="noopener noreferrer"
@@ -220,6 +231,9 @@ function Legend() {
         {dot(GROUP_COLOR.institution, "Нийтийн байгууламж")}
         {dot(GROUP_COLOR.mixed, "Холимог")}
         <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-slate-900 bg-white" />Ижил ангилал</span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-12 rounded-full" style={{ background: "linear-gradient(90deg,#ecfeff,#a5f3fc,#22d3ee,#0891b2,#155e75)" }} />Оноо 0→100
+        </span>
         <span className="flex items-center gap-1.5"><span className="inline-grid h-3.5 w-3.5 place-items-center rounded bg-amber-700 text-[9px] font-extrabold text-white">₮</span>Түрээсийн зар</span>
       </div>
       <div className={`${open ? "block" : "hidden"} md:block mt-1 text-slate-500`}>Хорооны хил: олон нийтийн бэлтгэсэн, <b>албан бус</b> · Цэг: OpenStreetMap</div>

@@ -46,6 +46,8 @@ export interface Khoroo {
   lng: number;
   population: number | null;
   households: number | null;
+  /** Албан бус хилийн талбай (км²) — буудлын нягтыг тооцоход. */
+  area_km2: number | null;
   geometry: Geometry;
 }
 

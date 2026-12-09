@@ -44,7 +44,8 @@ export function assignPoint(idx: BoundaryIndex, lat: number, lng: number): Assig
 export function loadKhoroos(raw: RawKhorooData): Khoroo[] {
   return raw.khoroos.map((k) => ({
     id: k.id, district: k.district, khoroo: k.khoroo, name: k.name, lat: k.lat, lng: k.lng,
-    population: toCount(k.population), households: toCount(k.households), geometry: k.geometry,
+    population: toCount(k.population), households: toCount(k.households),
+    area_km2: typeof k.area_km2 === "number" && k.area_km2 > 0 ? k.area_km2 : null, geometry: k.geometry,
   }));
 }
 

@@ -126,6 +126,18 @@ export function listingHref(l: RentListing, khoroo: { id: string; name: string }
   return l.url ?? uneguiSearchUrl(l.type, khoroo).url;
 }
 
+// ── Идэвхтэй эсэх ───────────────────────────────────────────────────────────
+
+/** Баг сүүлд шалгаснаас хойш энэ хоног өнгөрсөн зарыг идэвхгүй гэж үзэж нууна. */
+export const LISTING_MAX_AGE_DAYS = 14;
+
+/** Зөвхөн баг unegui дээр идэвхтэй гэж шалгасан, LISTING_MAX_AGE_DAYS дотор харсан зарууд. */
+export function isFresh(l: RentListing, now: Date = new Date()): boolean {
+  if (l.source !== "team") return false;
+  const seen = Date.parse(`${l.seen_at}T00:00:00Z`);
+  return Number.isFinite(seen) && now.getTime() - seen <= LISTING_MAX_AGE_DAYS * 86_400_000;
+}
+
 // ── Зарын орчны баримт (сервер) ─────────────────────────────────────────────
 
 export const FACT_RADIUS_M = 500;
@@ -157,8 +169,9 @@ export function listingFacts(ctx: AnalysisContext, l: RentListing, businessId: s
   };
 }
 
-export type ListingSort = "price_asc" | "same_category_asc" | "households_desc" | "area_desc";
+export type ListingSort = "fit_desc" | "price_asc" | "same_category_asc" | "households_desc" | "area_desc";
 export const SORT_LABEL: Record<ListingSort, string> = {
+  fit_desc: "Таны оноо өндрөөс",
   price_asc: "Үнэ хямдаас",
   same_category_asc: "Ойрын ижил ангилал цөөнөөс",
   households_desc: "Хорооны өрх олноос",
@@ -166,10 +179,11 @@ export const SORT_LABEL: Record<ListingSort, string> = {
 };
 export const isSort = (s: unknown): s is ListingSort => typeof s === "string" && s in SORT_LABEL;
 
-/** Хэрэглэгчийн сонгосон баримтаар дараалуулна. Утга байхгүй зар хамгийн сүүлд. */
+/** Хэрэглэгчийн сонгосон баримтаар дараалуулна. Утга байхгүй зар хамгийн сүүлд.
+ *  fit_desc-ийг клиент хэрэглэгчийн жингээр бодно (сервер жин мэдэхгүй) → энд үнээр. */
 export function sortListings(items: ListingWithFacts[], by: ListingSort): ListingWithFacts[] {
   const val = (x: ListingWithFacts): number | null =>
-    by === "price_asc" ? x.price_mnt
+    by === "price_asc" || by === "fit_desc" ? x.price_mnt
     : by === "same_category_asc" ? x.facts.same_category_500m
     : by === "households_desc" ? (x.facts.households == null ? null : -x.facts.households)
     : x.area_m2 == null ? null : -x.area_m2;

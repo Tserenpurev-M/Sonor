@@ -4,6 +4,8 @@
 // зар бүрийн орчны баримттай. Оноо, AI дүгнэлт байхгүй — дарааллыг хэрэглэгч өөрөө сонгоно.
 
 import { getBusinessType } from "@/lib/businessTypes";
+import type { Fit } from "@/lib/fit";
+import { FitBadge, FitBreakdown } from "./FitPanel";
 import { num } from "@/lib/format";
 import {
   LISTING_TYPE_LABEL, SORT_LABEL, listingHref, priceLabel,
@@ -26,11 +28,16 @@ interface Props {
   onSort: (s: ListingSort) => void;
   focused: string | null;
   onShowOnMap: (l: ListingWithFacts) => void;
+  fitFor: (l: ListingWithFacts) => Fit;
 }
 
 export default function ListingsPanel(p: Props) {
   const bt = getBusinessType(p.businessType);
-  const items = p.data?.listings ?? [];
+  const raw = p.data?.listings ?? [];
+  const fits = new Map(raw.map((l) => [l.id, p.fitFor(l)]));
+  const items = p.sort === "fit_desc"
+    ? [...raw].sort((a, b) => (fits.get(b.id)!.total ?? -1) - (fits.get(a.id)!.total ?? -1) || a.id.localeCompare(b.id))
+    : raw;
   return (
     <section id="listings" className="mx-3 md:mx-4 mb-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200 scroll-mt-2" aria-label="Шүүлтүүрт таарах түрээсийн зарууд">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -55,11 +62,13 @@ export default function ListingsPanel(p: Props) {
       {p.data && (
         <>
           <p className="mt-2 text-sm">
-            <b>{items.length}</b> зар таарлаа <span className="text-slate-500">(нийт {p.data.total_listings} зараас)</span>
+            <b>{items.length}</b> зар таарлаа <span className="text-slate-500">(баг шалгасан {p.data.total_listings} идэвхтэй зараас)</span>
           </p>
           {items.length === 0 && (
             <p className="mt-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-600 ring-1 ring-slate-200">
-              Манай жагсаалтад шүүлтүүрт таарах зар алга. Үнэ, талбайн хязгаарыг тэлэх эсвэл unegui.mn дээр шууд хайна уу.
+              {p.data.total_listings === 0
+                ? <>Одоогоор баг шалгасан идэвхтэй зар алга. Дээрх <b>⭐ өндөр оноотой байршлуудын</b> «Идэвхтэй … unegui.mn ↗» товчоор тухайн хорооны одоо идэвхтэй заруудыг шууд харна уу.</>
+                : "Шүүлтүүрт таарах шалгасан зар алга. Үнэ, талбайн хязгаарыг тэлэх эсвэл unegui.mn дээр шууд хайна уу."}
             </p>
           )}
           <ul className="mt-2 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
@@ -70,7 +79,9 @@ export default function ListingsPanel(p: Props) {
                     <div className="text-[11px] font-bold text-amber-800">{LISTING_TYPE_LABEL[l.type]}</div>
                     <div className="font-extrabold leading-snug">{l.title}</div>
                   </div>
+                  <FitBadge total={fits.get(l.id)!.total} />
                 </div>
+                <div className="mt-1.5"><FitBreakdown fit={fits.get(l.id)!} /></div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-sm">
                   <b className="tabular-nums">{priceLabel(l.price_mnt)}</b>
                   {l.area_m2 != null && <span className="tabular-nums text-slate-600">{l.area_m2} м²</span>}
@@ -95,9 +106,7 @@ export default function ListingsPanel(p: Props) {
                 <div className="mt-1.5 text-[11px] text-slate-500">
                   {l.location_precision === "area" ? "📍 Ойролцоо байршил: " : "📍 "}{l.location_note}
                   <br />
-                  {l.source === "search_index"
-                    ? <span className="text-amber-700">Хайлтын системээс олсон ({l.seen_at}) · одоо идэвхтэй эсэхийг шалгаагүй</span>
-                    : <span className="text-emerald-700">Баг шалгасан ({l.seen_at})</span>}
+                  <span className="text-emerald-700">✓ Баг unegui дээр идэвхтэй гэж шалгасан: {l.seen_at}</span>
                 </div>
 
                 <div className="mt-2 flex gap-2">

@@ -1,12 +1,1 @@
 type,title,price_mnt,price_per_m2,area_m2,lat,lng,location_precision,location_note,url,source,seen_at
-office,Хотын төвд UB Tower-т оффисын 45мк өрөө,3000000,,45,47.9126036,106.9314486,building,UB Tower (OSM Nominatim),https://www.unegui.mn/adv/9475225_khotyn-tovd-ub-tower-t-offisyn-oroo-tureeslene/,search_index,2026-12-09
-office,Paragon mall оффис/үйлчилгээний талбай 63мкв,3000000,,63,47.8992980,106.8984871,building,Paragon (OSM Nominatim),https://www.unegui.mn/adv/10779269_paragon-mall-offis-uilchilgeenii-talbai/,search_index,2026-12-09
-office,"120 мянгат, Regis palace-д 100м2 оффис",8000000,,100,47.9003624,106.9101822,building,Regis Place (OSM Nominatim),https://www.unegui.mn/adv/9449913_120-miangat-regis-palace-d-100m2-offis-tureesluulne/,search_index,2026-12-09
-office,"Модны 2, World Mongolia tower-т оффис 126мк",,45000,126,47.9187905,106.8870456,building,World Mongolia Tower (OSM Nominatim),https://www.unegui.mn/adv/9340468_modny-2-world-mongolia-tower-t-126mkv-offis-tureesluulne/,search_index,2026-12-09
-office,Sakura office 98м2 (Энкантогийн ар талд),,80000,98,47.9020452,106.9290835,area,Энканто таун орчим (ойролцоо); 80 000₮-г м² тутмын үнэ гэж үзэв,https://www.unegui.mn/adv/9187814_sakura-office-98m2/,search_index,2026-12-09
-retail,"Багшийн дээд, Voli apartment 184м2 талбай",9200000,,184,47.9184461,106.9239253,area,МУБИС орчим (ойролцоо),https://www.unegui.mn/adv/10079251_bagshiin-deed-voli-apartment/,search_index,2026-12-09
-retail,Саруул хороолол 1 давхарын үйлчилгээний талбай 35м2,1500000,,35,47.9053316,106.9307024,area,Саруул хороолол орчим (ойролцоо),,search_index,2026-12-09
-retail,Бөхийн өргөө Хос өргөө хотхонд 1 давхарын 67мкв талбай,2000000,,67,47.9170700,106.9382637,building,Хос өргөө (OSM Nominatim),https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/bhijn-rg/,search_index,2026-12-09
-retail,Сансар гарден хотхонд 1 давхарын 109.49мкв талбай,6600000,,109.49,47.9220431,106.9321889,building,Сансар гарден хотхон (OSM Nominatim),,search_index,2026-12-09
-retail,"ХУД, Solaris residence хотхонд талбай 76мкв",6000000,,76,47.9022400,106.9250164,building,Solaris residence (OSM Nominatim),,search_index,2026-12-09
-retail,ХУД 120 мянгат орчим 86мкв талбай,5590000,,86,47.9013681,106.9099440,area,120 мянгат орчим (ойролцоо),https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/hudaldaa-jlchilgeenij-talbaj-treesllne/120-myangat/,search_index,2026-12-09
