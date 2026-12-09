@@ -23,6 +23,8 @@ interface Props {
   sameKinds: string[];
   focusPoi: string | null;
   onPick: (lat: number, lng: number) => void;
+  locating: boolean;
+  onLocate: () => void;
 }
 
 const UB_CENTER: [number, number] = [47.918, 106.917];
@@ -42,15 +44,18 @@ function FlyTo({ lat, lng, zoom }: { lat: number | null; lng: number | null; zoo
   return null;
 }
 
-function ResetView() {
+function MapButtons({ locating, onLocate }: { locating: boolean; onLocate: () => void }) {
   const map = useMap();
+  const btn = "rounded-lg bg-white px-3 py-1.5 text-xs font-bold shadow ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-60";
   return (
-    <button
-      onClick={(e) => { e.stopPropagation(); map.flyTo(UB_CENTER, UB_ZOOM, { duration: 0.6 }); }}
-      className="absolute right-3 top-3 z-[1000] rounded-lg bg-white px-3 py-1.5 text-xs font-bold shadow ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95"
-    >
-      ⤢ Бүх хот
-    </button>
+    <div className="absolute right-3 top-3 z-[1000] flex flex-col items-end gap-1.5">
+      <button type="button" className={btn} onClick={(e) => { e.stopPropagation(); map.flyTo(UB_CENTER, UB_ZOOM, { duration: 0.6 }); }}>
+        ⤢ Бүх хот
+      </button>
+      <button type="button" className={btn} disabled={locating} onClick={(e) => { e.stopPropagation(); onLocate(); }}>
+        <span className={locating ? "inline-block animate-pulse" : ""} aria-hidden>📍</span> {locating ? "Хайж байна…" : "Миний байршил"}
+      </button>
+    </div>
   );
 }
 
@@ -61,7 +66,7 @@ const sideIcon = (side: Side, active: boolean) =>
     iconSize: [28, 28], iconAnchor: [14, 14],
   });
 
-export default function KhorooMap({ khoroos, locations, active, radius, sameKinds, focusPoi, onPick }: Props) {
+export default function KhorooMap({ khoroos, locations, active, radius, sameKinds, focusPoi, onPick, locating, onLocate }: Props) {
   const layerRef = useRef<LGeoJSON | null>(null);
   const cur = locations[active];
   const a = locations.A?.analysis, b = locations.B?.analysis;
@@ -121,7 +126,7 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
         })}
         <ClickToPick onPick={onPick} />
         <FlyTo lat={cur?.lat ?? null} lng={cur?.lng ?? null} zoom={ZOOM_FOR[radius] ?? 14} />
-        <ResetView />
+        <MapButtons locating={locating} onLocate={onLocate} />
       </MapContainer>
       <Legend />
     </div>

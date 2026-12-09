@@ -4,11 +4,12 @@
 // 4) ойр орчмын POI → 5) А/Б харьцуулалт → 6) AI тайлбар. Оноо, эрэмбэ, «тохиромжтой» шошго байхгүй.
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BUSINESS_TYPES, getBusinessType } from "@/lib/businessTypes";
 import { RADII, type LocationAnalysis, type Radius } from "@/lib/analysis";
 import type { Side } from "@/lib/compare";
 import { SIDE_COLOR, num, radiusLabel } from "@/lib/format";
+import { GEO_MESSAGE, locateOnce, permissionState, type GeoStatus } from "@/lib/geolocate";
 import Header from "./Header";
 import DataNotice from "./DataNotice";
 import LocationPanel, { type KhorooOption } from "./LocationPanel";
@@ -21,7 +22,7 @@ const KhorooMap = dynamic(() => import("./KhorooMap"), {
   loading: () => <div className="grid h-full w-full place-items-center bg-slate-100 text-sm text-slate-500 animate-pulse">Газрын зураг ачаалж байна…</div>,
 });
 
-interface Selection { lat: number; lng: number; khorooId: string | null; via: "map" | "list" }
+interface Selection { lat: number; lng: number; khorooId: string | null; via: "map" | "list" | "gps"; accuracy?: number }
 interface Fetched { key: string; data?: LocationAnalysis; error?: string }
 
 const SIDES: Side[] = ["A", "B"];
@@ -34,6 +35,28 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const [sel, setSel] = useState<Record<Side, Selection | null>>({ A: null, B: null });
   const [fetched, setFetched] = useState<Record<Side, Fetched | null>>({ A: null, B: null });
   const [focusPoi, setFocusPoi] = useState<string | null>(null);
+  const [geo, setGeo] = useState<{ status: GeoStatus; side: Side | null }>({ status: "idle", side: null });
+
+  // Одоогийн байршил: auto=true үед зөвхөн тухайн тал хоосон хэвээр байвал тавина (хэрэглэгчийн сонголтыг дарахгүй)
+  const locate = useCallback((side: Side, auto: boolean) => {
+    setGeo({ status: "locating", side });
+    locateOnce().then(
+      (fix) => {
+        setFocusPoi(null);
+        setSel((s) => (auto && s[side] ? s : { ...s, [side]: { lat: fix.lat, lng: fix.lng, khorooId: null, via: "gps", accuracy: fix.accuracy } }));
+        setGeo({ status: "ok", side });
+      },
+      (status: GeoStatus) => setGeo({ status, side }),
+    );
+  }, []);
+
+  // Хуудас нээгдэхэд одоогийн байршлыг шууд татаж «Байршил А» болгоно. Өмнө нь татгалзсан бол дахин асуухгүй.
+  const autoLocated = useRef(false);
+  useEffect(() => {
+    if (autoLocated.current) return;
+    autoLocated.current = true;
+    permissionState().then((st) => { if (st !== "denied") locate("A", true); });
+  }, [locate]);
 
   const keyOf = useCallback((s: Selection | null) =>
     s ? `${s.lat.toFixed(6)},${s.lng.toFixed(6)}|${s.khorooId ?? ""}|${radius}|${businessType ?? ""}` : null, [radius, businessType]);
@@ -126,7 +149,16 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
       <DataNotice />
 
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] gap-3 p-3 md:p-4 min-h-0">
-        <section id="map-section" className="scroll-mt-2 h-[58vh] lg:h-[calc(100vh-210px)] min-h-[340px] rounded-2xl overflow-hidden ring-1 ring-slate-200 bg-white" aria-label="Улаанбаатарын газрын зураг">
+        <section id="map-section" className="relative scroll-mt-2 h-[58vh] lg:h-[calc(100vh-210px)] min-h-[340px] rounded-2xl overflow-hidden ring-1 ring-slate-200 bg-white" aria-label="Улаанбаатарын газрын зураг">
+          {geo.status !== "idle" && geo.status !== "ok" && (
+            <div role="status" className={`absolute left-1/2 top-3 z-[1001] flex w-[min(92%,26rem)] -translate-x-1/2 items-start gap-2 rounded-xl px-3 py-2 text-xs shadow ring-1 ${geo.status === "locating" ? "bg-white text-slate-700 ring-slate-200" : "bg-amber-50 text-amber-900 ring-amber-200"}`}>
+              <span aria-hidden className={geo.status === "locating" ? "animate-pulse" : ""}>📍</span>
+              <span className="flex-1">{GEO_MESSAGE[geo.status]}</span>
+              {geo.status !== "locating" && (
+                <button type="button" onClick={() => setGeo({ status: "idle", side: null })} aria-label="Хаах" className="font-bold text-amber-700 hover:text-amber-900">✕</button>
+              )}
+            </div>
+          )}
           <KhorooMap
             khoroos={khoroos}
             locations={{
@@ -138,6 +170,8 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             sameKinds={bt?.sameCategoryKinds ?? []}
             focusPoi={focusPoi}
             onPick={pick}
+            locating={geo.status === "locating"}
+            onLocate={() => locate(active, false)}
           />
         </section>
         <aside id="details" className="scroll-mt-2 lg:h-[calc(100vh-210px)] lg:overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200">
@@ -159,6 +193,9 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             error={current(active)?.error ?? null}
             hasPoint={!!sel[active]}
             via={sel[active]?.via ?? null}
+            accuracy={sel[active]?.accuracy ?? null}
+            locating={geo.status === "locating"}
+            onLocate={() => locate(active, false)}
             khoroos={khoroos}
             businessType={businessType}
             onChooseKhoroo={chooseKhoroo}

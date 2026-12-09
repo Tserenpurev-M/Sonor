@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { LocationAnalysis } from "@/lib/analysis";
 import { POI_GROUP_LABEL, POI_LABEL, getBusinessType, type PoiGroup } from "@/lib/businessTypes";
 import { GROUP_COLOR, dist, num, radiusLabel } from "@/lib/format";
+import { accuracyLabel } from "@/lib/geolocate";
 import { POI_KINDS } from "@/lib/types";
 import type { Side } from "@/lib/compare";
 
@@ -15,7 +16,10 @@ interface Props {
   loading: boolean;
   error: string | null;
   hasPoint: boolean;
-  via: "map" | "list" | null;
+  via: "map" | "list" | "gps" | null;
+  accuracy: number | null;
+  locating: boolean;
+  onLocate: () => void;
   khoroos: KhorooOption[];
   businessType: string | null;
   onChooseKhoroo: (id: string, moveToCentroid: boolean) => void;
@@ -35,6 +39,10 @@ export default function LocationPanel(p: Props) {
         <div className="rounded-xl border-2 border-dashed border-slate-200 p-5 text-center text-sm text-slate-600">
           <div className="text-2xl" aria-hidden>📍</div>
           Газрын зураг дээр дарж <b>байршил {sideName(p.side)}</b>-г сонгоно уу, эсвэл дээрх жагсаалтаас хороо сонгоно уу.
+          <button type="button" onClick={p.onLocate} disabled={p.locating}
+            className="mx-auto mt-3 flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-extrabold text-white transition active:scale-95 disabled:opacity-60">
+            📍 {p.locating ? "Байршлыг тодорхойлж байна…" : "Миний одоогийн байршлыг ашиглах"}
+          </button>
         </div>
       )}
 
@@ -47,7 +55,7 @@ export default function LocationPanel(p: Props) {
         <div className="space-y-4 animate-fade-in">
           <div className="flex items-start justify-between gap-2">
             <div className="text-xs text-slate-500">
-              {p.via === "list" ? "Хорооны төв цэг (centroid)" : "Сонгосон цэг"}: {a.point.lat.toFixed(5)}, {a.point.lng.toFixed(5)}
+              {p.via === "list" ? "Хорооны төв цэг (centroid)" : p.via === "gps" ? <>📍 <b className="text-slate-700">Таны одоогийн байршил</b>{p.accuracy != null && ` (${accuracyLabel(p.accuracy)})`}</> : "Сонгосон цэг"}: {a.point.lat.toFixed(5)}, {a.point.lng.toFixed(5)}
             </div>
             <button onClick={p.onClear} className="shrink-0 text-xs font-bold text-slate-500 underline hover:text-slate-800">Цэвэрлэх</button>
           </div>
