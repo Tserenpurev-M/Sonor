@@ -38,6 +38,11 @@ html { scroll-behavior: smooth; }
 }
 .side-pin.is-active { outline: 3px solid rgb(15 23 42 / 0.25); }
 
+.num-pin {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9999px;
+  font: 900 12px/1 var(--font-nunito), sans-serif; border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.4); cursor: pointer;
+}
 /* unegui.mn түрээсийн зарын цэг */
 .rent-pin {
   display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;

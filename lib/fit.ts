@@ -95,9 +95,22 @@ export function khorooFitValues(f: KhorooFacts): Partial<Record<FitKey, number |
   return v;
 }
 
-/** Онооны өнгө (нэг өнгөний шатлал) — газрын зураг, тэмдэг. */
+/** Онооны өнгө — гэрлэн дохио (улаан → шар → ногоон). Өнгө бүрийн тод/бараан нь өөр тул
+ *  улаан-ногоон ялгадаггүй хүн ч ялгана; UI үргэлж тоо ба үгтэй хамт харуулна. */
+export const FIT_SCALE = ["#dc2626", "#f97316", "#facc15", "#84cc16", "#15803d"] as const;
 export function fitColor(total: number | null): string {
   if (total == null) return "#cbd5e1";
-  const stops = ["#ecfeff", "#a5f3fc", "#22d3ee", "#0891b2", "#155e75"];
-  return stops[Math.min(4, Math.floor(total / 20))];
+  return FIT_SCALE[Math.min(4, Math.floor(total / 20))];
 }
+
+export type FitBand = "high" | "mid" | "low";
+export function fitBand(total: number): FitBand {
+  return total >= 70 ? "high" : total >= 40 ? "mid" : "low";
+}
+export const FIT_BAND_LABEL: Record<FitBand, string> = {
+  high: "Сайн нийцсэн",
+  mid: "Дунд зэрэг",
+  low: "Бага нийцсэн",
+};
+/** Тэмдэг дээрх бичгийн өнгө (шар дээр хар, бусад дээр цагаан). */
+export const fitTextColor = (total: number | null) => (total != null && total >= 40 && total < 80 ? "#0f172a" : "#ffffff");

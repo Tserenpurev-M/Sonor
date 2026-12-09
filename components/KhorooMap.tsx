@@ -3,7 +3,7 @@
 // Газрын зураг: төвийг сахисан хорооны хил (албан бус), сонгосон А/Б цэг, радиус, радиус доторх OSM цэгүүд.
 // Оноо, эрэмбийн өнгө, «шилдэг 10» тэмдэг БАЙХГҮЙ.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { Feature, FeatureCollection } from "geojson";
 import { divIcon, type CircleMarker as LCircleMarker, type GeoJSON as LGeoJSON, type Layer, type Marker as LMarker, type Path, type PathOptions } from "leaflet";
@@ -11,7 +11,8 @@ import type { LocationAnalysis, NearbyPoi } from "@/lib/analysis";
 import type { Side } from "@/lib/compare";
 import { POI_GROUP, POI_LABEL } from "@/lib/businessTypes";
 import { GROUP_COLOR, SIDE_COLOR, dist } from "@/lib/format";
-import { fitColor, type Fit } from "@/lib/fit";
+import { fitColor, fitTextColor, type Fit } from "@/lib/fit";
+import { FitLegendBar } from "./fit-ui";
 import { LISTING_TYPE_LABEL, listingHref, priceLabel, type ListingWithFacts } from "@/lib/listings";
 
 export interface MapKhoroo { id: string; name: string; geometry: unknown }
@@ -31,6 +32,11 @@ interface Props {
   focusListing: string | null;
   /** Хорооны оноо (хэрэглэгчийн жингээр) — газрын зургийг будна. */
   fitTotals: Map<string, Fit>;
+  /** Жагсаалтын дугаартай газрууд (жагсаалт горимд). */
+  topPlaces: { id: string; lat: number; lng: number; n: number }[];
+  onSelectKhoroo: (id: string) => void;
+  /** Нэг газрын дэлгэрэнгүй харж байгаа эсэх — ойр орчмын цэгүүдийг зөвхөн энэ үед харуулна. */
+  detail: boolean;
 }
 
 const UB_CENTER: [number, number] = [47.918, 106.917];
@@ -72,7 +78,7 @@ const sideIcon = (side: Side, active: boolean) =>
     iconSize: [28, 28], iconAnchor: [14, 14],
   });
 
-export default function KhorooMap({ khoroos, locations, active, radius, sameKinds, focusPoi, onPick, locating, onLocate, listings, focusListing, fitTotals }: Props) {
+export default function KhorooMap({ khoroos, locations, active, radius, sameKinds, focusPoi, onPick, locating, onLocate, listings, focusListing, fitTotals, topPlaces, onSelectKhoroo, detail }: Props) {
   const layerRef = useRef<LGeoJSON | null>(null);
   // Tooltip нэг удаа холбогддог тул хамгийн сүүлийн оноог ref-ээс уншина
   const fitRef = useRef(fitTotals);
@@ -96,10 +102,10 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
       }
       if (candidates.has(id)) return { color: "#d97706", weight: 2.5, dashArray: "6 4", fillColor: "#f59e0b", fillOpacity: 0.15 };
       const f = fitTotals.get(id);
-      if (f && f.total != null) return { color: "#64748b", weight: 0.6, fillColor: fitColor(f.total), fillOpacity: 0.5 };
+      if (f && f.total != null) return { color: "#ffffff", weight: 0.8, fillColor: fitColor(f.total), fillOpacity: detail ? 0.18 : 0.55 };
       return { color: "#64748b", weight: 0.7, fillColor: "#94a3b8", fillOpacity: 0.04 };
     };
-  }, [a, b, cur, fitTotals]);
+  }, [a, b, cur, fitTotals, detail]);
 
   useEffect(() => {
     layerRef.current?.eachLayer((l) => {
@@ -108,7 +114,7 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
     });
   }, [styleFor]);
 
-  const records = cur?.analysis?.poi.records ?? [];
+  const records = detail ? cur?.analysis?.poi.records ?? [] : [];
   const same = new Set(sameKinds);
 
   return (
@@ -134,6 +140,10 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
         />
         {cur && <Circle center={[cur.lat, cur.lng]} radius={radius} pathOptions={{ color: SIDE_COLOR[active], weight: 1.5, fillOpacity: 0.05, dashArray: "4 4" }} interactive={false} />}
         {records.map((p) => <PoiDot key={p.record_id} p={p} same={same.has(p.category)} focused={p.record_id === focusPoi} />)}
+        {!detail && topPlaces.map((t) => (
+          <Marker key={t.id} position={[t.lat, t.lng]} icon={numIcon(t.n, fitTotals.get(t.id)?.total ?? null)} zIndexOffset={800}
+            eventHandlers={{ click: () => onSelectKhoroo(t.id) }} />
+        ))}
         {listings.map((l) => <RentPin key={l.id} l={l} focused={l.id === focusListing} onPick={onPick} />)}
         {(["A", "B"] as const).map((s) => {
           const l = locations[s];
@@ -143,7 +153,7 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
         <FlyTo lat={cur?.lat ?? null} lng={cur?.lng ?? null} zoom={ZOOM_FOR[radius] ?? 14} />
         <MapButtons locating={locating} onLocate={onLocate} />
       </MapContainer>
-      <Legend />
+      <Legend detail={detail} />
     </div>
   );
 }
@@ -177,6 +187,13 @@ function PoiDot({ p, same, focused }: { p: NearbyPoi; same: boolean; focused: bo
     </CircleMarker>
   );
 }
+
+const numIcon = (n: number, total: number | null) =>
+  divIcon({
+    className: "",
+    html: `<div class="num-pin" style="background:${fitColor(total)};color:${fitTextColor(total)}">${n}</div>`,
+    iconSize: [26, 26], iconAnchor: [13, 13],
+  });
 
 const rentIcon = (approx: boolean, focused: boolean) =>
   divIcon({
@@ -214,29 +231,24 @@ function RentPin({ l, focused, onPick }: { l: ListingWithFacts; focused: boolean
   );
 }
 
-function Legend() {
+function Legend({ detail }: { detail: boolean }) {
   const dot = (c: string, t: string) => (
     <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{t}</span>
   );
-  const [open, setOpen] = useState(false);
   return (
-    <div className="absolute bottom-6 left-2 md:left-3 z-[1000] max-w-[calc(100%-1rem)] md:max-w-[calc(100%-1.5rem)] rounded-xl bg-white/95 px-2.5 md:px-3 py-1.5 md:py-2 text-[11px] shadow ring-1 ring-slate-200">
-      {/* Mobile: газрын зургийг халхлахгүйн тулд хураасан; албан бус хилийн сануулга хураасан үед ч харагдана */}
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        className="md:hidden flex items-center gap-1.5 font-bold text-slate-700">
-        <span aria-hidden>{open ? "▾" : "▸"}</span> Тайлбар · хил <b>албан бус</b>
-      </button>
-      <div className={`${open ? "mt-1.5 flex" : "hidden"} md:mt-0 md:flex flex-wrap gap-x-3 gap-y-1 font-semibold`}>
-        {dot(GROUP_COLOR.commerce, "Худалдаа, үйлчилгээ")}
-        {dot(GROUP_COLOR.institution, "Нийтийн байгууламж")}
-        {dot(GROUP_COLOR.mixed, "Холимог")}
-        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-slate-900 bg-white" />Ижил ангилал</span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-12 rounded-full" style={{ background: "linear-gradient(90deg,#ecfeff,#a5f3fc,#22d3ee,#0891b2,#155e75)" }} />Оноо 0→100
-        </span>
-        <span className="flex items-center gap-1.5"><span className="inline-grid h-3.5 w-3.5 place-items-center rounded bg-amber-700 text-[9px] font-extrabold text-white">₮</span>Түрээсийн зар</span>
+    <div className="absolute bottom-6 left-2 md:left-3 z-[1000] max-w-[calc(100%-1rem)] rounded-xl bg-white/95 px-3 py-2 text-[11px] font-semibold shadow ring-1 ring-slate-200">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-extrabold text-slate-700">Таны шалгуураар:</span>
+        <FitLegendBar />
       </div>
-      <div className={`${open ? "block" : "hidden"} md:block mt-1 text-slate-500`}>Хорооны хил: олон нийтийн бэлтгэсэн, <b>албан бус</b> · Цэг: OpenStreetMap</div>
+      {detail && (
+        <div className="mt-1 hidden md:flex flex-wrap gap-x-3 gap-y-1">
+          {dot(GROUP_COLOR.commerce, "Худалдаа, үйлчилгээ")}
+          {dot(GROUP_COLOR.institution, "Сургууль, эмнэлэг, буудал")}
+          {dot(GROUP_COLOR.mixed, "Оффис, зочид буудал")}
+        </div>
+      )}
+      <div className="mt-0.5 hidden md:block text-[10px] font-normal text-slate-500">Хорооны хил албан бус · OpenStreetMap</div>
     </div>
   );
 }

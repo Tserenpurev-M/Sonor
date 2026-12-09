@@ -10,8 +10,8 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Байршил AI — байршлын нотолгоонд суурилсан мэдээлэл",
-  description: "Улаанбаатарын байршлыг 2025 оны хүн ам, өрх (ҮСХ) болон ойр орчмын бүртгэлтэй газруудаар (OSM) ойлгох хэрэгсэл. Оноо, эрэмбэ гаргахгүй.",
+  title: "Байршил AI — бизнесээ хаана нээхээ олоорой",
+  description: "Улаанбаатарын 204 хороог таны бизнест тохирох байдлаар харьцуулж (ҮСХ 2025, OpenStreetMap), unegui.mn дээрх идэвхтэй түрээсийн зар руу хөтөлнө.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

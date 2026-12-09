@@ -6,8 +6,17 @@ import { compareLocations } from "@/lib/compare";
 import { POI_LABEL } from "@/lib/businessTypes";
 import { SIDE_COLOR } from "@/lib/format";
 
-export default function ComparePanel({ a, b }: { a: LocationAnalysis; b: LocationAnalysis }) {
-  const c = compareLocations(a, b);
+export default function ComparePanel({ a, b, embedded = false }: { a: LocationAnalysis; b: LocationAnalysis; embedded?: boolean }) {
+  const full = compareLocations(a, b);
+  // Нарийн самбарт зөвхөн шийдвэрт хэрэгтэй мөрүүдийг энгийн нэрээр (техник мөрүүд «Мэдээлэл хаанаас вэ?»-д бий)
+  const PLAIN: Record<string, string> = {
+    population: "Хүн ам (хороо)", households: "Өрх (хороо)",
+    poi_total: `Ойр орчмын газрууд (${a.poi.radius_m < 1000 ? `${a.poi.radius_m} м` : `${a.poi.radius_m / 1000} км`})`,
+    same_category: "Үүнээс ижил төрлийн",
+  };
+  const c = embedded
+    ? { ...full, rows: full.rows.filter((r) => r.key in PLAIN).map((r) => ({ ...r, label: PLAIN[r.key], note: null })) }
+    : full;
   const head = (side: "A" | "B", x: LocationAnalysis) => (
     <th className="px-3 py-2 text-left align-bottom">
       <span className="inline-flex items-center gap-1.5">
@@ -20,11 +29,11 @@ export default function ComparePanel({ a, b }: { a: LocationAnalysis; b: Locatio
     <span className="inline-flex items-center gap-1.5"><Badge side={side} /><b>{x.khoroo?.name ?? "Хороо тодорхойгүй"}</b></span>
   );
   return (
-    <section className="mx-3 md:mx-4 mb-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200 animate-fade-in" aria-label="Байршлын харьцуулалт">
-      <h2 className="text-lg font-extrabold">Байршлын харьцуулалт</h2>
-      <p className="text-xs text-slate-500">Үзүүлэлт бүрийг тусад нь харуулна. Оноо, эрэмбэ, «илүү тохиромжтой» гэсэн дүгнэлт гаргахгүй — шийдвэрийг та гаргана.</p>
-      {/* Mobile: үзүүлэлт бүр тусдаа карт (хүснэгт хажуу тийш гүйхгүй) */}
-      <div className="mt-3 md:hidden">
+    <section className={embedded ? "animate-fade-in" : "mx-3 md:mx-4 mb-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200 animate-fade-in"} aria-label="Байршлын харьцуулалт">
+      {!embedded && <h2 className="text-lg font-extrabold">Байршлын харьцуулалт</h2>}
+      <p className="text-xs text-slate-500">Үзүүлэлт бүрийг зэрэгцүүлэв. Шийдвэрийг та гаргана.</p>
+      {/* Нарийн самбарт (embedded) болон mobile-д үзүүлэлт бүр тусдаа карт */}
+      <div className={`mt-3 ${embedded ? "" : "md:hidden"}`}>
         <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">{dot("A", a)}{dot("B", b)}</div>
         <ul className="space-y-2">
           {c.rows.map((r) => (
@@ -39,7 +48,7 @@ export default function ComparePanel({ a, b }: { a: LocationAnalysis; b: Locatio
           ))}
         </ul>
       </div>
-      <div className="mt-3 hidden md:block overflow-x-auto">
+      <div className={`mt-3 hidden overflow-x-auto ${embedded ? "" : "md:block"}`}>
         <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-slate-50 text-xs text-slate-600">
             <tr><th className="px-3 py-2 text-left">Үзүүлэлт</th>{head("A", a)}{head("B", b)}<th className="px-3 py-2 text-left">Тэмдэглэл</th></tr>
@@ -56,18 +65,18 @@ export default function ComparePanel({ a, b }: { a: LocationAnalysis; b: Locatio
           </tbody>
         </table>
       </div>
-      <details className="mt-3">
-        <summary className="cursor-pointer text-sm font-bold">POI ангиллын задаргаа (радиус дотор)</summary>
+      {!embedded && <details className="mt-3">
+        <summary className="cursor-pointer text-sm font-bold">Ойр орчмын газрууд төрлөөр</summary>
         <table className="mt-2 w-full max-w-lg text-xs">
           <thead className="text-slate-500"><tr><th className="py-1 text-left">Ангилал</th><th className="py-1 text-right">А</th><th className="py-1 text-right">Б</th></tr></thead>
           <tbody>{c.categories.map((x) => (
             <tr key={x.kind}><td className="py-0.5">{POI_LABEL[x.kind]}</td><td className="py-0.5 text-right tabular-nums">{x.a}</td><td className="py-0.5 text-right tabular-nums">{x.b}</td></tr>
           ))}</tbody>
         </table>
-      </details>
-      <ul className="mt-3 list-disc space-y-0.5 rounded-xl bg-amber-50 py-2 pl-7 pr-3 text-xs text-amber-900">
+      </details>}
+      {!embedded && <ul className="mt-3 list-disc space-y-0.5 rounded-xl bg-amber-50 py-2 pl-7 pr-3 text-xs text-amber-900">
         {c.cautions.map((t) => <li key={t}>{t}</li>)}
-      </ul>
+      </ul>}
     </section>
   );
 }
