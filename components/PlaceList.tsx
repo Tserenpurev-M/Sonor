@@ -75,9 +75,8 @@ export default function PlaceList(p: Props) {
                   <span className="block font-extrabold leading-snug">{f.name}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
                     <ZoneTag zone={f.zone} />
-                    <span>1 км дотор:</span>
-                    {f.people_1km != null && <span>≈ {num(Math.round(f.people_1km / 100) * 100)} хүн</span>}
-                    {f.same_category != null && <span>· {bt?.label.toLowerCase()} {f.same_category}</span>}
+                    {f.people_1km != null && <span>1 км дотор ≈ {num(Math.round(f.people_1km / 100) * 100)} хүн{f.same_category != null ? "," : ""}</span>}
+                    {f.same_category != null && <span>{bt?.label.toLowerCase()} {f.same_category}</span>}
                   </span>
                   <span className="mt-1.5 block"><FitBar fit={fit} /></span>
                 </span>
