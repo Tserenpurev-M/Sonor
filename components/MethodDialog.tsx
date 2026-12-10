@@ -1,21 +1,22 @@
 "use client";
 
 // «Оноо хэрхэн бодогддог вэ?» — статистикийн шалгалтыг ил тод (pipeline/model.py):
-// Spearman корреляц (Class #6), K-means хорооны төрөл (Class #8), logistic regression + 5-fold CV, confusion matrix (Class #9).
+// Spearman корреляц (Class #6), K-means хорооны төрөл (Class #8), logistic regression + дүүргээр хуваасан CV, confusion matrix (Class #9).
+// 2026-12-10-оос бүх үзүүлэлт хорооны гол цэгээс 1 км тойрогт.
 import { useEffect, useRef } from "react";
 import { FIT_LABEL, MIN_AUC, WEIGHT_LABEL, ZONE_HELP, ZONE_LABEL, type FitKey, type ModelSummary, type Weight, type Zone } from "@/lib/fit";
 import { num } from "@/lib/format";
 import { PART_COLOR, ZoneTag } from "./fit-ui";
 
-export type ZoneStats = Record<Zone, { n: number; median_households_per_km2: number; median_commerce_per_km2: number; median_area_km2: number }>;
+export type ZoneStats = Record<Zone, { n: number; median_people_1km: number; median_commerce_1km: number; median_area_km2: number }>;
 
 const FEATURE_LABEL: Record<string, string> = {
-  households_raw: "Өрхийн ТОО (талбайг тооцохгүй)",
+  households_khoroo: "Хорооны нийт өрх (ҮСХ)",
   area_km2: "Хорооны талбай",
-  households_per_km2: "Өрхийн нягт (км² тутамд)",
-  bus_per_km2: "Автобусны буудлын нягт",
-  anchors_per_km2: "Сургууль, эмнэлэг, үзвэрийн нягт",
-  other_commerce_per_km2: "Бусад худалдаа, үйлчилгээний нягт",
+  people_1km: "1 км дотор амьдардаг хүн",
+  bus_1km: "1 км доторх автобусны буудал",
+  anchors_1km: "1 км доторх сургууль, эмнэлэг, үзвэр",
+  other_commerce_1km: "1 км доторх бусад худалдаа, үйлчилгээ",
 };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -46,6 +47,16 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
       </div>
 
       <div className="space-y-6 p-5 text-sm leading-relaxed">
+        <section className="rounded-2xl bg-sky-50 p-4 ring-1 ring-sky-200">
+          <h3 className="font-black">Хороо бүрийг хаанаас нь хэмждэг вэ?</h3>
+          <p className="mt-1 text-slate-700">
+            Хорооны хил доторх тоог биш, хорооны <b>хүн амын төвөөс 1 км тойргийг</b> хэмжинэ (WorldPop 2025-аар
+            хорооны оршин суугчдын дундаж байршил). Хотын төвийн хороо 0.2 км² орчим жижиг тул хил дотор нь кофе шоп
+            бараг тоологддоггүй байсан; 1 км тойрог бүх хороонд ижил хэмжээтэй тул шударга харьцуулна. Жагсаалтаас сонгоход
+            «Ойр орчим» хэсэг яг тэр цэгээс 1 км-ийг харуулна.
+          </p>
+        </section>
+
         <section>
           <h3 className="font-black">1. Оноо = таны чухалчилсан үзүүлэлтүүдийн дундаж</h3>
           <p className="mt-1 text-slate-600">
@@ -68,14 +79,14 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
           <section>
             <h3 className="font-black">2. Аль үзүүлэлт үнэхээр хамааралтай вэ? (Spearman корреляц)</h3>
             <p className="mt-1 text-slate-600">
-              Хороо бүрт одоо бүртгэлтэй ижил төрлийн газрын тоотой хэр уялдаатайг шалгав (1 = бүрэн, 0 = хамааралгүй).
-              Өрхийн <b>тоо</b> бараг хамааралгүй гарсан тул оноонд <b>нягт</b>-ыг ашигладаг: 800 км² талбайтай
-              сийрэг хороо олон өрхтэй ч хүмүүс өргөн газарт тархсан байдаг.
+              Гол цэгээс 1 км дотор бүртгэлтэй ижил төрлийн газрын тоотой хэр уялдаатайг шалгав (1 = бүрэн, 0 = хамааралгүй).
+              Хорооны нийт өрхийн тоо бараг хамааралгүй гарсан: 800 км² талбайтай сийрэг хороо олон өрхтэй ч хүмүүс
+              өргөн газарт тархсан байдаг. Тиймээс 1 км дотор амьдардаг хүнийг ашиглана.
             </p>
             <div className="mt-2 space-y-1.5">
               {corr.map(([k, r]) => (
                 <div key={k} className="grid grid-cols-[1fr_120px_44px] items-center gap-2">
-                  <span className={k === "households_raw" ? "text-slate-500" : ""}>{FEATURE_LABEL[k] ?? k}</span>
+                  <span className={k === "households_khoroo" || k === "area_km2" ? "text-slate-500" : ""}>{FEATURE_LABEL[k] ?? k}</span>
                   <span className="relative h-2.5 rounded-full bg-slate-100">
                     <span className="absolute inset-y-0 left-1/2 w-px bg-slate-300" />
                     <span className="absolute inset-y-0 rounded-full"
@@ -93,21 +104,21 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
           <section>
             <h3 className="font-black">3. Хорооны 4 төрөл (K-means бүлэглэл)</h3>
             <p className="mt-1 text-slate-600">
-              204 хороог өрхийн нягт, худалдааны идэвх, буудал, сургууль/эмнэлгийн нягтаар нь 4 бүлэгт автоматаар хуваав.
+              204 хороог гол цэгээс 1 км доторх хүн, худалдаа, буудал, сургууль/эмнэлгээр нь 4 бүлэгт автоматаар хуваав.
               Жагсаалт дээрх шошго эндээс ирнэ.
             </p>
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="text-left text-slate-500">
-                  <tr><th className="py-1">Төрөл</th><th className="text-right">Хороо</th><th className="text-right">Өрх / км²</th><th className="text-right">Худалдаа / км²</th><th className="text-right">Талбай, км²</th></tr>
+                  <tr><th className="py-1">Төрөл</th><th className="text-right">Хороо</th><th className="text-right">1 км дотор хүн</th><th className="text-right">1 км дотор худалдаа</th><th className="text-right">Хорооны талбай, км²</th></tr>
                 </thead>
                 <tbody>
                   {(Object.keys(ZONE_LABEL) as Zone[]).map((z) => zones[z] && (
                     <tr key={z} className="border-t border-slate-100" title={ZONE_HELP[z]}>
                       <td className="py-1.5"><ZoneTag zone={z} /></td>
                       <td className="text-right tabular-nums">{zones[z].n}</td>
-                      <td className="text-right tabular-nums">{num(Math.round(zones[z].median_households_per_km2))}</td>
-                      <td className="text-right tabular-nums">{zones[z].median_commerce_per_km2}</td>
+                      <td className="text-right tabular-nums">{num(zones[z].median_people_1km)}</td>
+                      <td className="text-right tabular-nums">{zones[z].median_commerce_1km}</td>
                       <td className="text-right tabular-nums">{zones[z].median_area_km2}</td>
                     </tr>
                   ))}
@@ -122,13 +133,15 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
           <section>
             <h3 className="font-black">4. «Ижил бизнес байдаг газартай төстэй» — загвар хэр найдвартай вэ?</h3>
             <p className="mt-1 text-slate-600">
-              Logistic regression: хороонд ижил төрлийн газар {model.threshold > 1 ? `${model.threshold} ба түүнээс олон` : ""} бүртгэлтэй эсэхийг
-              нягт, буудал, сургууль/эмнэлгээр таамаглана. 5 хэсэгт хувааж, нэг хэсгийг нууж бусдаар сургаад шалгасан (cross-validation).
+              Logistic regression: гол цэгээс 1 км дотор ижил төрлийн газар {model.threshold > 1 ? `${model.threshold} ба түүнээс олон` : ""} бүртгэлтэй эсэхийг
+              1 км доторх хүн, буудал, сургууль/эмнэлэг, бусад худалдаагаар таамаглана. Шалгахдаа нэг <b>дүүргийг бүхэлд нь</b> нууж,
+              бусад {model.folds - 1} дүүргээр сургаад таамагласан ({model.folds} удаа). Хөрш хороодын тойрог давхцдаг тул
+              санамсаргүй хуваавал үр дүн хэт сайн гарна (харьцуулбал: {model.auc_random.toFixed(2)}).
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <Stat label="AUC" value={model.auc.toFixed(2)} note="0.5 = санамсаргүй, 1 = төгс" good={model.usable} />
               <Stat label="Нарийвчлал" value={pct(model.accuracy)} note={`Үргэлж «олонх» гэж хэлэх: ${pct(model.baseline_accuracy)}`} good={model.accuracy > model.baseline_accuracy} />
-              <Stat label="Эерэг хороо" value={`${model.positives}/${model.n}`} note="Энэ бизнес бүртгэлтэй хороо" />
+              <Stat label="Эерэг хороо" value={`${model.positives}/${model.n}`} note="1 км дотор энэ бизнес олонтой хороо" />
             </div>
             <div className="mt-3 inline-grid grid-cols-[auto_auto_auto] gap-px overflow-hidden rounded-xl bg-slate-200 text-center text-xs">
               <span className="bg-white p-2" />
@@ -153,7 +166,8 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
           <h3 className="mb-1 text-sm font-black text-slate-800">Хязгаарлалт</h3>
           <ul className="list-disc space-y-1 pl-4">
             <li>OpenStreetMap-д бүх бизнес бүртгэгдээгүй, ялангуяа хотын захад. «0 бүртгэлтэй» нь «0 байгаа» гэсэн үг биш.</li>
-            <li>Загвар бизнес <b>хаана байдгийг</b> сурна — ашиг, борлуулалтыг биш. Шинэ бизнесийн амжилтыг баталгаажуулахгүй.</li>
+            <li>Загвар бизнес <b>хаана байдгийг</b> сурна — ашиг, борлуулалтыг биш. Бизнесүүд бөөгнөрдөг тул «төстэй» оноо өндөр гарах нь өрсөлдөгч олон гэсэн үг байж болно. Шинэ бизнесийн амжилтыг баталгаажуулахгүй.</li>
+            <li>1 км доторх хүн ам нь WorldPop-ын загварчилсан тооцоо (тооллого биш).</li>
             <li>Хорооны хил албан бус. Хүний урсгал, орлого, түрээсийн үнийн өгөгдөл одоогоор ороогүй.</li>
           </ul>
         </section>

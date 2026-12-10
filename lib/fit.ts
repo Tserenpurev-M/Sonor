@@ -16,7 +16,7 @@ export const FIT_KEYS: FitKey[] = ["similar", "activity", "density", "bus_access
 export type KhorooFitKey = Exclude<FitKey, "budget">;
 
 export const FIT_LABEL: Record<FitKey, string> = {
-  density: "Хүн ам нягт",
+  density: "Ойр орчимд хүн олон",
   activity: "Худалдаа, үйлчилгээ идэвхтэй",
   similar: "Ижил бизнес байдаг газартай төстэй",
   low_competition: "Ижил төрлийн газар цөөн",
@@ -25,11 +25,11 @@ export const FIT_LABEL: Record<FitKey, string> = {
 };
 
 export const FIT_HELP: Record<FitKey, string> = {
-  density: "1 км²-т ногдох өрх (ҮСХ 2025 ÷ хорооны талбай). Тоо биш нягт — том талбайтай сийрэг хороо давуу болохгүй.",
-  activity: "1 км²-т ногдох бусад худалдаа, үйлчилгээний газар (OpenStreetMap). Хүмүүс худалдан авалт хийдэг газар мөн эсэх.",
-  similar: "Logistic regression: энэ төрлийн бизнес бүртгэлтэй хороодтой хэр төстэй вэ (нягт, буудал, сургууль/эмнэлэг). 5-fold cross-validation-аар шалгасан.",
-  low_competition: "Худалдаа, үйлчилгээний газруудын дотор ижил төрлийн эзлэх хувь. Бага байх тусам оноо өндөр. Худалдааны газар 5-аас цөөн хороонд тооцохгүй (жижиг түүвэр).",
-  bus_access: "Хорооны 1 км² талбайд ногдох автобусны буудал (OpenStreetMap, албан бус хил).",
+  density: "Хорооны гол цэгээс 1 км дотор амьдардаг хүн (WorldPop 2025 тооцоо).",
+  activity: "Гол цэгээс 1 км доторх бусад худалдаа, үйлчилгээний газар (OpenStreetMap). Хүмүүс худалдан авалт хийдэг газар мөн эсэх.",
+  similar: "Logistic regression: гол цэгийн 1 км орчим энэ төрлийн бизнес олонтой газруудтай хэр төстэй вэ. Дүүргээр хуваасан cross-validation-аар шалгасан.",
+  low_competition: "1 км доторх худалдаа, үйлчилгээний газруудын дотор ижил төрлийн эзлэх хувь. Бага байх тусам оноо өндөр. Худалдааны газар 5-аас цөөн бол тооцохгүй (жижиг түүвэр).",
+  bus_access: "Гол цэгээс 1 км доторх автобусны буудал (OpenStreetMap).",
   budget: "Зарын сарын түрээс таны тавьсан дээд хязгаарт багтах эсэх. 50%-иас их давбал 0.",
 };
 
@@ -64,16 +64,22 @@ export const ZONE_HELP: Record<Zone, string> = {
   sparse: "Өрх маш сийрэг, талбай том",
 };
 
-/** Хорооны баримт ба 204 хороотой харьцуулсан хувь. Сервер (lib/khorooFacts.ts) бэлтгэнэ. */
+/** Хорооны «гол цэг»: хил доторх оршин суугчдын жигнэсэн дундаж цэгт хамгийн ойр, хүн амьдардаг 100 м нүд (WorldPop). Хүн амгүй бол хорооны төв. */
+export interface KhorooAnchor { lat: number; lng: number; how: "worldpop" | "center" }
+
+/** Хорооны баримт ба 204 хороотой харьцуулсан хувь. Сервер (lib/khorooFacts.ts) бэлтгэнэ.
+ *  Тоонууд (same_category, other_commerce, bus_stops, people_1km) нь гол цэгээс 1 км тойрогт. */
 export interface KhorooFacts {
   id: string;
   name: string;
   district: string;
   zone: Zone | null;
   households: number | null;
-  households_per_km2: number | null;
+  anchor: KhorooAnchor;
+  /** Гол цэгээс 1 км дотор амьдардаг хүн (WorldPop 2025). */
+  people_1km: number | null;
   area_km2: number | null;
-  /** Бизнесийн ангилалтай ижил OSM бүртгэл хороонд. Ангилалд тохирох OSM алга бол null. */
+  /** Бизнесийн ангилалтай ижил OSM бүртгэл 1 км дотор. Ангилалд тохирох OSM алга бол null. */
   same_category: number | null;
   /** Бусад худалдаа, үйлчилгээний газар (кафе, ресторан, дэлгүүр, салон, худалдааны төв — ижил төрлөөс бусад). */
   other_commerce: number;
@@ -88,6 +94,9 @@ export interface KhorooFacts {
 export interface ModelSummary {
   usable: boolean;           // CV AUC ≥ MIN_AUC
   auc: number;
+  /** Харьцуулалт: санамсаргүй 5 хэсэгт хуваасан CV (хөрш хороо давхцдаг тул өөдрөг). */
+  auc_random: number;
+  folds: number;
   auc_by_fold: number[];
   accuracy: number;
   baseline_accuracy: number;

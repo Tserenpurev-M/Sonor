@@ -77,10 +77,8 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
       .map((x, i) => ({ ...x, n: i + 1 }));
   }, [rows, fitById]);
   const khorooById = useMemo(() => new Map(khoroos.map((k) => [k.id, k])), [khoroos]);
-  const topPlaces = (ranked ?? []).slice(0, shown).map((r) => {
-    const k = khorooById.get(r.f.id)!;
-    return { id: r.f.id, lat: k.lat, lng: k.lng, n: r.n };
-  });
+  // Дугаартай тэмдэг ба сонголт хорооны «гол цэг» дээр — оноо тэндээс 1 км-ээр бодогддог
+  const topPlaces = (ranked ?? []).slice(0, shown).map((r) => ({ id: r.f.id, lat: r.f.anchor.lat, lng: r.f.anchor.lng, n: r.n }));
 
   // ── Баг шалгасан идэвхтэй түрээсийн зар (ихэнхдээ хоосон; гол зам нь unegui.mn-ийн шууд хайлт) ──
   const [listings, setListings] = useState<ListingWithFacts[]>([]);
@@ -134,8 +132,8 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   };
   const open = (s: Selection) => { setFocusPoi(null); setFocusListing(null); setFocus(s); scrollTop(); };
   const selectKhoroo = (id: string) => {
-    const k = khorooById.get(id);
-    if (k) open({ lat: k.lat, lng: k.lng, khorooId: id, via: "list" });
+    const a = factsById.get(id)?.anchor ?? khorooById.get(id);
+    if (a) { setRadius(1000); open({ lat: a.lat, lng: a.lng, khorooId: id, via: "list" }); }
   };
   const pickPoint = useCallback((lat: number, lng: number) => {
     setFocusPoi(null); setFocusListing(null);

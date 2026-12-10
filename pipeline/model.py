@@ -7,10 +7,20 @@
   * Class #9  — Logistic regression + stratified 5-fold cross-validation, confusion matrix, accuracy-ийн урхи
                  (суурь түвшин), AUC. Scaler-ийг зөвхөн train fold дээр fit хийнэ (data leakage-гүй).
 
-Зорилт (y): тухайн хороонд энэ төрлийн бизнес (OSM-д) БҮРТГЭЛТЭЙ эсэх. Өөрөөр хэлбэл загвар
+2026-12-10 ӨӨРЧЛӨЛТ — хорооны ХИЛ биш, хорооны гол цэгээс 1 КМ ТОЙРОГ:
+  Хуучин нь албан бус хорооны хил доторх тоо ÷ талбайг ашигладаг байсан. Хотын төвийн хороо 0.2 км² орчим
+  жижиг тул хил дотор кофе шоп 0 гарч «өрсөлдөөн бага» болж, жагсаалтын эхэнд гардаг байв (PO туршилт).
+  Одоо: хороо бүрийн «гол цэг» = хорооны ХҮН АМЫН ТӨВ — хил доторх хүн амаар жигнэсэн дундаж цэгт
+  хамгийн ойр, хүн амьдардаг 100 м нүд (WorldPop 2025). Бүх үзүүлэлт тэр цэгээс 1 км тойрогт — талбай ижил тул нягт ба тоо адилхан, хилийн
+  алдаа (талбай) нөлөөлөхгүй. Хил зөвхөн «аль хорооных вэ» гэдэгт хэрэглэгдэнэ.
+
+Зорилт (y): гол цэгээс 1 км дотор энэ төрлийн бизнес (OSM-д) ≥ босго бүртгэлтэй эсэх. Загвар
 «энэ төрлийн бизнес оршдог газруудтай хэр төстэй вэ» гэдгийг сурна — ашиг, борлуулалтыг БИШ.
-Оролт (X): нягтууд (км² тутамд) — хэмжээний гажуудал (том талбайтай хороо) арилгахын тулд тоо биш нягт.
+Оролт (X): 1 км дотор хүн ам (WorldPop), автобусны буудал, хүн татдаг байгууламж, бусад худалдаа.
 Зорилтын ангиллыг оролтоос хасна (leakage-гүй).
+CV: хөрш хороодын тойрог давхцдаг (орон зайн хамаарал) тул санамсаргүй 5-fold нь хэт өөдрөг.
+  Үндсэн үнэлгээ = ДҮҮРГЭЭР хуваасан CV (нэг дүүргийг бүхэлд нь нууж бусдаар сургана). Санамсаргүй
+  5-fold AUC-г харьцуулалтад хадгална.
 
 Гадны ML сан хэрэглэхгүй (numpy) — алхам бүр ил тод. Ажиллуулах: .venv/bin/python pipeline/model.py
 """
@@ -20,12 +30,18 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+import base64
+
 import numpy as np
+import shapely
+from shapely.geometry import shape
 
 ROOT = Path(__file__).resolve().parent.parent
 KHOROO = ROOT / "data" / "khoroo.json"
 POIS = ROOT / "data" / "poi_points.json"
 OUT = ROOT / "data" / "khoroo_model.json"
+WORLDPOP = ROOT / "data" / "worldpop_ub.json"
+RADIUS_M = 1000
 
 SEED = 42
 COMMERCE = ["cafe", "restaurant", "grocery", "salon", "mall"]
@@ -161,32 +177,91 @@ def stratified_folds(y: np.ndarray, k: int, seed: int) -> list[np.ndarray]:
     return [np.array(sorted(f)) for f in folds]
 
 
+# ── 1 км тойрог (2026-12-10) ─────────────────────────────────────────────────
+
+def haversine(lat1, lng1, lat2, lng2):
+    r = np.pi / 180
+    a = np.sin((lat2 - lat1) * r / 2) ** 2 + np.cos(lat1 * r) * np.cos(lat2 * r) * np.sin((lng2 - lng1) * r / 2) ** 2
+    return 2 * 6_371_008.8 * np.arcsin(np.sqrt(a))
+
+
+def load_worldpop():
+    w = json.loads(WORLDPOP.read_text(encoding="utf-8"))
+    cols = np.frombuffer(base64.b64decode(w["cols_b64"]), "<u2").astype(int)
+    pop = np.frombuffer(base64.b64decode(w["pop10_b64"]), "<u2") / 10
+    rows = np.repeat(np.arange(w["height"]), np.diff(np.array(w["row_ptr"])))
+    lng = w["x0"] + (cols + 0.5) * w["px"]
+    lat = w["y0"] - (rows + 0.5) * w["px"]
+    return lat, lng, pop
+
+
+def people_within(lat, lng, plat, plng, ppop, radius=RADIUS_M) -> float:
+    """lib/worldpop.ts radiusPopulation-тэй ижил: нүдний төв тойрог дотор орсон нүднүүдийн нийлбэр."""
+    dlat = radius / 111_195 + 0.001
+    dlng = radius / (111_195 * np.cos(np.radians(lat))) + 0.001
+    m = (np.abs(plat - lat) < dlat) & (np.abs(plng - lng) < dlng)
+    d = haversine(lat, lng, plat[m], plng[m])
+    return float(ppop[m][d <= radius].sum())
+
+
+def find_anchors(kh, plat, plng, ppop):
+    """Хороо бүрийн гол цэг = ХҮН АМЫН ТӨВ: хил доторх нүднүүдийн хүн амаар жигнэсэн дундаж цэгт хамгийн ойр,
+    хүн амьдардаг 100 м нүд (заавал хил дотор). «1 км дотор хамгийн олон хүн» гэсэн хуучин дүрэм төвийн хороодын
+    цэгийг хамгийн шигүү хөрш рүү нь (хилийн зах руу) түлхэж, 7 хорооны цэг 100 м дотор бөөгнөрч байсан."""
+    pts = shapely.points(plng, plat)
+    tree = shapely.STRtree(pts)
+    out = {}
+    for k in kh:
+        idx = tree.query(shape(k["geometry"]), predicate="contains")
+        idx = idx[ppop[idx] >= 1] if (ppop[idx] >= 1).any() else idx
+        if len(idx) == 0:
+            out[k["id"]] = {"lat": k["lat"], "lng": k["lng"], "how": "center"}
+            continue
+        w = ppop[idx]
+        clat, clng = float((plat[idx] * w).sum() / w.sum()), float((plng[idx] * w).sum() / w.sum())
+        best = idx[int(np.argmin(haversine(clat, clng, plat[idx], plng[idx])))]
+        out[k["id"]] = {"lat": round(float(plat[best]), 6), "lng": round(float(plng[best]), 6), "how": "worldpop"}
+    return out
+
+
+def district_folds(districts: list[str]) -> list[np.ndarray]:
+    d = np.array(districts)
+    return [np.where(d == x)[0] for x in sorted(set(districts))]
+
+
 def main() -> None:
     kh = json.loads(KHOROO.read_text(encoding="utf-8"))["khoroos"]
     pois = json.loads(POIS.read_text(encoding="utf-8"))
     ids = [k["id"] for k in kh]
-    pos = {i: n for n, i in enumerate(ids)}
+    districts = [k["district"] for k in kh]
     kinds = sorted({p["kind"] for p in pois})
+    plat, plng, ppop = load_worldpop()
+    anchors = find_anchors(kh, plat, plng, ppop)
+
+    poi_lat = np.array([p["lat"] for p in pois]); poi_lng = np.array([p["lng"] for p in pois])
+    poi_kind = np.array([p["kind"] for p in pois])
     cnt = {kd: np.zeros(len(ids)) for kd in kinds}
-    for p in pois:
-        if p.get("khoroo_id") in pos:
-            cnt[p["kind"]][pos[p["khoroo_id"]]] += 1
+    people = np.zeros(len(ids))
+    for i, kid in enumerate(ids):
+        a = anchors[kid]
+        near = haversine(a["lat"], a["lng"], poi_lat, poi_lng) <= RADIUS_M
+        for kd in kinds:
+            cnt[kd][i] = int((near & (poi_kind == kd)).sum())
+        people[i] = people_within(a["lat"], a["lng"], plat, plng, ppop)
     area = np.array([k["area_km2"] for k in kh], dtype=float)
     hh = np.array([k["households"] for k in kh], dtype=float)
-    dens = lambda a: a / area
 
-    hh_d = dens(hh)
-    bus_d = dens(cnt["bus_stop"])
-    anchor_d = dens(sum(cnt[x] for x in ANCHORS))
+    bus_n = cnt["bus_stop"]
+    anchor_n = sum(cnt[x] for x in ANCHORS)
     commerce_all = sum(cnt[x] for x in COMMERCE)
     L = np.log1p
 
     # ── K-means: хорооны төрөл ──
-    Xk = np.c_[L(hh_d), L(dens(commerce_all)), L(bus_d), L(anchor_d)]
+    Xk = np.c_[L(people), L(commerce_all), L(bus_n), L(anchor_n)]
     Xk = (Xk - Xk.mean(0)) / Xk.std(0)
     sil = {k: round(silhouette(Xk, kmeans(Xk, k, seed=SEED)[0]), 3) for k in range(3, 7)}
     lab, C, _ = kmeans(Xk, 4, seed=SEED)
-    # Нэрлэх дүрэм (centroid-оор): худалдаа хамгийн идэвхтэй → Хотын төв; өрхийн нягт хамгийн бага → Сийрэг;
+    # Нэрлэх дүрэм (centroid-оор): худалдаа хамгийн идэвхтэй → Хотын төв; 1 км дотор хүн хамгийн цөөн → Сийрэг;
     # үлдсэн хоёроос худалдаа илүү идэвхтэй → Орон сууцны бүс, нөгөө → Гэр хороолол.
     center = int(C[:, 1].argmax())
     sparse = int(min((j for j in range(4) if j != center), key=lambda j: C[j, 0]))
@@ -199,9 +274,9 @@ def main() -> None:
         m = lab == j
         zone_info[nm] = {
             "n": int(m.sum()),
-            "median_households_per_km2": round(float(np.median(hh_d[m])), 1),
-            "median_commerce_per_km2": round(float(np.median(dens(commerce_all)[m])), 2),
-            "median_bus_per_km2": round(float(np.median(bus_d[m])), 2),
+            "median_people_1km": round(float(np.median(people[m]))),
+            "median_commerce_1km": round(float(np.median(commerce_all[m])), 1),
+            "median_bus_1km": round(float(np.median(bus_n[m])), 1),
             "median_area_km2": round(float(np.median(area[m])), 2),
         }
 
@@ -212,21 +287,26 @@ def main() -> None:
         other_commerce = sum(cnt[x] for x in COMMERCE if x not in tk)
         thr = threshold_for(target_cnt)
         y = (target_cnt >= thr).astype(float)
-        feats = {"households_per_km2": hh_d, "bus_per_km2": bus_d, "anchors_per_km2": anchor_d}
+        feats = {"people_1km": people, "bus_1km": bus_n, "anchors_1km": anchor_n}
         if biz != "other":
-            feats["other_commerce_per_km2"] = dens(other_commerce)
+            feats["other_commerce_1km"] = other_commerce
         names_f = list(feats)
         X = np.c_[[L(feats[f]) for f in names_f]].T
 
-        # 5-fold stratified CV
-        oof = np.zeros(len(y))
-        fold_auc = []
-        for f in stratified_folds(y, 5, SEED):
-            tr = np.setdiff1d(np.arange(len(y)), f)
-            Xtr, Xte = standardize(X[tr], X[f])
-            w = fit_logistic(Xtr, y[tr])
-            oof[f] = predict(Xte, w)
-            fold_auc.append(auc(y[f], oof[f]))
+        def cv(folds):
+            oof = np.zeros(len(y))
+            for f in folds:
+                tr = np.setdiff1d(np.arange(len(y)), f)
+                Xtr, Xte = standardize(X[tr], X[f])
+                oof[f] = predict(Xte, fit_logistic(Xtr, y[tr]))
+            return oof
+
+        # Үндсэн: дүүргээр хуваасан CV (орон зайн давхцалаас болох өөдрөг үнэлгээнээс сэргийлнэ)
+        dfolds = district_folds(districts)
+        oof = cv(dfolds)
+        fold_auc = [auc(y[f], oof[f]) for f in dfolds]
+        fold_auc = [a for a in fold_auc if not np.isnan(a)]
+        random_auc = auc(y, cv(stratified_folds(y, 5, SEED)))
         pred = (oof >= 0.5).astype(float)
         tp = int(((pred == 1) & (y == 1)).sum()); tn = int(((pred == 0) & (y == 0)).sum())
         fp = int(((pred == 1) & (y == 0)).sum()); fn = int(((pred == 0) & (y == 1)).sum())
@@ -250,7 +330,7 @@ def main() -> None:
         tot = target_cnt + other_commerce
         share = np.where(tot >= MIN_COMMERCE_FOR_SHARE, target_cnt / np.maximum(tot, 1), np.nan)
         valid_share = share[~np.isnan(share)]
-        oc_d = dens(other_commerce if biz != "other" else commerce_all)
+        oc_d = other_commerce if biz != "other" else commerce_all
         per = {}
         for i, kid in enumerate(ids):
             per[kid] = {
@@ -261,15 +341,17 @@ def main() -> None:
                 "low_competition_pct": None if (np.isnan(share[i]) or biz == "other") else 100 - pct_of(valid_share, share[i]),
             }
         models[biz] = {
-            "target": f"Хороонд {'+'.join(tk)} ≥ {thr} бүртгэлтэй", "threshold": thr,
+            "target": f"Гол цэгээс 1 км дотор {'+'.join(tk)} ≥ {thr} бүртгэлтэй", "threshold": thr,
             "positives": int(y.sum()), "n": len(y),
             "features": names_f,
             "coef_std": {f: round(float(c), 3) for f, c in zip(names_f, w[1:])},
             "spearman_with_count": {f: round(spearman(feats[f], target_cnt), 2) for f in names_f}
-                                   | {"households_raw": round(spearman(hh, target_cnt), 2), "area_km2": round(spearman(area, target_cnt), 2)},
+                                   | {"households_khoroo": round(spearman(hh, target_cnt), 2), "area_km2": round(spearman(area, target_cnt), 2)},
             "cv": {
-                "folds": 5,
-                "auc": round(float(np.nanmean(fold_auc)), 3),
+                "folds": len(dfolds),
+                "split": "district",
+                "auc": round(auc(y, oof), 3),
+                "auc_random_5fold": round(random_auc, 3),
                 "auc_by_fold": [round(a, 3) for a in fold_auc],
                 "accuracy": round((tp + tn) / len(y), 3),
                 "baseline_accuracy": round(max(y.mean(), 1 - y.mean()), 3),
@@ -283,11 +365,11 @@ def main() -> None:
     for i, kid in enumerate(ids):
         base[kid] = {
             "zone": zone[kid],
+            "anchor": anchors[kid],
             "area_km2": round(float(area[i]), 3),
-            "households_per_km2": round(float(hh_d[i]), 1),
-            "households_density_pct": pct_of(hh_d, hh_d[i]),
-            "bus_per_km2": round(float(bus_d[i]), 2),
-            "bus_pct": pct_of(bus_d, bus_d[i]),
+            "people_1km": round(float(people[i])),
+            "people_pct": pct_of(people, people[i]),
+            "bus_pct": pct_of(bus_n, bus_n[i]),
             "counts": {kd: int(cnt[kd][i]) for kd in kinds},
         }
 
@@ -295,9 +377,10 @@ def main() -> None:
         "meta": {
             "built": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "n_khoroo": len(ids), "seed": SEED,
-            "method": "K-means (k=4, стандартчилсан log нягт) + logistic regression (L2, IRLS), stratified 5-fold CV, bootstrap 300",
+            "method": "Хороо бүрийн хүн амын төвөөс 1 км тойрог (WorldPop 2025 + OSM). K-means (k=4, стандартчилсан log) + logistic regression (L2, IRLS), дүүргээр хуваасан CV, bootstrap 300",
+            "radius_m": RADIUS_M,
             "kmeans_silhouette": sil,
-            "sources": "ҮСХ 2025 өрх; OpenStreetMap POI (pipeline/poi.py); khoroo-map албан бус хил (талбай)",
+            "sources": "WorldPop 2025 100 м (1 км доторх хүн ам, гол цэг); OpenStreetMap POI (pipeline/poi.py); khoroo-map албан бус хил (аль хорооных вэ)",
         },
         "zones": zone_info,
         "khoroos": base,
@@ -308,13 +391,13 @@ def main() -> None:
     print(f"✓ {OUT.relative_to(ROOT)}  ({OUT.stat().st_size // 1024} KB)")
     print("silhouette:", sil)
     for nm, z in zone_info.items():
-        print(f"  {nm:12s} n={z['n']:3d}  өрх/км² {z['median_households_per_km2']:>8}  худалдаа/км² {z['median_commerce_per_km2']:>6}  талбай {z['median_area_km2']}")
+        print(f"  {nm:12s} n={z['n']:3d}  1км хүн {z['median_people_1km']:>7}  1км худалдаа {z['median_commerce_1km']:>6}  талбай {z['median_area_km2']}")
     for biz, m in models.items():
         cv = m["cv"]
-        print(f"  {biz:15s} y=1: {m['positives']:3d}/204  AUC {cv['auc']}  acc {cv['accuracy']} (суурь {cv['baseline_accuracy']})  coef {m['coef_std']}")
+        print(f"  {biz:15s} y=1: {m['positives']:3d}/204  AUC дүүргээр {cv['auc']} (санамсаргүй {cv['auc_random_5fold']})  acc {cv['accuracy']} (суурь {cv['baseline_accuracy']})  coef {m['coef_std']}")
     for kid in ["SKHD-21", "SBD-01", "CHD-01", "CHD-17", "BZD-26", "SKHD-32", "KHUD-11"]:
         b = base[kid]
-        print(f"  {kid:8s} {b['zone']:12s} өрх/км² {b['households_per_km2']:>8}  office p={models['office_service']['khoroos'][kid]['p']}  cafe p={models['coffee']['khoroos'][kid]['p']}")
+        print(f"  {kid:8s} {b['zone']:12s} 1км хүн {b['people_1km']:>7}  office p={models['office_service']['khoroos'][kid]['p']}  cafe p={models['coffee']['khoroos'][kid]['p']}")
 
 
 if __name__ == "__main__":

@@ -54,29 +54,15 @@ test("bad input gets a plain explanation instead of silence", () => {
 // ── «Яагаад?» өгүүлбэр ───────────────────────────────────────────────
 const facts: KhorooFacts = {
   id: "BGD-33", name: "Баянгол, 33-р хороо", district: "Баянгол", zone: "city_center",
-  households: 1918, households_per_km2: 12455, area_km2: 0.154,
-  same_category: 0, other_commerce: 15, bus_stops: 1,
+  households: 1918, anchor: { lat: 47.917, lng: 106.889, how: "worldpop" }, people_1km: 43900, area_km2: 0.154,
+  same_category: 14, other_commerce: 300, bus_stops: 29,
   model: { p: 0.78, lo: 0.64, hi: 0.9 },
-  pct: { density: 96, activity: 85, similar: 98, low_competition: 90, bus_access: 78 },
+  pct: { density: 96, activity: 85, similar: 98, low_competition: 40, bus_access: 78 },
 };
-const near = { radius_m: 1000, same: 14, bus: 29 };
-
-test("'no competition' never stands alone when the radius shows the same business nearby", () => {
-  const s = whyLine("low_competition", 90, facts, "Кофе шоп", near);
-  assert.match(s, /хорооны хил дотор/i);
-  assert.match(s, /1 км дотор 14/);
-  assert.doesNotMatch(s, /өрсөлдөөн бага байж магадгүй/);
-});
-
-test("bus line says the khoroo count and the nearby count side by side", () => {
-  const s = whyLine("bus_access", 78, facts, "Кофе шоп", near);
-  assert.match(s, /хороонд 1/);
-  assert.match(s, /1 км дотор 29/);
-});
 
 test("why-lines avoid statistics jargon", () => {
   for (const k of ["similar", "activity", "density", "low_competition", "bus_access"] as const) {
-    const s = whyLine(k, facts.pct[k]!, facts, "Кофе шоп", near);
+    const s = whyLine(k, facts.pct[k]!, facts, "Кофе шоп");
     assert.doesNotMatch(s, /интервал|нягтаараа|магадлал|logistic|percentile/i, `${k}: ${s}`);
   }
 });

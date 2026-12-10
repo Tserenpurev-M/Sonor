@@ -56,8 +56,8 @@ const BASE: Record<FactKey, Omit<FactStatus, "note"> & { note?: string | null }>
   },
   households: { status: "source", ...NSO },
   density: {
-    status: "modeled", source: "ҮСХ-ны өрхийн тоог хорооны талбайд хуваасан", as_of: "2025 он", url: NSO.url,
-    note: "Хорооны хил албан бус тул талбай нь ойролцоо.",
+    status: "modeled", source: "WorldPop 2025 (100 м)", as_of: "2025 он", url: "https://hub.worldpop.org/geodata/summary?id=74415",
+    note: "Хорооны гол цэгээс 1 км дотор амьдардаг хүний тооцоо.",
   },
   activity: { status: "source", ...OSM },
   low_competition: { status: "source", ...OSM },

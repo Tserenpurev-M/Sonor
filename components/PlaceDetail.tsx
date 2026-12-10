@@ -63,7 +63,7 @@ export default function PlaceDetail(p: Props) {
             </div>
             <p className="text-xs text-slate-500">
               {p.via === "gps" ? <>📍 Таны одоогийн байршил{p.accuracy != null && ` (${accuracyLabel(p.accuracy)})`}</>
-                : p.via === "list" ? "Хорооны төв хэсэг"
+                : p.via === "list" ? "Хорооны хүн амын төв (оноо эндээс 1 км-ээр бодогдсон)"
                 : p.via === "listing" ? "Түрээсийн зарын байршил"
                 : "Газрын зураг дээр сонгосон цэг"}
             </p>
@@ -71,7 +71,7 @@ export default function PlaceDetail(p: Props) {
 
           <KhorooNotice a={a} onChoose={p.onChooseKhoroo} />
 
-          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} a={a} bizLabel={bt?.label ?? null} onMethod={p.onMethod} />}
+          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} />}
 
           <RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} />
 
@@ -146,8 +146,7 @@ function KhorooNotice({ a, onChoose }: { a: LocationAnalysis; onChoose: (id: str
   return null;
 }
 
-function WhyCard({ fit, facts, a, bizLabel, onMethod }: { fit: Fit; facts: KhorooFacts; a: LocationAnalysis; bizLabel: string | null; onMethod: () => void }) {
-  const near = { radius_m: a.poi.radius_m, same: a.poi.same_category?.count ?? null, bus: a.poi.by_category.bus_stop };
+function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null; onMethod: () => void }) {
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Таны шалгуураар оноо">
       <div className="flex items-center gap-4">
@@ -157,12 +156,13 @@ function WhyCard({ fit, facts, a, bizLabel, onMethod }: { fit: Fit; facts: Khoro
           <div className="text-sm text-slate-700">{fit.insufficient
             ? "Нотолгоо хангалтгүй тул нийт оноо гаргаагүй"
             : "204 хороотой харьцуулсан оноо (100 хүртэл)"}</div>
+          <div className="text-[11px] text-slate-500">Хорооны хүн амын төвөөс 1 км дотор</div>
         </div>
       </div>
       {facts.zone === "sparse" && (
         <p className="mt-3 rounded-xl bg-stone-100 p-2.5 text-xs text-stone-800">
-          <b>{ZONE_LABEL.sparse}:</b> {num(facts.households)} өрх амьдардаг ч {num(Math.round(facts.area_km2 ?? 0))} км² талбайд тархсан
-          (1 км²-т {num(Math.round(facts.households_per_km2 ?? 0))}). Өрхийн тоо олон харагдсан ч ихэнх хүн ойр биш.
+          <b>{ZONE_LABEL.sparse}:</b> хороонд {num(facts.households)} өрх амьдардаг ч {num(Math.round(facts.area_km2 ?? 0))} км² талбайд тархсан.
+          Хүн амын төвөөс нь 1 км дотор ≈ {num(Math.round((facts.people_1km ?? 0) / 100) * 100)} хүн л бий.
         </p>
       )}
       {fit.insufficient && (
@@ -178,7 +178,7 @@ function WhyCard({ fit, facts, a, bizLabel, onMethod }: { fit: Fit; facts: Khoro
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: PART_COLOR[pt.key] }} />
             <span className="flex-1 leading-snug">{pt.value == null
               ? pt.key === "low_competition" ? `${pt.label}: худалдааны газар 5-аас цөөн тул тооцоогүй` : `${pt.label}: мэдээлэл алга`
-              : whyLine(pt.key, pt.value, facts, bizLabel, near)}{" "}<FactTag k={pt.key} value={pt.value} /></span>
+              : whyLine(pt.key, pt.value, facts, bizLabel)}{" "}<FactTag k={pt.key} value={pt.value} /></span>
             {!fit.insufficient && <span className="shrink-0 font-black tabular-nums text-slate-700">+{Math.round(pt.points)}</span>}
           </li>
         ))}
