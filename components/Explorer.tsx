@@ -271,7 +271,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
           )}
           <footer className="px-4 pb-6 pt-2 text-center text-[11px] text-slate-400">
             ҮСХ (CC BY 4.0) · © OpenStreetMap contributors · unegui.mn (холбоос) ·{" "}
-            <button type="button" onClick={() => setSourcesOpen(true)} className="underline">Мэдээлэл хаанаас вэ?</button>
+            <button type="button" onClick={() => setSourcesOpen(true)} className="inline-block py-2 underline">Мэдээлэл хаанаас вэ?</button>
           </footer>
         </aside>
       </div>

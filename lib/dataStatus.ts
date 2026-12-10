@@ -56,15 +56,15 @@ const BASE: Record<FactKey, Omit<FactStatus, "note"> & { note?: string | null }>
   },
   households: { status: "source", ...NSO },
   density: {
-    status: "modeled", source: "ҮСХ өрх ÷ хорооны талбай", as_of: "2025 он", url: NSO.url,
-    note: "Талбайг албан бус хилээс тооцсон.",
+    status: "modeled", source: "ҮСХ-ны өрхийн тоог хорооны талбайд хуваасан", as_of: "2025 он", url: NSO.url,
+    note: "Хорооны хил албан бус тул талбай нь ойролцоо.",
   },
   activity: { status: "source", ...OSM },
   low_competition: { status: "source", ...OSM },
   bus_access: { status: "source", ...OSM },
   similar: {
-    status: "modeled", source: "Logistic regression (5-fold CV)", as_of: "2025 он", url: null,
-    note: "Ижил бизнес бүртгэлтэй хороодтой төстэй байдлын магадлал.",
+    status: "modeled", source: "Манай статистик загвар (204 хорооны мэдээллээр)", as_of: "2025 он", url: null,
+    note: "Энэ төрлийн бизнес олонтой хороодтой хэр төстэйг харуулна. Аргачлалыг «Оноо хэрхэн бодогддог вэ?» хэсгээс үзнэ үү.",
   },
   budget: { status: "source", source: "Түрээсийн зар", as_of: "зар шалгасан өдөр", url: null, note: null },
 };
@@ -73,4 +73,46 @@ export function factStatus(key: FactKey, value: number | null | undefined): Fact
   const b = BASE[key];
   const s: FactStatus = { ...b, note: b.note ?? null };
   return value == null ? { ...s, status: "missing" } : s;
+}
+
+// ── Хэрэглэгчид харагдах шошго ─────────────────────────────────────────
+// Дээрх төлөв нь өгөгдлийн багийн ангилал. Хэрэглэгчид «хаанаас ирсэн тоо вэ» гэдгийг энгийнээр хэлнэ
+// (2026-12-10 PO туршилт: «Эхийн баримт», «Загварчилсан» гэдгийг хүмүүс ойлгосонгүй).
+
+export type BadgeKind = "official" | "map" | "listing" | "estimate" | "yours" | "counted" | "missing" | "conflict";
+
+export interface Badge {
+  kind: BadgeKind;
+  label: string;
+  icon: string;
+  /** Нэг өгүүлбэр: энэ тоо юу вэ, хэр итгэж болох вэ. */
+  meaning: string;
+}
+
+export const BADGE: Record<BadgeKind, Omit<Badge, "kind">> = {
+  official: { label: "Албан статистик", icon: "📊", meaning: "Үндэсний статистикийн хорооны албан ёсны тоо. Хамгийн найдвартай." },
+  map: { label: "Газрын зургаас", icon: "🗺️", meaning: "OpenStreetMap нээлттэй газрын зурагт бүртгэгдсэн газруудыг тоолсон. Газар бүгд бүртгэгдээгүй тул бодит тоо үүнээс их байж болно." },
+  listing: { label: "Зараас", icon: "📋", meaning: "Түрээсийн зарт бичсэн мэдээлэл. Зар шинэчлэгдэхэд өөрчлөгдөнө." },
+  estimate: { label: "Тооцоолсон", icon: "≈", meaning: "Шууд тоолоогүй, бусад мэдээллээс тооцоолж гаргасан ойролцоо тоо. Чиглэл харахад тохиромжтой, яг тоо биш." },
+  yours: { label: "Таны оруулсан", icon: "✍️", meaning: "Таны өөрийн оруулсан тоо дээр бодсон. Тоо тань өөрчлөгдвөл хариу өөрчлөгдөнө." },
+  counted: { label: "Газар дээр тоолсон", icon: "✅", meaning: "Манай баг газар дээр нь очиж тоолсон." },
+  missing: { label: "Мэдээлэл алга", icon: "—", meaning: "Энэ үзүүлэлтийн мэдээлэл одоогоор алга. 0 гэсэн үг биш." },
+  conflict: { label: "Эх сурвалж зөрсөн", icon: "⚠️", meaning: "Хоёр эх сурвалжийн тоо хоорондоо зөрсөн тул болгоомжтой хандана уу." },
+};
+
+export function badgeKind(key: FactKey | "calculator", value: number | null | undefined): BadgeKind {
+  if (key === "calculator") return "yours";
+  const s = factStatus(key, value);
+  if (s.status === "missing") return "missing";
+  if (s.status === "modeled") return "estimate";
+  if (s.status === "assumption") return "yours";
+  if (s.status === "measured") return "counted";
+  if (s.status === "conflict") return "conflict";
+  if (key === "budget") return "listing";
+  return s.source.startsWith("OpenStreetMap") ? "map" : "official";
+}
+
+export function factBadge(key: FactKey | "calculator", value: number | null | undefined): Badge {
+  const kind = badgeKind(key, value);
+  return { kind, ...BADGE[kind] };
 }

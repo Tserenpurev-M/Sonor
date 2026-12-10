@@ -72,14 +72,11 @@ export default function PlaceList(p: Props) {
                 className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left ring-1 ring-slate-200 transition hover:ring-sky-400 hover:shadow-sm active:scale-[0.99]">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-black text-white">{n}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="truncate font-extrabold">{f.name}</span>
+                  <span className="block font-extrabold leading-snug">{f.name}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
                     <ZoneTag zone={f.zone} />
-                  </span>
-                  <span className="block text-xs text-slate-500">
-                    {f.households_per_km2 != null && <>{num(Math.round(f.households_per_km2))} өрх/км²</>}
-                    {f.same_category != null && <> · {bt?.label.toLowerCase()} {f.same_category}</>}
-                    {" "}· буудал {f.bus_stops}
+                    {f.households != null && <span>{num(f.households)} өрх</span>}
+                    {f.same_category != null && <span>хороонд {bt?.label.toLowerCase()}: {f.same_category}</span>}
                   </span>
                   <span className="mt-1.5 block"><FitBar fit={fit} /></span>
                 </span>

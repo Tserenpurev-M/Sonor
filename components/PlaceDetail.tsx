@@ -10,10 +10,11 @@ import { POI_LABEL, getBusinessType } from "@/lib/businessTypes";
 import { dist, num, radiusLabel } from "@/lib/format";
 import { accuracyLabel } from "@/lib/geolocate";
 import { POI_KINDS } from "@/lib/types";
-import { ZONE_LABEL, type Fit, type FitKey, type KhorooFacts } from "@/lib/fit";
+import { ZONE_LABEL, type Fit, type KhorooFacts } from "@/lib/fit";
 import { listingHref, priceLabel, uneguiSearchUrl, LISTING_TYPE_LABEL, type ListingType, type ListingWithFacts } from "@/lib/listings";
 import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
 import { BreakEvenCard, FactTag, StatusLegend } from "./evidence-ui";
+import { whyLine } from "@/lib/why";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
 
@@ -46,7 +47,7 @@ export default function PlaceDetail(p: Props) {
   const bt = getBusinessType(p.businessType);
   return (
     <div className="p-4 animate-slide-in">
-      <button type="button" onClick={p.onBack} className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-sky-700 hover:text-sky-900">
+      <button type="button" onClick={p.onBack} className="-ml-2 mb-2 inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-bold text-sky-700 hover:bg-sky-50 hover:text-sky-900">
         ← Жагсаалт руу буцах
       </button>
 
@@ -70,7 +71,7 @@ export default function PlaceDetail(p: Props) {
 
           <KhorooNotice a={a} onChoose={p.onChooseKhoroo} />
 
-          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} />}
+          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} a={a} bizLabel={bt?.label ?? null} onMethod={p.onMethod} />}
 
           <RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} />
 
@@ -145,24 +146,8 @@ function KhorooNotice({ a, onChoose }: { a: LocationAnalysis; onChoose: (id: str
   return null;
 }
 
-function whyText(key: FitKey, v: number, f: KhorooFacts, bizLabel: string | null): string {
-  const what = bizLabel ?? "Ижил төрлийн газар";
-  if (key === "density") return `1 км²-т ${num(Math.round(f.households_per_km2 ?? 0))} өрх — хороодын ${v}%-аас нягт`;
-  if (key === "activity") return `Бусад худалдаа, үйлчилгээ ${f.other_commerce} — нягтаараа хороодын ${v}%-аас идэвхтэй`;
-  if (key === "similar" && f.model) {
-    const P = (x: number) => Math.round(x * 100);
-    return `Статистик загвар: ${what.toLowerCase()} байх магадлал ${P(f.model.p)}% (90% интервал ${P(f.model.lo)}–${P(f.model.hi)}%) — хороодын ${v}%-аас өндөр`;
-  }
-  if (key === "low_competition") {
-    if (f.same_category === 0) return `${what} OpenStreetMap-д бүртгэгдээгүй (бусад ${f.other_commerce} газрын дунд) — өрсөлдөөн бага байж магадгүй`;
-    const share = Math.round(((f.same_category ?? 0) / Math.max(1, (f.same_category ?? 0) + f.other_commerce)) * 100);
-    return `${what} ${f.same_category} — худалдааны газруудын ${share}%; хороодын ${v}%-аас бага эзлэх хувь`;
-  }
-  if (key === "bus_access") return `Автобусны буудал ${f.bus_stops} — нягтаараа хороодын ${v}%-аас дээгүүр`;
-  return `Түрээс төсөвт багтах байдал: ${v}/100`;
-}
-
-function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null; onMethod: () => void }) {
+function WhyCard({ fit, facts, a, bizLabel, onMethod }: { fit: Fit; facts: KhorooFacts; a: LocationAnalysis; bizLabel: string | null; onMethod: () => void }) {
+  const near = { radius_m: a.poi.radius_m, same: a.poi.same_category?.count ?? null, bus: a.poi.by_category.bus_stop };
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Таны шалгуураар оноо">
       <div className="flex items-center gap-4">
@@ -193,14 +178,14 @@ function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFa
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: PART_COLOR[pt.key] }} />
             <span className="flex-1 leading-snug">{pt.value == null
               ? pt.key === "low_competition" ? `${pt.label}: худалдааны газар 5-аас цөөн тул тооцоогүй` : `${pt.label}: мэдээлэл алга`
-              : whyText(pt.key, pt.value, facts, bizLabel)}{" "}<FactTag k={pt.key} value={pt.value} /></span>
+              : whyLine(pt.key, pt.value, facts, bizLabel, near)}{" "}<FactTag k={pt.key} value={pt.value} /></span>
             {!fit.insufficient && <span className="shrink-0 font-black tabular-nums text-slate-700">+{Math.round(pt.points)}</span>}
           </li>
         ))}
       </ul>
       <p className="mt-2 text-[11px] text-slate-500">
         Аль нь хэр чухлыг дээрх «Юу чухал вэ?» хэсэгт өөрчилж болно.{" "}
-        <button type="button" onClick={onMethod} className="font-bold text-sky-700 underline">📊 Оноо хэрхэн бодогддог вэ?</button>
+        <button type="button" onClick={onMethod} className="inline-block py-1.5 font-bold text-sky-700 underline">📊 Оноо хэрхэн бодогддог вэ?</button>
       </p>
     </section>
   );
@@ -242,25 +227,10 @@ function RentCta({ a, type, items, onFocus }: {
 
 function People({ a }: { a: LocationAnalysis }) {
   const ok = a.population.status === "verified";
-  const rp = a.radius_population;
   const age = a.population.age;
-  if (!ok && rp.value == null) return null;
+  if (!ok) return null;
   return (
     <section aria-label="Хүн ам">
-      {rp.value != null && (
-        <div className="mb-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-2xl font-black tabular-nums">≈ {num(roundPeople(rp.value))}</div>
-              <div className="text-xs text-slate-500">хүн энэ цэгээс {radiusLabel(rp.radius_m)} дотор амьдардаг</div>
-            </div>
-            <FactTag k="radius_population" value={rp.value} />
-          </div>
-          <p className="mt-1 text-[11px] leading-snug text-slate-400">
-            WorldPop 2025 тооцоо — хорооны хилээс хамаарахгүй. Доорх «Ойр орчим» хэсгийн зайг өөрчилбөл энэ тоо ч өөрчлөгдөнө.
-          </p>
-        </div>
-      )}
       {ok && (
         <>
           <h3 className="text-sm font-extrabold">Энэ хороонд</h3>
@@ -273,14 +243,14 @@ function People({ a }: { a: LocationAnalysis }) {
             <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
               <div className="text-2xl font-black tabular-nums">{num(a.population.households)}</div>
               <div className="text-xs text-slate-500">өрх</div>
-              <div className="mt-1"><FactTag k="households" value={a.population.households} /></div>
+              <div className="mt-1"><FactTag k="households" value={a.population.households} align="right" /></div>
             </div>
           </div>
           {age && (
             <div className="mt-2 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-bold text-slate-600">Насаар</div>
-                <FactTag k="age" value={age.total} />
+                <FactTag k="age" value={age.total} align="right" />
               </div>
               <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full" aria-hidden>
                 {age.groups.map((g, i) => <span key={g.label} style={{ width: `${g.share}%`, background: AGE_COLOR[i] }} />)}
@@ -318,15 +288,24 @@ function Nearby({ a, radius, onRadius, sameKinds, onFocus }: {
   return (
     <section aria-label="Ойр орчимд юу байна">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-extrabold">Ойр орчимд юу байна?</h3>
+        <h3 className="text-sm font-extrabold">Ойр орчимд хэн, юу байна?</h3>
         <div className="flex rounded-xl bg-slate-100 p-0.5" role="group" aria-label="Хэр ойрыг харах">
           {RADII.map((r) => (
             <button key={r} type="button" aria-pressed={radius === r} onClick={() => onRadius(r)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${radius === r ? "bg-white shadow-sm" : "text-slate-500"}`}>{radiusLabel(r)}</button>
+              className={`min-h-9 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-bold transition ${radius === r ? "bg-white shadow-sm" : "text-slate-500"}`}>{radiusLabel(r)}</button>
           ))}
         </div>
       </div>
-      <p className="text-xs text-slate-500">Энэ цэгээс {radiusLabel(radius)} дотор OpenStreetMap-д бүртгэлтэй {num(poi.total)} газар</p>
+      {a.radius_population.value != null && (
+        <div className="mt-2 flex items-start justify-between gap-2 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+          <div>
+            <div className="text-2xl font-black tabular-nums">≈ {num(roundPeople(a.radius_population.value))}</div>
+            <div className="text-xs text-slate-500">хүн энэ цэгээс {radiusLabel(radius)} дотор амьдардаг</div>
+          </div>
+          <FactTag k="radius_population" value={a.radius_population.value} align="right" />
+        </div>
+      )}
+      <p className="mt-2 text-xs text-slate-500">Энэ цэгээс {radiusLabel(radius)} дотор газрын зурагт бүртгэлтэй {num(poi.total)} газар <FactTag k="activity" value={poi.total} /></p>
       {cats.length > 0 && (
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           {cats.map((k) => (
@@ -339,7 +318,7 @@ function Nearby({ a, radius, onRadius, sameKinds, onFocus }: {
       )}
       {sameKinds.length > 0 && <p className="mt-1 text-[11px] text-slate-500">Цэнхэр хүрээтэй нь таны бизнестэй ижил төрлийн газрууд.</p>}
       {poi.records.length > 0 && (
-        <button type="button" onClick={() => setOpen((o) => !o)} className="mt-2 text-xs font-bold text-sky-700 underline underline-offset-2">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="mt-1 inline-block py-2 text-xs font-bold text-sky-700 underline underline-offset-2">
           {open ? "Нэрсийг нуух" : `Газруудын нэрийг харах (${poi.records.length})`}
         </button>
       )}

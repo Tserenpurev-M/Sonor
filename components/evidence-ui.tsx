@@ -1,79 +1,104 @@
 "use client";
 
-// Багийн судалгааны хүснэгтээс: өгөгдлийн төлөвийн шошго + «Өдөрт хэдэн хүн хэрэгтэй вэ?» тооцоолуур.
-import { useState } from "react";
-import { STATUS_HELP, STATUS_LABEL, factStatus, type DataStatus, type FactKey } from "@/lib/dataStatus";
-import { breakEven } from "@/lib/breakeven";
+// Тоо бүрийн «хаанаас ирсэн бэ» шошго (дарахад тайлбар нээгдэнэ — утсанд title харагддаггүй)
+// + «Өдөрт хэдэн хүн хэрэгтэй вэ?» тооцоолуур.
+import { useEffect, useRef, useState } from "react";
+import { BADGE, factBadge, factStatus, type BadgeKind, type FactKey } from "@/lib/dataStatus";
+import { breakEven, parseInput } from "@/lib/breakeven";
 import { num } from "@/lib/format";
 
-const STATUS_STYLE: Record<DataStatus, string> = {
-  source: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  modeled: "bg-sky-50 text-sky-800 ring-sky-200",
-  measured: "bg-violet-50 text-violet-800 ring-violet-200",
-  assumption: "bg-amber-50 text-amber-900 ring-amber-200",
+const BADGE_STYLE: Record<BadgeKind, string> = {
+  official: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  map: "bg-lime-50 text-lime-900 ring-lime-300",
+  listing: "bg-orange-50 text-orange-900 ring-orange-200",
+  estimate: "bg-sky-50 text-sky-800 ring-sky-200",
+  yours: "bg-amber-50 text-amber-900 ring-amber-200",
+  counted: "bg-violet-50 text-violet-800 ring-violet-200",
   missing: "bg-slate-100 text-slate-600 ring-slate-300",
   conflict: "bg-red-50 text-red-800 ring-red-200",
 };
 
-/** Тоо бүрийн хажуудах жижиг шошго. Дээр нь очиход эх сурвалж, огноо, тайлбар гарна. */
-export function StatusTag({ status, title }: { status: DataStatus; title?: string }) {
+/** Дарахад «энэ тоо юу вэ» тайлбар доор нь гарна. align: тайлбарын хайрцаг аль ирмэгээс эхлэх. */
+export function FactTag({ k, value, align = "left" }: { k: FactKey | "calculator"; value: number | null | undefined; align?: "left" | "right" }) {
+  const b = factBadge(k, value);
+  const src = k !== "calculator" && b.kind !== "missing" ? factStatus(k, value) : null;
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", off);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc); };
+  }, [open]);
   return (
-    <span title={title ?? STATUS_HELP[status]}
-      className={`inline-block shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold ring-1 whitespace-nowrap ${STATUS_STYLE[status]}`}>
-      {STATUS_LABEL[status]}
+    <span ref={ref} className="relative inline-block align-middle">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        aria-label={`${b.label} — энэ тоо юу гэсэн үг вэ?`}
+        className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold ring-1 whitespace-nowrap ${BADGE_STYLE[b.kind]}`}>
+        <span aria-hidden>{b.icon}</span>{b.label}<span aria-hidden className="opacity-60">ⓘ</span>
+      </button>
+      {open && (
+        <span role="tooltip"
+          className={`absolute top-full z-30 mt-1 block w-64 max-w-[80vw] rounded-xl bg-slate-900 p-3 text-left text-xs font-normal leading-snug text-white shadow-lg ${align === "right" ? "right-0" : "left-0"}`}>
+          <b className="block">{b.icon} {b.label}</b>
+          <span className="mt-1 block">{b.meaning}</span>
+          {src && <span className="mt-1.5 block text-slate-300">Эх сурвалж: {src.source} · {src.as_of}</span>}
+          {src?.note && <span className="mt-0.5 block text-slate-300">{src.note}</span>}
+        </span>
+      )}
     </span>
   );
 }
 
-export function FactTag({ k, value }: { k: FactKey; value: number | null | undefined }) {
-  const s = factStatus(k, value);
-  const title = [STATUS_HELP[s.status], s.status !== "missing" && `Эх сурвалж: ${s.source} · ${s.as_of}`, s.note]
-    .filter(Boolean).join("\n");
-  return <StatusTag status={s.status} title={title} />;
-}
-
-/** Тайлбар — хуудасны доор нэг удаа. */
+/** Хуудасны доор: тэмдэг бүр юу гэсэн үг вэ (энгийн тайлбартай). */
 export function StatusLegend() {
-  const shown: DataStatus[] = ["source", "modeled", "assumption", "missing"];
+  const shown: BadgeKind[] = ["official", "map", "estimate", "yours", "missing"];
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-      <span>Тоо бүрийн шошго:</span>
-      {shown.map((s) => <StatusTag key={s} status={s} />)}
-    </div>
+    <section className="rounded-2xl bg-white p-3 ring-1 ring-slate-200" aria-label="Тэмдгийн тайлбар">
+      <h3 className="text-xs font-extrabold text-slate-700">Тоо бүрийн хажуудах тэмдэг юу гэсэн үг вэ?</h3>
+      <ul className="mt-2 space-y-1.5">
+        {shown.map((k) => (
+          <li key={k} className="flex items-start gap-2 text-[11px] leading-snug text-slate-600">
+            <span className={`shrink-0 rounded-full px-2 py-0.5 font-bold ring-1 whitespace-nowrap ${BADGE_STYLE[k]}`}>{BADGE[k].icon} {BADGE[k].label}</span>
+            <span>{BADGE[k].meaning}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
-
-const toNum = (s: string) => Number(s.replace(/[\s,']/g, ""));
 
 /** Хэрэглэгч өөрийн таамгаа оруулж, өдөрт хэдэн хүн хажуугаар өнгөрөх хэрэгтэйг харна. */
 export function BreakEvenCard() {
   const [ticket, setTicket] = useState("");
   const [target, setTarget] = useState("");
   const [conv, setConv] = useState("");
-  const r = breakEven({ ticket: toNum(ticket), targetDaily: toNum(target), conversionPct: toNum(conv) });
-  const field = "w-full rounded-lg bg-white px-2.5 py-1.5 text-sm tabular-nums ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500";
+  const t = parseInput(ticket, "money"), g = parseInput(target, "money"), c = parseInput(conv, "percent");
+  const r = t.value && g.value && c.value ? breakEven({ ticket: t.value, targetDaily: g.value, conversionPct: c.value }) : null;
+  const field = (err: string | null) =>
+    `w-full rounded-lg bg-white px-3 py-2 text-base tabular-nums ring-1 focus:outline-none focus:ring-2 ${err ? "ring-red-400 focus:ring-red-500" : "ring-slate-300 focus:ring-sky-500"}`;
+  const Field = ({ label, ph, v, set, p, mode }: { label: string; ph: string; v: string; set: (s: string) => void; p: { error: string | null }; mode: "numeric" | "decimal" }) => (
+    <label className="grid gap-1 text-xs font-bold text-slate-600">
+      {label}
+      <input inputMode={mode} placeholder={ph} value={v} onChange={(e) => set(e.target.value)} className={field(p.error)} aria-invalid={!!p.error} />
+      {p.error && <span className="font-normal text-red-700">{p.error}</span>}
+    </label>
+  );
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Өдөрт хэдэн хүн хэрэгтэй вэ">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-extrabold">🧮 Өдөрт хэдэн хүн хажуугаар өнгөрөх хэрэгтэй вэ?</h3>
-        <StatusTag status="assumption" title="Таны оруулсан тоонд тулгуурласан. Баталгаагүй." />
+        <FactTag k="calculator" value={1} align="right" />
       </div>
       <p className="mt-0.5 text-xs text-slate-500">Өөрийн бизнесийн тоог оруулбал зорилгодоо хүрэхэд хэдэн хүн хэрэгтэйг тооцно.</p>
-      <div className="mt-3 grid gap-2">
-        <label className="grid gap-0.5 text-xs font-bold text-slate-600">
-          Нэг худалдан авалт дунджаар хэдэн ₮ вэ?
-          <input inputMode="numeric" placeholder="жишээ: 12 000" value={ticket} onChange={(e) => setTicket(e.target.value)} className={field} />
-        </label>
-        <label className="grid gap-0.5 text-xs font-bold text-slate-600">
-          Өдөрт хэдэн ₮-ийн борлуулалт хийх зорилготой вэ?
-          <input inputMode="numeric" placeholder="жишээ: 1 000 000" value={target} onChange={(e) => setTarget(e.target.value)} className={field} />
-        </label>
-        <label className="grid gap-0.5 text-xs font-bold text-slate-600">
-          Хажуугаар өнгөрсөн 100 хүнээс хэд нь орж худалдан авах вэ?
-          <input inputMode="decimal" placeholder="жишээ: 3" value={conv} onChange={(e) => setConv(e.target.value)} className={field} />
-        </label>
+      <div className="mt-3 grid gap-2.5">
+        {Field({ label: "Нэг худалдан авалт дунджаар хэдэн ₮ вэ?", ph: "жишээ: 12 000", v: ticket, set: setTicket, p: t, mode: "numeric" })}
+        {Field({ label: "Өдөрт хэдэн ₮-ийн борлуулалт хийх зорилготой вэ?", ph: "жишээ: 1 000 000", v: target, set: setTarget, p: g, mode: "numeric" })}
+        {Field({ label: "Хажуугаар өнгөрсөн 100 хүнээс хэд нь орж худалдан авах вэ?", ph: "жишээ: 3", v: conv, set: setConv, p: c, mode: "decimal" })}
       </div>
-      {r ? (
+      {r && (
         <div className="mt-3 rounded-xl bg-sky-50 p-3 ring-1 ring-sky-200" role="status">
           <div className="text-2xl font-black tabular-nums">{num(r.footTraffic)} хүн</div>
           <div className="text-xs text-slate-600">өдөрт хажуугаар өнгөрөх хэрэгтэй</div>
@@ -81,7 +106,10 @@ export function BreakEvenCard() {
             Үүнээс <b>{num(r.transactions)}</b> нь худалдан авбал өдөрт <b>{num(r.daily)} ₮</b>, сард (30 хоног) <b>{num(r.monthly)} ₮</b>.
           </p>
         </div>
-      ) : (toNum(conv) > 100 && <p className="mt-2 text-xs text-red-700">100 хүнээс 100-аас олон хүн худалдан авах боломжгүй.</p>)}
+      )}
+      {!r && !t.error && !g.error && !c.error && (ticket || target || conv) && (
+        <p className="mt-2 text-xs text-slate-500">Гурван асуултад бүгдэд нь хариулахад тооцоо гарна.</p>
+      )}
       <p className="mt-2 text-[11px] leading-snug text-slate-500">
         Энэ газрын бодит урсгал одоогоор <b>хэмжээгүй</b>. Шалгахын тулд газар дээр нь ажлын 2 өдөр, амралтын 1 өдөр
         өглөө, өдөр, оройн цагаар хажуугаар өнгөрөх хүнийг тоолоорой.
