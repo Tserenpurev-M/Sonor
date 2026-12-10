@@ -9,6 +9,7 @@
 //    загвар хангалтгүй гэж үзээд оноонд оруулахгүй (UI-д шалтгааныг хэлнэ).
 //  * Үзүүлэлт бүрийг 204 хороотой харьцуулсан хувь (0–100). Жинг хэрэглэгч сонгоно. Нийт = жигнэсэн дундаж.
 //  * Задаргааны нийлбэр = нийт оноо. Өгөгдөлгүй үзүүлэлтийг 0 гэж тооцохгүй, хасаж тэмдэглэнэ.
+//  * Нотолгооны босго: сонгосон жингийн талаас илүү нь өгөгдөлгүй бол нийт оноо гаргахгүй (insufficient).
 
 export type FitKey = "density" | "activity" | "similar" | "low_competition" | "bus_access" | "budget";
 export const FIT_KEYS: FitKey[] = ["similar", "activity", "density", "bus_access", "low_competition", "budget"];
@@ -124,7 +125,9 @@ export interface FitPart {
 }
 
 export interface Fit {
-  total: number | null;   // null = тооцох үзүүлэлт алга
+  total: number | null;   // null = тооцох үзүүлэлт алга эсвэл нотолгоо хангалтгүй
+  /** Сонгосон жингийн талаас илүү нь өгөгдөлгүй → нийт оноо гаргахгүй (багийн «Чанарын дүрэм»). */
+  insufficient: boolean;
   parts: FitPart[];       // жин > 0 үзүүлэлтүүд (өгөгдөлгүй нь points=0, value=null)
   missing: FitKey[];      // жинтэй боловч өгөгдөлгүй
 }
@@ -141,8 +144,10 @@ export function computeFit(values: Partial<Record<FitKey, number | null>>, weigh
     const v = values[k] ?? null;
     return { key: k, label: FIT_LABEL[k], value: v, weight: weights[k], points: v != null && W ? (weights[k] * v) / W : 0 };
   });
-  const total = W ? Math.round(parts.reduce((s, p) => s + p.points, 0)) : null;
-  return { total, parts, missing: keys.filter((k) => values[k] == null) };
+  const chosen = keys.reduce((s, k) => s + weights[k], 0);
+  const insufficient = chosen > 0 && W * 2 < chosen;
+  const total = W && !insufficient ? Math.round(parts.reduce((s, p) => s + p.points, 0)) : null;
+  return { total, insufficient, parts, missing: keys.filter((k) => values[k] == null) };
 }
 
 export function khorooFitValues(f: KhorooFacts): Partial<Record<FitKey, number | null>> {

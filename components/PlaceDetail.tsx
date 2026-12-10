@@ -13,6 +13,7 @@ import { POI_KINDS } from "@/lib/types";
 import { ZONE_LABEL, type Fit, type FitKey, type KhorooFacts } from "@/lib/fit";
 import { listingHref, priceLabel, uneguiSearchUrl, LISTING_TYPE_LABEL, type ListingType, type ListingWithFacts } from "@/lib/listings";
 import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
+import { BreakEvenCard, FactTag, StatusLegend } from "./evidence-ui";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
 
@@ -104,10 +105,14 @@ export default function PlaceDetail(p: Props) {
             </section>
           )}
 
+          <BreakEvenCard />
+
           <People a={a} />
           <Nearby a={a} radius={p.radius} onRadius={p.onRadius} sameKinds={bt?.sameCategoryKinds ?? []} onFocus={p.onFocusPoi} />
 
           <div id="ai-report" className="scroll-mt-4"><ReportPanel request={p.report} embedded /></div>
+
+          <StatusLegend />
 
           <p className="text-[11px] leading-snug text-slate-400">
             Хорооны хил албан бус. Ойр орчмын газрууд OpenStreetMap-д бүртгэгдсэн хэсэг нь л. Зай нь шулуун зай. Оноо нь таны шалгуурын харьцуулалт — ашиг, борлуулалтын баталгаа биш.
@@ -164,7 +169,9 @@ function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFa
         <FitBadge total={fit.total} size="lg" />
         <div>
           <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Таны шалгуураар</div>
-          <div className="text-sm text-slate-700">204 хороотой харьцуулсан оноо (100 хүртэл)</div>
+          <div className="text-sm text-slate-700">{fit.insufficient
+            ? "Нотолгоо хангалтгүй тул нийт оноо гаргаагүй"
+            : "204 хороотой харьцуулсан оноо (100 хүртэл)"}</div>
         </div>
       </div>
       {facts.zone === "sparse" && (
@@ -173,15 +180,21 @@ function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFa
           (1 км²-т {num(Math.round(facts.households_per_km2 ?? 0))}). Өрхийн тоо олон харагдсан ч ихэнх хүн ойр биш.
         </p>
       )}
-      <h3 className="mt-3 text-sm font-extrabold">Яагаад ийм оноотой вэ?</h3>
+      {fit.insufficient && (
+        <p className="mt-3 rounded-xl bg-slate-100 p-2.5 text-xs text-slate-700" role="status">
+          Таны чухал гэж сонгосон зүйлсийн талаас илүүд нь энэ газрын мэдээлэл алга. Дутуу мэдээлэл дээр оноо
+          гаргавал төөрөгдүүлэх тул нийт оноог нуув. Байгаа мэдээллийг доор харуулав.
+        </p>
+      )}
+      <h3 className="mt-3 text-sm font-extrabold">{fit.insufficient ? "Байгаа мэдээлэл" : "Яагаад ийм оноотой вэ?"}</h3>
       <ul className="mt-1.5 space-y-1.5">
         {fit.parts.map((pt) => (
           <li key={pt.key} className="flex items-start gap-2 text-sm">
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: PART_COLOR[pt.key] }} />
             <span className="flex-1 leading-snug">{pt.value == null
               ? pt.key === "low_competition" ? `${pt.label}: худалдааны газар 5-аас цөөн тул тооцоогүй` : `${pt.label}: мэдээлэл алга`
-              : whyText(pt.key, pt.value, facts, bizLabel)}</span>
-            <span className="shrink-0 font-black tabular-nums text-slate-700">+{Math.round(pt.points)}</span>
+              : whyText(pt.key, pt.value, facts, bizLabel)}{" "}<FactTag k={pt.key} value={pt.value} /></span>
+            {!fit.insufficient && <span className="shrink-0 font-black tabular-nums text-slate-700">+{Math.round(pt.points)}</span>}
           </li>
         ))}
       </ul>
@@ -237,10 +250,12 @@ function People({ a }: { a: LocationAnalysis }) {
         <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
           <div className="text-2xl font-black tabular-nums">{num(a.population.population)}</div>
           <div className="text-xs text-slate-500">хүн амьдардаг</div>
+          <div className="mt-1"><FactTag k="population" value={a.population.population} /></div>
         </div>
         <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
           <div className="text-2xl font-black tabular-nums">{num(a.population.households)}</div>
           <div className="text-xs text-slate-500">өрх</div>
+          <div className="mt-1"><FactTag k="households" value={a.population.households} /></div>
         </div>
       </div>
       <p className="mt-1 text-[11px] text-slate-400">Үндэсний статистикийн хороо, 2025 он. Хорооны нийт тоо.</p>
