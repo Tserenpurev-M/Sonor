@@ -11,7 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.ts",
-    "pipeline": "cd pipeline && ../.venv/bin/python boundaries.py && ../.venv/bin/python poi.py && ../.venv/bin/python rent_scraper.py && ../.venv/bin/python population_nso.py && ../.venv/bin/python population.py && ../.venv/bin/python build.py && ../.venv/bin/python model.py",
+    "pipeline": "cd pipeline && ../.venv/bin/python boundaries.py && ../.venv/bin/python poi.py && ../.venv/bin/python rent_scraper.py && ../.venv/bin/python population_nso.py && ../.venv/bin/python population.py && ../.venv/bin/python build.py && ../.venv/bin/python model.py && ../.venv/bin/python age_nso.py && ../.venv/bin/python worldpop.py",
     "listings": "python3 pipeline/listings.py"
   },
   "dependencies": {

@@ -242,26 +242,70 @@ function RentCta({ a, type, items, onFocus }: {
 
 function People({ a }: { a: LocationAnalysis }) {
   const ok = a.population.status === "verified";
-  if (!ok) return null;
+  const rp = a.radius_population;
+  const age = a.population.age;
+  if (!ok && rp.value == null) return null;
   return (
     <section aria-label="Хүн ам">
-      <h3 className="text-sm font-extrabold">Энэ хороонд</h3>
-      <div className="mt-1.5 grid grid-cols-2 gap-2">
-        <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
-          <div className="text-2xl font-black tabular-nums">{num(a.population.population)}</div>
-          <div className="text-xs text-slate-500">хүн амьдардаг</div>
-          <div className="mt-1"><FactTag k="population" value={a.population.population} /></div>
+      {rp.value != null && (
+        <div className="mb-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-2xl font-black tabular-nums">≈ {num(roundPeople(rp.value))}</div>
+              <div className="text-xs text-slate-500">хүн энэ цэгээс {radiusLabel(rp.radius_m)} дотор амьдардаг</div>
+            </div>
+            <FactTag k="radius_population" value={rp.value} />
+          </div>
+          <p className="mt-1 text-[11px] leading-snug text-slate-400">
+            WorldPop 2025 тооцоо — хорооны хилээс хамаарахгүй. Доорх «Ойр орчим» хэсгийн зайг өөрчилбөл энэ тоо ч өөрчлөгдөнө.
+          </p>
         </div>
-        <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
-          <div className="text-2xl font-black tabular-nums">{num(a.population.households)}</div>
-          <div className="text-xs text-slate-500">өрх</div>
-          <div className="mt-1"><FactTag k="households" value={a.population.households} /></div>
-        </div>
-      </div>
-      <p className="mt-1 text-[11px] text-slate-400">Үндэсний статистикийн хороо, 2025 он. Хорооны нийт тоо.</p>
+      )}
+      {ok && (
+        <>
+          <h3 className="text-sm font-extrabold">Энэ хороонд</h3>
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
+            <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+              <div className="text-2xl font-black tabular-nums">{num(a.population.population)}</div>
+              <div className="text-xs text-slate-500">хүн амьдардаг</div>
+              <div className="mt-1"><FactTag k="population" value={a.population.population} /></div>
+            </div>
+            <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+              <div className="text-2xl font-black tabular-nums">{num(a.population.households)}</div>
+              <div className="text-xs text-slate-500">өрх</div>
+              <div className="mt-1"><FactTag k="households" value={a.population.households} /></div>
+            </div>
+          </div>
+          {age && (
+            <div className="mt-2 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold text-slate-600">Насаар</div>
+                <FactTag k="age" value={age.total} />
+              </div>
+              <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full" aria-hidden>
+                {age.groups.map((g, i) => <span key={g.label} style={{ width: `${g.share}%`, background: AGE_COLOR[i] }} />)}
+              </div>
+              <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+                {age.groups.map((g, i) => (
+                  <li key={g.label} className="flex items-center gap-1.5 text-xs">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: AGE_COLOR[i] }} />
+                    <span className="flex-1 truncate text-slate-600">{g.label}</span>
+                    <span className="font-black tabular-nums">{g.share}%</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="mt-1 text-[11px] text-slate-400">Үндэсний статистикийн хороо, 2025 он. Хорооны нийт тоо.</p>
+        </>
+      )}
     </section>
   );
 }
+
+const AGE_COLOR = ["#38bdf8", "#6366f1", "#0d9488", "#f59e0b"];
+/** Загварчилсан тоог хэт нарийн харагдуулахгүй: 1 000-аас их бол 100-аар, бусад нь 10-аар бөөрөнхийлнө. */
+const roundPeople = (v: number) => (v >= 1000 ? Math.round(v / 100) * 100 : Math.round(v / 10) * 10);
 
 function Nearby({ a, radius, onRadius, sameKinds, onFocus }: {
   a: LocationAnalysis; radius: Radius; onRadius: (r: Radius) => void; sameKinds: string[]; onFocus: (id: string) => void;

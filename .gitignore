@@ -23,3 +23,6 @@ data/bayasakh/
 *.pbf
 .DS_Store
 .superpowers/
+
+# WorldPop эх raster (~10 MB) — pipeline/worldpop.py дахин татна
+pipeline/raw/worldpop/

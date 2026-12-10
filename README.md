@@ -151,7 +151,18 @@ cd pipeline
 ../.venv/bin/python population_nso.py # 4a. 1212.mn API → хороо бүрийн хүн ам, өрх (raw/population.csv)
 ../.venv/bin/python population.py     # 4b. Хүн ам + газар дээрх тооллогыг хороотой холбоно
 ../.venv/bin/python build.py          # 5. Бүгдийг нэгтгэж → data/khoroo.json, data/poi.json
+../.venv/bin/python age_nso.py        # 6. ҮСХ DT_NSO_0300_067V2 → хорооны насны бүлэг (data/khoroo_age.json)
+../.venv/bin/python worldpop.py       # 7. WorldPop 2025 100 м → радиусын хүн ам (data/worldpop_ub.json)
 ```
+
+**WorldPop (7-р алхам):** эх файлыг эхлээд татна (~10 MB, CC BY 4.0), `gdal_translate` хэрэгтэй (`brew install gdal`):
+
+```bash
+mkdir -p pipeline/raw/worldpop && curl -o pipeline/raw/worldpop/mng_pop_2025_CN_100m_R2025A_v1.tif \
+  https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/MNG/v1/100m/constrained/mng_pop_2025_CN_100m_R2025A_v1.tif
+```
+
+Скрипт хороо, дүүрэг бүрийн WorldPop нийлбэрийг ҮСХ 2025-тай харьцуулж `meta.validation`-д бичнэ. 2026-12-10-ны үр дүн: УБ нийт 1,683,465 / ҮСХ 1,673,279 (+0.6%); 9 дүүргээс 7 нь ±10%-д (Чингэлтэй +18%, Хан-Уул −10%); хорооны түвшинд зөрүү их (204-өөс 61 нь ±25%-д) — албан бус хорооны хил ба загварын алдаа хоёул нөлөөлнө. Тиймээс WorldPop-ыг зөвхөн **цэгийн радиус доторх тооцоо** («Загварчилсан» шошготой) болгон ашиглана, хорооны ҮСХ тоог орлохгүй.
 
 Дуусмагц `npm run build` ажиллуулна. Апп шинэ JSON-ийг шууд уншина.
 

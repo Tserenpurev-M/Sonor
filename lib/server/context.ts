@@ -5,6 +5,10 @@ import boundariesRaw from "@/data/khoroo_boundaries.json";
 import poiRaw from "@/data/poi_points.json";
 import listingsRaw from "@/data/rent_listings.json";
 import modelRaw from "@/data/khoroo_model.json";
+import worldpopRaw from "@/data/worldpop_ub.json";
+import ageRaw from "@/data/khoroo_age.json";
+import { decodeWorldPop, type WorldPopRaw } from "@/lib/worldpop";
+import type { AgeRaw } from "@/lib/age";
 import type { KhorooModel } from "@/lib/khorooFacts";
 import { createContext, type AnalysisContext } from "@/lib/analysis";
 import type { BoundaryCollection, RawKhorooData, RawPoi } from "@/lib/types";
@@ -17,6 +21,7 @@ export function getContext(): AnalysisContext {
     khorooRaw as unknown as RawKhorooData,
     boundariesRaw as unknown as BoundaryCollection,
     poiRaw as unknown as RawPoi[],
+    { worldpop: decodeWorldPop(worldpopRaw as unknown as WorldPopRaw), age: ageRaw as unknown as AgeRaw },
   );
   return ctx;
 }

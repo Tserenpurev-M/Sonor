@@ -6,6 +6,8 @@
 
 import { bboxOf, haversineMeters, inBBox, pointInGeometry, type BBox } from "./geo.ts";
 import { POI_GROUP, getBusinessType, type PoiGroup } from "./businessTypes.ts";
+import { radiusPopulation, type WorldPopGrid } from "./worldpop.ts";
+import { ageSummary, type AgeRaw, type AgeSummary } from "./age.ts";
 import { POI_KINDS, type BoundaryCollection, type Khoroo, type PoiKind, type RawKhorooData, type RawPoi } from "./types.ts";
 
 // ── Хорооны хил ба цэгийн оноолт ─────────────────────────────────────────────
@@ -146,7 +148,11 @@ export interface LocationAnalysis {
     population: number | null;
     households: number | null;
     reason: string | null;
+    /** ҮСХ 2025 насны бүлэг (хорооны нийт). Өгөгдөлгүй бол null. */
+    age: AgeSummary | null;
   };
+  /** WorldPop 2025 — цэгээс радиус доторх хүн амын ТООЦОО (Загварчилсан, хорооны хилээс хамааралгүй). */
+  radius_population: { status: "modeled" | "not_available"; value: number | null; radius_m: number };
   poi: {
     radius_m: number;
     total: number;
@@ -167,12 +173,20 @@ export interface AnalysisContext {
   khorooById: Map<string, Khoroo>;
   boundaryIndex: BoundaryIndex;
   pois: PoiRecord[];
+  worldpop: WorldPopGrid | null;
+  age: AgeRaw | null;
 }
 
-export function createContext(raw: RawKhorooData, boundaries: BoundaryCollection, rawPois: RawPoi[]): AnalysisContext {
+export function createContext(
+  raw: RawKhorooData, boundaries: BoundaryCollection, rawPois: RawPoi[],
+  extra: { worldpop?: WorldPopGrid | null; age?: AgeRaw | null } = {},
+): AnalysisContext {
   const khoroos = loadKhoroos(raw);
   const boundaryIndex = buildBoundaryIndex(boundaries);
-  return { khoroos, khorooById: new Map(khoroos.map((k) => [k.id, k])), boundaryIndex, pois: buildPoiRecords(rawPois, boundaryIndex) };
+  return {
+    khoroos, khorooById: new Map(khoroos.map((k) => [k.id, k])), boundaryIndex, pois: buildPoiRecords(rawPois, boundaryIndex),
+    worldpop: extra.worldpop ?? null, age: extra.age ?? null,
+  };
 }
 
 export const MAX_RECORDS = 400;
@@ -194,16 +208,18 @@ export function analyzeLocation(
   }
   const k = khorooId ? ctx.khorooById.get(khorooId) ?? null : null;
 
+  const age = k && ctx.age ? ageSummary(ctx.age.khoroos[k.id], ctx.age.meta.bands) : null;
   const population: LocationAnalysis["population"] = !k
     ? {
-        status: "not_available", population: null, households: null,
+        status: "not_available", population: null, households: null, age: null,
         reason: assignment.status === "ambiguous_boundary"
           ? "Цэг хоёр ба түүнээс олон хорооны хилд давхар орж байна. Хороог сонгоно уу."
           : "Цэг аль ч хорооны хилд орохгүй байна.",
       }
     : k.population == null || k.households == null
-      ? { status: "not_available", population: k.population, households: k.households, reason: "Энэ хорооны утга эх хүснэгтэд алга." }
-      : { status: "verified", population: k.population, households: k.households, reason: null };
+      ? { status: "not_available", population: k.population, households: k.households, reason: "Энэ хорооны утга эх хүснэгтэд алга.", age }
+      : { status: "verified", population: k.population, households: k.households, reason: null, age };
+  const rp = ctx.worldpop ? radiusPopulation(ctx.worldpop, q.lat, q.lng, radius) : null;
 
   const near = nearbyPois(ctx.pois, q.lat, q.lng, radius);
   const by_category = Object.fromEntries(POI_KINDS.map((x) => [x, 0])) as Record<PoiKind, number>;
@@ -229,6 +245,7 @@ export function analyzeLocation(
     },
     khoroo: k ? { id: k.id, name: k.name, district: k.district } : null,
     population,
+    radius_population: { status: rp == null ? "not_available" : "modeled", value: rp, radius_m: radius },
     poi: {
       radius_m: radius, total: near.length, by_category, by_group, unnamed, ambiguous_assignment: ambiguous,
       same_category: same, records: near.slice(0, maxRecords), records_truncated: near.length > maxRecords,

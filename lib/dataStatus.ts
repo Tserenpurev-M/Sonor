@@ -26,7 +26,7 @@ export const STATUS_HELP: Record<DataStatus, string> = {
 };
 
 export type FactKey =
-  | "population" | "households" | "density" | "activity" | "similar" | "low_competition" | "bus_access" | "budget";
+  | "population" | "households" | "radius_population" | "age" | "density" | "activity" | "similar" | "low_competition" | "bus_access" | "budget";
 
 export interface FactStatus {
   status: DataStatus;
@@ -46,6 +46,14 @@ const OSM = {
 
 const BASE: Record<FactKey, Omit<FactStatus, "note"> & { note?: string | null }> = {
   population: { status: "source", ...NSO },
+  radius_population: {
+    status: "modeled", source: "WorldPop 2025 (100 м)", as_of: "2025 он", url: "https://hub.worldpop.org/geodata/summary?id=74415",
+    note: "Хиймэл дагуул, барилгын байршлаас загвараар тооцсон. Дүүргийн түвшинд ҮСХ-тай ±10% орчим таардаг; жижиг талбайд зөрүү их байж болно.",
+  },
+  age: {
+    status: "source", source: "ҮСХ (1212.mn), DT_NSO_0300_067V2", as_of: "2025 он",
+    url: "https://data.1212.mn/pxweb/mn/NSO/NSO__Population%2C%20household__1_Population%2C%20household/DT_NSO_0300_067V2.px/",
+  },
   households: { status: "source", ...NSO },
   density: {
     status: "modeled", source: "ҮСХ өрх ÷ хорооны талбай", as_of: "2025 он", url: NSO.url,
