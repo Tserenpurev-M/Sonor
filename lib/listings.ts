@@ -97,8 +97,9 @@ const UNEGUI_CATEGORY: Record<ListingType, string> = {
   retail: "hudaldaa-jlchilgeenij-talbaj-treesllne/",
 };
 
-// unegui.mn-ийн хорооны хаяг дүүрэг бүрт өөр бичигдэнэ. Доорх хэв маягийг хайлтын системийн
-// индекс дэх unegui.mn-ийн бодит URL-аас авсан (2026-12-09). Налайх, Багахангайнх олдоогүй → хотын хайлт.
+// unegui.mn-ийн хорооны хаяг дүүрэг бүрт өөр бичигдэнэ. Хэв маягийг хайлтын системийн индексээс авч (2026-12-09),
+// 2026-12-10-нд Chrome дээр гараар шалгасан: SBD-9, CHD-2, BGD-16, KHUD-18, SKHD-38, BN-3 хоёр ангиллаар зөв хороо,
+// зөв ангилал, зарын байршил бүгд тухайн хороонх. Бусад хороо нь ижил хэв маягтай гэж үзсэн (бүгдийг шалгаагүй).
 const KHOROO_SLUG: Record<string, (n: number) => string> = {
   SBD: (n) => `sukhbaatar-khoroo-${n}`,
   CHD: (n) => `chingeltey-khoroo-${n}`,
@@ -106,19 +107,32 @@ const KHOROO_SLUG: Record<string, (n: number) => string> = {
   BGD: (n) => `bayangol-horoo-${n}`,
   KHUD: (n) => `han-uul-horoo-${n}`,
   SKHD: (n) => `songinohajrhan-horoo-${n}`,
-  BZD: (n) => `bayanz%D2%AFrh-horoo-${n}`,
 };
+// Баянзүрх: хорооны хаяг жигд биш («bayanzүrh-horoo-N» нь шүүлтгүй «Бүх зарууд» нээдэг; «10horoo» ч мөн).
+// unegui-ийн өөрийн хуудсанд «Баянзүрх, Хороо N» гэж харагдсан, эсвэл шалгаж баталсан хаягууд л; бусад нь дүүрэг бүхэлдээ.
+const BZD_VERIFIED: Record<number, string> = {
+  4: "4horoo", 10: "bayanzurh10horoo", 13: "13horoo", 14: "14horoo", 25: "25horoo", 26: "26horoo", 36: "36horoo", 42: "42horoo",
+};
+const DISTRICT_SLUG: Record<string, { slug: string; name: string }> = { BZD: { slug: "bayanzrh", name: "Баянзүрх" } };
+/** «ulan-bator» нь unegui дээр Сүхбаатар ДҮҮРЭГ — хот бүхэлдээ нь «ulaanbaatar» (2026-12-10 шалгасан). */
+const CITY_SLUG = "ulaanbaatar";
 
-export interface UneguiLink { url: string; scope: "khoroo" | "city"; label: string }
+export interface UneguiLink { url: string; scope: "khoroo" | "district" | "city"; label: string; caption: string }
 
-/** Тухайн хорооны (эсвэл хотын) түрээсийн зарын хайлт unegui.mn дээр. */
+/** Тухайн хорооны (баталгаатай хаяггүй бол дүүргийн, эсвэл хотын) түрээсийн зарын хайлт unegui.mn дээр. */
 export function uneguiSearchUrl(type: ListingType | "all", khoroo: { id: string; name: string } | null): UneguiLink {
   const cat = type === "all" ? "" : UNEGUI_CATEGORY[type];
   const what = type === "all" ? "түрээсийн зар" : `${LISTING_TYPE_LABEL[type].toLowerCase()}`;
   const m = khoroo ? /^([A-Z]+)-(\d+)$/.exec(khoroo.id) : null;
-  const slug = m && KHOROO_SLUG[m[1]] ? KHOROO_SLUG[m[1]](Number(m[2])) : null;
-  if (khoroo && slug) return { url: `${UNEGUI_RENT}${cat}${slug}/`, scope: "khoroo", label: `${khoroo.name}: unegui.mn дээрх бүх ${what}` };
-  return { url: `${UNEGUI_RENT}${cat}ulan-bator/`, scope: "city", label: `Улаанбаатар: unegui.mn дээрх бүх ${what}` };
+  const d = m?.[1], n = m ? Number(m[2]) : NaN;
+  const slug = d && KHOROO_SLUG[d] ? KHOROO_SLUG[d](n) : d === "BZD" ? BZD_VERIFIED[n] ?? null : null;
+  if (khoroo && slug)
+    return { url: `${UNEGUI_RENT}${cat}${slug}/`, scope: "khoroo", label: `${khoroo.name}: unegui.mn дээрх бүх ${what}`, caption: `${khoroo.name} · идэвхтэй ${what} · unegui.mn` };
+  const dist = d ? DISTRICT_SLUG[d] : undefined;
+  if (dist)
+    return { url: `${UNEGUI_RENT}${cat}${dist.slug}/`, scope: "district", label: `${dist.name} дүүрэг: unegui.mn дээрх бүх ${what}`,
+      caption: `${dist.name} дүүрэг бүхэлдээ · ${what} · unegui.mn (энэ хорооны шүүлт тэнд алга)` };
+  return { url: `${UNEGUI_RENT}${cat}${CITY_SLUG}/`, scope: "city", label: `Улаанбаатар: unegui.mn дээрх бүх ${what}`, caption: `Улаанбаатар бүхэлдээ · ${what} · unegui.mn` };
 }
 
 /** Зар дээр дарахад очих хаяг: зарын өөрийн хуудас, байхгүй бол тухайн газрын хайлт. */

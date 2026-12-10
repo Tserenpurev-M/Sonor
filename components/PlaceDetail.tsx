@@ -11,7 +11,7 @@ import { dist, num, radiusLabel } from "@/lib/format";
 import { accuracyLabel } from "@/lib/geolocate";
 import { POI_KINDS } from "@/lib/types";
 import { ZONE_LABEL, type Fit, type KhorooFacts } from "@/lib/fit";
-import { listingHref, priceLabel, uneguiSearchUrl, LISTING_TYPE_LABEL, type ListingType, type ListingWithFacts } from "@/lib/listings";
+import { listingHref, priceLabel, uneguiSearchUrl, type ListingType, type ListingWithFacts } from "@/lib/listings";
 import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
 import { BreakEvenCard, FactTag, StatusLegend } from "./evidence-ui";
 import { whyLine } from "@/lib/why";
@@ -195,7 +195,6 @@ function RentCta({ a, type, items, onFocus }: {
   a: LocationAnalysis; type: ListingType | "all"; items: (ListingWithFacts & { distance_m: number })[]; onFocus: (id: string) => void;
 }) {
   const link = uneguiSearchUrl(type, a.khoroo);
-  const what = type === "all" ? "түрээсийн зар" : LISTING_TYPE_LABEL[type].toLowerCase();
   return (
     <section aria-label="Түрээсийн зар">
       <a href={link.url} target="_blank" rel="noopener noreferrer"
@@ -203,7 +202,7 @@ function RentCta({ a, type, items, onFocus }: {
         <span>
           <span className="block text-base font-black leading-tight">Энд түрээсийн зар үзэх</span>
           <span className="block text-xs text-amber-50">
-            {link.scope === "khoroo" ? `${a.khoroo?.name} · идэвхтэй ${what} · unegui.mn` : `Улаанбаатар · ${what} · unegui.mn`}
+            {link.caption}
           </span>
         </span>
         <span className="text-2xl" aria-hidden>↗</span>

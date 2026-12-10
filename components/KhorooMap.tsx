@@ -3,12 +3,13 @@
 // Газрын зураг: төвийг сахисан хорооны хил (албан бус), сонгосон А/Б цэг, радиус, радиус доторх OSM цэгүүд.
 // Оноо, эрэмбийн өнгө, «шилдэг 10» тэмдэг БАЙХГҮЙ.
 
-import { useEffect, useMemo, useRef } from "react";
-import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { Feature, FeatureCollection } from "geojson";
 import { divIcon, type CircleMarker as LCircleMarker, type GeoJSON as LGeoJSON, type Layer, type Marker as LMarker, type Path, type PathOptions } from "leaflet";
 import type { LocationAnalysis, NearbyPoi } from "@/lib/analysis";
 import type { Side } from "@/lib/compare";
+import { spreadPins } from "@/lib/spreadPins";
 import { POI_GROUP, POI_LABEL } from "@/lib/businessTypes";
 import { GROUP_COLOR, SIDE_COLOR, dist } from "@/lib/format";
 import { fitColor, fitTextColor, type Fit } from "@/lib/fit";
@@ -140,10 +141,7 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
         />
         {cur && <Circle center={[cur.lat, cur.lng]} radius={radius} pathOptions={{ color: SIDE_COLOR[active], weight: 1.5, fillOpacity: 0.05, dashArray: "4 4" }} interactive={false} />}
         {records.map((p) => <PoiDot key={p.record_id} p={p} same={same.has(p.category)} focused={p.record_id === focusPoi} />)}
-        {!detail && topPlaces.map((t) => (
-          <Marker key={t.id} position={[t.lat, t.lng]} icon={numIcon(t.n, fitTotals.get(t.id)?.total ?? null)} zIndexOffset={800}
-            eventHandlers={{ click: () => onSelectKhoroo(t.id) }} />
-        ))}
+        {!detail && <TopPins places={topPlaces} fitTotals={fitTotals} onSelect={onSelectKhoroo} />}
         {listings.map((l) => <RentPin key={l.id} l={l} focused={l.id === focusListing} onPick={onPick} />)}
         {(["A", "B"] as const).map((s) => {
           const l = locations[s];
@@ -187,6 +185,39 @@ function PoiDot({ p, same, focused }: { p: NearbyPoi; same: boolean; focused: bo
     </CircleMarker>
   );
 }
+
+/** Дугаартай тэмдгүүд: ойрхон хороодынх давхцахгүйгээр сэнс шиг дэлгэгдэж, бодит цэг рүүгээ зураасаар холбогдоно.
+ *  Томруулах бүрт дахин тооцно — ойртуулахад тэмдэг жинхэнэ байрандаа буцна. */
+function TopPins({ places, fitTotals, onSelect }: { places: Props["topPlaces"]; fitTotals: Props["fitTotals"]; onSelect: (id: string) => void }) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  const shown = useMemo(() => {
+    const px = places.map((t) => map.project([t.lat, t.lng], zoom));
+    const out = spreadPins(px.map((q) => ({ x: q.x, y: q.y })), PIN_GAP);
+    return places.map((t, i) => {
+      const moved = out[i].x !== px[i].x || out[i].y !== px[i].y;
+      const ll = moved ? map.unproject([out[i].x, out[i].y], zoom) : null;
+      return { ...t, pos: ll ? ([ll.lat, ll.lng] as [number, number]) : ([t.lat, t.lng] as [number, number]), moved };
+    });
+  }, [places, zoom, map]);
+  return (
+    <>
+      {shown.filter((t) => t.moved).map((t) => (
+        <Polyline key={`l-${t.id}`} positions={[[t.lat, t.lng], t.pos]} pathOptions={{ color: "#0f172a", weight: 1.2, opacity: 0.6 }} interactive={false} />
+      ))}
+      {shown.filter((t) => t.moved).map((t) => (
+        <CircleMarker key={`d-${t.id}`} center={[t.lat, t.lng]} radius={2.5} pathOptions={{ color: "#0f172a", weight: 1, fillColor: "#ffffff", fillOpacity: 1 }} interactive={false} />
+      ))}
+      {shown.map((t) => (
+        <Marker key={t.id} position={t.pos} icon={numIcon(t.n, fitTotals.get(t.id)?.total ?? null)} zIndexOffset={800 - t.n}
+          title={`${t.n}-р газар`} eventHandlers={{ click: () => onSelect(t.id) }} />
+      ))}
+    </>
+  );
+}
+
+const PIN_GAP = 30; // тэмдгийн диаметр (26 px) + хүрээ
 
 const numIcon = (n: number, total: number | null) =>
   divIcon({

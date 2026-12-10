@@ -61,8 +61,27 @@ test("unegui search link uses the district's khoroo slug, city fallback otherwis
     "https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/hudaldaa-jlchilgeenij-talbaj-treesllne/songinohajrhan-horoo-38/");
   const nal = uneguiSearchUrl("retail", { id: "NAL-01", name: "x" });
   assert.equal(nal.scope, "city");
-  assert.match(nal.url, /ulan-bator\/$/);
-  assert.equal(uneguiSearchUrl("all", null).url, "https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/ulan-bator/");
+  assert.match(nal.url, /\/ulaanbaatar\/$/);
+  assert.equal(uneguiSearchUrl("all", null).url, "https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/ulaanbaatar/");
+});
+
+// 2026-12-10 unegui дээр гараар шалгасан (Chrome): «ulan-bator» нь хот биш, Сүхбаатар ДҮҮРГИЙГ нээдэг;
+// Баянзүрхийн «bayanzүrh-horoo-N» нь шүүлтгүй «Бүх зарууд» нээдэг; хорооны хаяг нь жигд биш (26horoo, bayanzurh10horoo).
+test("Bayanzurkh: verified khoroo slugs only, otherwise the whole district — never an unfiltered page", () => {
+  const z26 = uneguiSearchUrl("office", { id: "BZD-26", name: "x" });
+  assert.equal(z26.url, "https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/azhlyin-bajroffis/26horoo/");
+  assert.equal(z26.scope, "khoroo");
+  assert.match(uneguiSearchUrl("office", { id: "BZD-10", name: "x" }).url, /\/bayanzurh10horoo\/$/);
+  const z5 = uneguiSearchUrl("retail", { id: "BZD-05", name: "x" });
+  assert.equal(z5.url, "https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/hudaldaa-jlchilgeenij-talbaj-treesllne/bayanzrh/");
+  assert.equal(z5.scope, "district");
+  for (let n = 1; n <= 43; n++) assert.doesNotMatch(uneguiSearchUrl("office", { id: `BZD-${n}`, name: "x" }).url, /bayanz%D2%AFrh-horoo|ulan-bator/);
+});
+
+test("the button caption says honestly how wide the unegui search is", () => {
+  assert.match(uneguiSearchUrl("office", { id: "SBD-09", name: "Сүхбаатар, 9-р хороо" }).caption, /^Сүхбаатар, 9-р хороо · /);
+  assert.match(uneguiSearchUrl("office", { id: "BZD-05", name: "Баянзүрх, 5-р хороо" }).caption, /Баянзүрх дүүрэг бүхэлдээ/);
+  assert.match(uneguiSearchUrl("office", { id: "NAL-01", name: "Налайх, 1-р хороо" }).caption, /^Улаанбаатар бүхэлдээ/);
 });
 
 test("listing without its own URL jumps to the unegui area search", () => {
