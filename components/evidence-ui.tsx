@@ -33,10 +33,10 @@ export function FactTag({ k, value, align = "left" }: { k: FactKey | "calculator
     return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc); };
   }, [open]);
   return (
-    <span ref={ref} className="relative inline-block align-middle">
+    <span ref={ref} className="relative inline-block max-w-full align-middle">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
         aria-label={`${b.label} — энэ тоо юу гэсэн үг вэ?`}
-        className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold ring-1 whitespace-nowrap ${BADGE_STYLE[b.kind]}`}>
+        className={`inline-flex min-h-6 max-w-full items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold ring-1 whitespace-nowrap max-[340px]:whitespace-normal max-[340px]:text-[10px] ${BADGE_STYLE[b.kind]}`}>
         <span aria-hidden>{b.icon}</span>{b.label}<span aria-hidden className="opacity-60">ⓘ</span>
       </button>
       {open && (

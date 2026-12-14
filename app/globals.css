@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --animate-fade-in: fade-in 0.35s ease-out both;
   --animate-slide-up: slide-up 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-slide-in: slide-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -21,7 +21,7 @@ html { scroll-behavior: smooth; }
 }
 
 .leaflet-container {
-  font-family: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
 }
 .leaflet-tooltip.khoroo-tip {
   border: 0; border-radius: 10px; padding: 8px 10px;
@@ -33,20 +33,20 @@ html { scroll-behavior: smooth; }
 /* Байршил А / Б тэмдэг (эрэмбэ биш) */
 .side-pin {
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9999px;
-  color: #fff; font: 800 13px/1 var(--font-nunito), sans-serif;
+  color: #fff; font: 800 13px/1 var(--font-montserrat), sans-serif;
   border: 2px solid #fff; box-shadow: 0 2px 6px rgb(15 23 42 / 0.35);
 }
 .side-pin.is-active { outline: 3px solid rgb(15 23 42 / 0.25); }
 
 .num-pin {
   display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9999px;
-  font: 900 12px/1 var(--font-nunito), sans-serif; border: 2px solid #fff;
+  font: 900 12px/1 var(--font-montserrat), sans-serif; border: 2px solid #fff;
   box-shadow: 0 2px 6px rgb(15 23 42 / 0.4); cursor: pointer;
 }
 /* unegui.mn түрээсийн зарын цэг */
 .rent-pin {
   display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
-  background: #b45309; color: #fff; font: 800 13px/1 var(--font-nunito), sans-serif;
+  background: #b45309; color: #fff; font: 800 13px/1 var(--font-montserrat), sans-serif;
   border: 2px solid #fff; box-shadow: 0 2px 6px rgb(15 23 42 / 0.35);
 }
 .rent-pin.is-approx { background: #d97706; border-style: dashed; }

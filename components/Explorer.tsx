@@ -220,7 +220,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             detail={!!focus}
           />
           <button type="button" onClick={() => setMapBig((b) => !b)} aria-expanded={mapBig}
-            className="absolute top-2 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold shadow ring-1 ring-slate-300 lg:hidden">
+            className="absolute top-2.5 left-14 z-[1000] rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold shadow ring-1 ring-slate-300 lg:hidden">
             {mapBig ? "▲ Зургийг жижигрүүлэх" : "▼ Зургийг томруулах"}
           </button>
         </section>
@@ -233,13 +233,15 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-bold text-slate-500">Нээх бизнес</div>
                 <select aria-label="Бизнесийн төрөл" value={businessType} onChange={(e) => chooseBusiness(e.target.value)}
-                  className="-ml-1 w-full truncate rounded-lg bg-transparent px-1 py-0.5 text-base font-black hover:bg-slate-100">
+                  className="-ml-1 w-full truncate rounded-lg bg-transparent px-1 py-0.5 text-[15px] font-black hover:bg-slate-100 sm:text-base">
                   {BUSINESS_TYPES.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
                 </select>
               </div>
               <button type="button" onClick={() => setPrioOpen((o) => !o)} aria-expanded={prioOpen}
+                aria-label="Юу чухал вэ?"
                 className={`shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold ring-1 transition ${prioOpen ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-300 hover:bg-slate-50"}`}>
-                ⚙ Юу чухал вэ?
+                {/* Утсан дээр зөвхөн тэмдэг — бизнесийн урт нэр («Жижиглэн худалдаа») багтана */}
+                ⚙<span className="hidden sm:inline"> Юу чухал вэ?</span>
               </button>
             </div>
             {!prioOpen && <p className="mt-1 truncate text-[11px] text-slate-500">{prioSummary}</p>}
