@@ -6,7 +6,7 @@
 // Оноо = хэрэглэгчийн «Юу чухал вэ?» жингээр 204 хороотой харьцуулсан ил тод дундаж (lib/fit.ts).
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getBusinessType, BUSINESS_TYPES } from "@/lib/businessTypes";
 import type { LocationAnalysis, Radius } from "@/lib/analysis";
 import { GEO_MESSAGE, locateOnce, type GeoStatus } from "@/lib/geolocate";
@@ -21,6 +21,7 @@ import MethodDialog, { type ZoneStats } from "./MethodDialog";
 import { PRIORITY_LABEL, WeightControls } from "./fit-ui";
 import type { ReportRequest } from "./ReportPanel";
 import { competitionThresholds } from "@/lib/why";
+import { GAP_WEIGHTS, gapEligible, modeAvailable, type ListMode } from "@/lib/modes";
 import type { MapKhoroo } from "./KhorooMap";
 
 const KhorooMap = dynamic(() => import("./KhorooMap"), {
@@ -40,6 +41,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const [businessType, setBusinessType] = useState<string | null>(null);
   const [weights, setWeights] = useState<Record<FitKey, Weight>>(() => startWeights(null));
   const [prioOpen, setPrioOpen] = useState(false);
+  const [mode, setMode] = useState<ListMode>("cluster");
   const [radius, setRadius] = useState<Radius>(1000);
   const [focus, setFocus] = useState<Selection | null>(null);
   const [pinned, setPinned] = useState<Selection | null>(null);
@@ -76,10 +78,10 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
     if (!rows) return null;
     return rows
       .map((f) => ({ f, fit: fitById.get(f.id)! }))
-      .filter((x) => x.fit.total != null)
+      .filter((x) => x.fit.total != null && (mode !== "gap" || gapEligible(x.f, thresholds)))
       .sort((a, b) => b.fit.total! - a.fit.total! || a.f.id.localeCompare(b.f.id))
       .map((x, i) => ({ ...x, n: i + 1 }));
-  }, [rows, fitById]);
+  }, [rows, fitById, mode, thresholds]);
   const khorooById = useMemo(() => new Map(khoroos.map((k) => [k.id, k])), [khoroos]);
   // Дугаартай тэмдэг ба сонголт хорооны «гол цэг» дээр — оноо тэндээс 1 км-ээр бодогддог
   const topPlaces = (ranked ?? []).slice(0, shown).map((r) => ({ id: r.f.id, lat: r.f.anchor.lat, lng: r.f.anchor.lng, n: r.n }));
@@ -135,6 +137,14 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
     if (window.matchMedia("(max-width: 1023px)").matches) document.getElementById("map-section")?.scrollIntoView({ behavior: "smooth" });
   };
   const open = (s: Selection) => { setFocusPoi(null); setFocusListing(null); setFocus(s); scrollTop(); };
+  // Хоёр дахь газар нээгдэхэд харьцуулалт руу гүйлгэнэ (хуудасны доор нуугдаж байсан)
+  const scrolledFor = useRef<Selection | null>(null);
+  useEffect(() => {
+    if (!pinned || !focus || !pinnedA || !focusA || scrolledFor.current === focus) return;
+    scrolledFor.current = focus; // нэг газарт нэг л удаа (радиус солиход дахин гүйлгэхгүй)
+    const t = setTimeout(() => document.getElementById("compare")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    return () => clearTimeout(t);
+  }, [pinned, focus, pinnedA, focusA]);
   const selectKhoroo = (id: string) => {
     const a = factsById.get(id)?.anchor ?? khorooById.get(id);
     if (a) { setRadius(1000); open({ lat: a.lat, lng: a.lng, khorooId: id, via: "list" }); }
@@ -153,15 +163,16 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   };
   const pin = () => { if (focus) { setPinned(focus); setFocus(null); scrollTop(); } };
   const home = () => { setBusinessType(null); setFocus(null); setPinned(null); setShown(PAGE); };
-  const chooseBusiness = (id: string) => { setBusinessType(id); setWeights(startWeights(id)); setFocus(null); setShown(PAGE); };
+  const chooseBusiness = (id: string) => { setBusinessType(id); setWeights(startWeights(id)); setMode("cluster"); setFocus(null); setShown(PAGE); };
+  const chooseMode = (m: ListMode) => { setMode(m); setWeights(m === "gap" ? { ...GAP_WEIGHTS } : startWeights(businessType)); setShown(PAGE); };
 
   const nearbyListings = focus ? listingsNear(listings, focus.lat, focus.lng, radius) : [];
   const report: ReportRequest | null = focus
-    ? { locations: [focus, ...(pinned ? [pinned] : [])].map((s) => ({ lat: s.lat, lng: s.lng, khorooId: s.khorooId })), radius, businessType }
+    ? { locations: [...(pinned ? [pinned] : []), focus].map((s) => ({ lat: s.lat, lng: s.lng, khorooId: s.khorooId })), radius, businessType }
     : null;
   const fitOfAnalysis = (x: LocationAnalysis | null) => (x?.khoroo ? fitById.get(x.khoroo.id) ?? null : null);
   // Энэ бизнест хамаарах үзүүлэлтүүд (загвар хангалтгүй, ангилал алга бол харуулахгүй)
-  const prioKeys = PRIORITY_KEYS.filter((k) => (k !== "low_competition" || bt?.sameCategoryKinds.length) && (k !== "similar" || model?.usable));
+  const prioKeys = PRIORITY_KEYS.filter((k) => (k !== "low_competition" || bt?.sameCategoryKinds.length) && (k !== "similar" || (model?.usable && businessType !== "other")));
   const prioSummary = prioKeys.map((k) => `${PRIORITY_LABEL[k].replace(/ байх$/, "")}: ${WEIGHT_LABEL[weights[k]].toLowerCase()}`).join(" · ");
 
   if (!businessType) {
@@ -183,11 +194,15 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
         <section id="map-section" className={`relative order-1 lg:order-2 lg:h-full transition-[height] ${mapBig ? "h-[70vh]" : "h-[30vh] min-h-[220px]"} lg:min-h-[300px]`} aria-label="Улаанбаатарын газрын зураг">
           <KhorooMap
             khoroos={khoroos}
-            locations={{
+            // Эхэлж сонгосон (хадгалсан) газар үргэлж «А», хоёр дахь нь «Б» — шошго солигдохгүй (аудит 12-14)
+            locations={pinned ? {
+              A: { lat: pinned.lat, lng: pinned.lng, analysis: pinnedA },
+              B: focus ? { lat: focus.lat, lng: focus.lng, analysis: focusA } : null,
+            } : {
               A: focus ? { lat: focus.lat, lng: focus.lng, analysis: focusA } : null,
-              B: pinned ? { lat: pinned.lat, lng: pinned.lng, analysis: pinnedA } : null,
+              B: null,
             }}
-            active="A"
+            active={pinned && focus ? "B" : "A"}
             radius={radius}
             sameKinds={bt?.sameCategoryKinds ?? []}
             focusPoi={focusPoi}
@@ -275,10 +290,12 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               onShowMore={() => setShown((n) => n + PAGE)}
               onMethod={() => setMethodOpen(true)}
               thresholds={thresholds}
+              mode={mode}
+              onMode={modeAvailable(bt?.sameCategoryKinds) ? chooseMode : null}
             />
           )}
-          <footer className="px-4 pb-6 pt-2 text-center text-[11px] text-slate-400">
-            ҮСХ (CC BY 4.0) · © OpenStreetMap contributors · unegui.mn (холбоос) ·{" "}
+          <footer className="px-4 pb-6 pt-2 text-center text-[11px] text-slate-500">
+            ҮСХ (CC BY 4.0) · WorldPop (CC BY 4.0) · © OpenStreetMap contributors · unegui.mn (холбоос) ·{" "}
             <button type="button" onClick={() => setSourcesOpen(true)} className="inline-block py-2 underline">Мэдээлэл хаанаас вэ?</button>
           </footer>
         </aside>

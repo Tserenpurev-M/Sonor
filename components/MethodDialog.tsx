@@ -156,7 +156,7 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
             </div>
             <p className={`mt-3 rounded-xl p-3 text-xs ${model.usable ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
               {model.usable
-                ? `AUC ${model.auc.toFixed(2)} ≥ ${MIN_AUC} тул оноонд ашиглана. Газар бүрийн магадлалд bootstrap (300 дахин) 90% интервал бий — дэлгэрэнгүй дээр харагдана.`
+                ? `AUC ${model.auc.toFixed(2)} ≥ ${MIN_AUC} тул оноонд ашиглана. Газар бүрийн магадлалын тогтвортой байдлыг bootstrap (300 дахин) 90% интервалаар шалгасан. Энгийн хэрэглэгчийг төөрөгдүүлэхгүйн тулд интервалыг дэлгэрэнгүйд харуулдаггүй.`
                 : `AUC ${model.auc.toFixed(2)} < ${MIN_AUC}: загвар санамсаргүй таамаглалаас хангалттай илүү биш тул энэ бизнест оноонд ОРУУЛААГҮЙ.`}
             </p>
           </section>

@@ -36,15 +36,26 @@ export default function SourcesDialog({ open, onClose }: { open: boolean; onClos
               <b>{s.label}</b>
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${BADGE[s.verification_status].c}`}>{BADGE[s.verification_status].t}</span>
             </div>
-            <p className="mt-1 text-xs text-slate-600">{s.source_name ?? "Эх сурвалж байхгүй"}{s.data_period?.label ? ` · ${s.data_period.label}` : ""}</p>
-            {s.license && <p className="text-[11px] text-slate-500">{s.license_url ? <a className="underline" href={s.license_url} target="_blank" rel="noreferrer">{s.license}</a> : s.license}</p>}
-            <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600">{s.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
+            <p className="mt-1 text-sm text-slate-700">{s.summary}</p>
+            {s.source_name && (
+              <p className="mt-1 text-xs text-slate-600">
+                {s.source_url ? <a className="underline" href={s.source_url} target="_blank" rel="noreferrer">{s.source_name}</a> : s.source_name}
+                {s.data_period?.label ? ` · ${s.data_period.label}` : ""}
+                {s.license && <> · {s.license_url ? <a className="underline" href={s.license_url} target="_blank" rel="noreferrer">{s.license}</a> : s.license}</>}
+              </p>
+            )}
+            {s.limitations.length > 0 && (
+              <details className="mt-1.5">
+                <summary className="cursor-pointer py-1 text-xs font-bold text-sky-700">Хязгаарлалт, техникийн дэлгэрэнгүй</summary>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600">{s.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
+              </details>
+            )}
           </div>
         ))}
       </div>
       <p className="px-5 pb-5 text-xs text-slate-500">
         Оноо = таны «Юу чухал вэ?» тохиргоогоор үзүүлэлтүүдийг 204 хороотой харьцуулсан жигнэсэн дундаж. Хүний урсгал, орлого, борлуулалтыг таамаглаагүй.
-        ҮСХ энэ бүтээгдэхүүнийг дэмжээгүй. Газрын зураг © OpenStreetMap contributors.
+        ҮСХ энэ бүтээгдэхүүнийг дэмжээгүй. Газрын зураг © OpenStreetMap contributors. Хүн амын зураг © WorldPop (CC BY 4.0).
       </p>
     </dialog>
   );

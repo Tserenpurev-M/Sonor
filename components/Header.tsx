@@ -9,7 +9,7 @@ export default function Header({ onHome, onSources }: { onHome: () => void; onSo
         </span>
       </button>
       <button type="button" onClick={onSources} className="rounded-full px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50">
-        ⓘ <span className="hidden sm:inline">Мэдээлэл хаанаас вэ?</span><span className="sm:hidden">Эх сурвалж</span>
+        ⓘ Мэдээлэл хаанаас вэ?
       </button>
     </header>
   );

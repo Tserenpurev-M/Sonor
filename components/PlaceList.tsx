@@ -6,6 +6,7 @@ import { getBusinessType } from "@/lib/businessTypes";
 import { num } from "@/lib/format";
 import type { Fit, KhorooFacts } from "@/lib/fit";
 import { competitionAlert, strongestReason, type CompetitionThresholds } from "@/lib/why";
+import type { ListMode } from "@/lib/modes";
 import { FitBadge, ZoneTag } from "./fit-ui";
 
 export interface RankedPlace { f: KhorooFacts; fit: Fit; n: number }
@@ -24,6 +25,9 @@ interface Props {
   onShowMore: () => void;
   onMethod: () => void;
   thresholds: CompetitionThresholds;
+  mode: ListMode;
+  /** null = энэ бизнест горим сонгох боломжгүй (өрсөлдөөний мэдээлэлгүй). */
+  onMode: ((m: ListMode) => void) | null;
 }
 
 export default function PlaceList(p: Props) {
@@ -35,7 +39,7 @@ export default function PlaceList(p: Props) {
       {p.pinnedName && (
         <div className="mb-3 flex items-start gap-2 rounded-xl bg-pink-50 p-3 text-sm ring-1 ring-pink-200" role="status">
           <span aria-hidden>⇄</span>
-          <span className="flex-1"><b>{p.pinnedName}</b>-тэй харьцуулах газраа жагсаалт эсвэл газрын зургаас сонгоно уу.</span>
+          <span className="flex-1">А: <b>{p.pinnedName}</b>. Харьцуулах хоёр дахь газраа (Б) жагсаалт эсвэл газрын зургаас сонгоно уу.</span>
           <button type="button" onClick={p.onUnpin} className="text-xs font-bold text-pink-700 underline">Болих</button>
         </div>
       )}
@@ -45,6 +49,22 @@ export default function PlaceList(p: Props) {
         {bt ? <>{bt.icon} {bt.label}-д</> : "Таны бизнест"} тохирох байдлаар Улаанбаатарын 204 хороог эрэмбэлэв. Дарж дэлгэрэнгүйг үзнэ.{" "}
         <button type="button" onClick={p.onMethod} className="font-bold text-sky-700 underline hover:text-sky-900">📊 Оноо хэрхэн бодогддог вэ?</button>
       </p>
+
+      {p.onMode && (
+        <div className="mt-3">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Жагсаалтын горим">
+            {([["cluster", "🏙 Ижил бизнес төвлөрсөн"], ["gap", "💎 Өрсөлдөөн багатай"]] as const).map(([m, t]) => (
+              <button key={m} type="button" aria-pressed={p.mode === m} onClick={() => p.onMode!(m)}
+                className={`rounded-lg px-2 py-2 text-xs font-extrabold transition ${p.mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>{t}</button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-slate-600">
+            {p.mode === "cluster"
+              ? "Ийм бизнес аль хэдийн олон байгаа, худалдаа идэвхтэй газрууд. Эрэлт нь батлагдсан ч өрсөлдөөн их байж болно."
+              : <>Хүн олон амьдардаг ч {bt?.label.toLowerCase() ?? "ижил төрлийн газар"} бүсийнхээ бусад хорооноос олон биш газрууд. «0» нь газрын зурагт бүртгэгдээгүй гэсэн үг байж болно — яагаад цөөн байгааг газар дээр нь шалгаарай.</>}
+          </p>
+        </div>
+      )}
 
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={p.onLocate} disabled={p.locating}

@@ -72,6 +72,27 @@ export default function PlaceDetail(p: Props) {
 
           <KhorooNotice a={a} onChoose={p.onChooseKhoroo} />
 
+          {p.pinned && (
+            <section id="compare" className="scroll-mt-4 rounded-2xl bg-pink-50/50 p-3 ring-1 ring-pink-200" aria-label="Харьцуулалт">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-extrabold">⇄ Харьцуулалт</h3>
+                <button type="button" onClick={p.onUnpin} className="text-xs font-bold text-pink-700 underline">Хаах</button>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-center">
+                <div className="rounded-xl bg-white p-2 ring-1 ring-slate-200">
+                  <div className="truncate text-xs font-bold text-slate-600">А · {p.pinned.name}</div>
+                  <div className="mt-1 flex justify-center"><FitBadge total={p.pinned.fit?.total ?? null} size="sm" /></div>
+                </div>
+                <div className="rounded-xl bg-white p-2 ring-1 ring-slate-200">
+                  <div className="truncate text-xs font-bold text-slate-600">Б · {a.khoroo?.name ?? "Энэ газар"}</div>
+                  <div className="mt-1 flex justify-center"><FitBadge total={p.fit?.total ?? null} size="sm" /></div>
+                </div>
+              </div>
+              {p.pinned.analysis ? <div className="mt-2"><ComparePanel a={p.pinned.analysis} b={a} embedded /></div>
+                : <div className="mt-2 h-16 animate-pulse rounded-xl bg-white" />}
+            </section>
+          )}
+
           {/* Утсан дээр түрээсийн товч эрт харагдана (аудит 12-14); desktop-д онооны доор */}
           <div className="lg:hidden"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
 
@@ -89,37 +110,17 @@ export default function PlaceDetail(p: Props) {
             </a>
           </div>
 
-          {p.pinned && (
-            <section className="rounded-2xl bg-pink-50/50 p-3 ring-1 ring-pink-200" aria-label="Харьцуулалт">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-extrabold">⇄ {p.pinned.name}-тэй харьцуулалт</h3>
-                <button type="button" onClick={p.onUnpin} className="text-xs font-bold text-pink-700 underline">Хаах</button>
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-center">
-                <div className="rounded-xl bg-white p-2 ring-1 ring-slate-200">
-                  <div className="truncate text-xs font-bold text-slate-600">{a.khoroo?.name ?? "Энэ газар"}</div>
-                  <div className="mt-1 flex justify-center"><FitBadge total={p.fit?.total ?? null} size="sm" /></div>
-                </div>
-                <div className="rounded-xl bg-white p-2 ring-1 ring-slate-200">
-                  <div className="truncate text-xs font-bold text-slate-600">{p.pinned.name}</div>
-                  <div className="mt-1 flex justify-center"><FitBadge total={p.pinned.fit?.total ?? null} size="sm" /></div>
-                </div>
-              </div>
-              {p.pinned.analysis ? <div className="mt-2"><ComparePanel a={a} b={p.pinned.analysis} embedded /></div>
-                : <div className="mt-2 h-16 animate-pulse rounded-xl bg-white" />}
-            </section>
-          )}
 
-          <BreakEvenCard />
+          <BreakEvenCard people1km={p.facts?.people_1km ?? null} placeName={a.khoroo?.name ?? null} />
 
-          <People a={a} />
+          <People a={a} people1km={p.facts?.people_1km ?? null} />
           <Nearby a={a} radius={p.radius} onRadius={p.onRadius} sameKinds={bt?.sameCategoryKinds ?? []} onFocus={p.onFocusPoi} />
 
           <div id="ai-report" className="scroll-mt-4"><ReportPanel request={p.report} embedded /></div>
 
           <StatusLegend />
 
-          <p className="text-[11px] leading-snug text-slate-400">
+          <p className="text-[11px] leading-snug text-slate-500">
             Хорооны хил албан бус. Ойр орчмын газрууд OpenStreetMap-д бүртгэгдсэн хэсэг нь л. Зай нь шулуун зай. Оноо нь таны шалгуурын харьцуулалт — ашиг, борлуулалтын баталгаа биш.
           </p>
         </div>
@@ -235,7 +236,7 @@ function RentCta({ a, type, items, onFocus }: {
   );
 }
 
-function People({ a }: { a: LocationAnalysis }) {
+function People({ a, people1km }: { a: LocationAnalysis; people1km: number | null }) {
   const ok = a.population.status === "verified";
   const age = a.population.age;
   if (!ok) return null;
@@ -276,7 +277,13 @@ function People({ a }: { a: LocationAnalysis }) {
               </ul>
             </div>
           )}
-          <p className="mt-1 text-[11px] text-slate-400">Үндэсний статистикийн хороо, 2025 он. Хорооны нийт тоо.</p>
+          <p className="mt-1 text-[11px] text-slate-500">Үндэсний статистикийн хороо, 2025 он. Хорооны хил доторх нийт тоо.</p>
+          {people1km != null && a.population.population != null && people1km > a.population.population * 1.5 && (
+            <p className="mt-1.5 rounded-xl bg-slate-100 p-2.5 text-xs text-slate-700">
+              Дээрх «1 км дотор ≈ {num(Math.round(people1km / 100) * 100)} хүн» яагаад {Math.round(people1km / a.population.population)} дахин их вэ?
+              1 км тойрог хөрш хороодыг хамардаг. Энэ хороонд {num(a.population.population)} хүн амьдардаг ч хажуугийн хороодын хүмүүс ч ойрхон байна.
+            </p>
+          )}
         </>
       )}
     </section>
@@ -329,7 +336,7 @@ function Nearby({ a, radius, onRadius, sameKinds, onFocus }: {
       {sameKinds.length > 0 && <p className="mt-1 text-[11px] text-slate-500">Цэнхэр хүрээтэй нь таны бизнестэй ижил төрлийн газрууд.</p>}
       {poi.records.length > 0 && (
         <button type="button" onClick={() => setOpen((o) => !o)} className="mt-1 inline-block py-2 text-xs font-bold text-sky-700 underline underline-offset-2">
-          {open ? "Нэрсийг нуух" : `Газруудын нэрийг харах (${poi.records.length})`}
+          {open ? "Нэрсийг нуух" : poi.records.length < poi.total ? `Хамгийн ойрын ${poi.records.length} газрын нэрийг харах (нийт ${num(poi.total)})` : `Газруудын нэрийг харах (${poi.records.length})`}
         </button>
       )}
       {open && (
@@ -339,7 +346,7 @@ function Nearby({ a, radius, onRadius, sameKinds, onFocus }: {
               <li key={r.record_id}>
                 <button type="button" onClick={() => onFocus(r.record_id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-slate-50">
                   <span className="min-w-0 flex-1">
-                    <span className={`block truncate ${r.name ? "font-semibold" : "italic text-slate-400"}`}>{r.name ?? "Нэр бүртгэгдээгүй"}</span>
+                    <span className={`block truncate ${r.name ? "font-semibold" : "italic text-slate-500"}`}>{r.name ?? "Нэр бүртгэгдээгүй"}</span>
                     <span className="block text-[11px] text-slate-500">{POI_LABEL[r.category]}</span>
                   </span>
                   <span className="shrink-0 text-xs tabular-nums text-slate-500">{dist(r.distance_m)}</span>

@@ -42,7 +42,8 @@ const START: Record<string, Record<FitKey, Weight>> = {
   restaurant:     { similar: 3, activity: 3, density: 2, bus_access: 2, low_competition: 1, budget: 2 },
   retail:         { similar: 2, activity: 2, density: 3, bus_access: 2, low_competition: 2, budget: 2 },
   office_service: { similar: 3, activity: 3, density: 1, bus_access: 3, low_competition: 1, budget: 2 },
-  other:          { similar: 2, activity: 3, density: 2, bus_access: 2, low_competition: 1, budget: 2 },
+  // «Бусад»: загвар нь «худалдаа олонтой газартай төстэй» = activity-ийн давхар → ашиглахгүй (аудит 12-14)
+  other:          { similar: 0, activity: 3, density: 2, bus_access: 2, low_competition: 1, budget: 2 },
 };
 export const START_WEIGHTS: Record<FitKey, Weight> = START.coffee;
 export function startWeights(businessId: string | null | undefined): Record<FitKey, Weight> {

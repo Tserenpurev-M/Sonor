@@ -71,7 +71,13 @@ export function StatusLegend() {
 }
 
 /** Хэрэглэгч өөрийн таамгаа оруулж, өдөрт хэдэн хүн хажуугаар өнгөрөх хэрэгтэйг харна. */
-export function BreakEvenCard() {
+/** 2 800 / 36 100 → «8%»; 1%-иас бага бол «1%-иас бага». */
+const shareOf = (part: number, whole: number) => {
+  const pct = (part / whole) * 100;
+  return pct < 1 ? "1%-иас бага" : `${pct < 10 ? Math.round(pct * 10) / 10 : Math.round(pct)}%`;
+};
+
+export function BreakEvenCard({ people1km = null, placeName = null }: { people1km?: number | null; placeName?: string | null }) {
   const [ticket, setTicket] = useState("");
   const [target, setTarget] = useState("");
   const [conv, setConv] = useState("");
@@ -105,6 +111,14 @@ export function BreakEvenCard() {
           <p className="mt-2 text-xs text-slate-700">
             Үүнээс <b>{num(r.transactions)}</b> нь худалдан авбал өдөрт <b>{num(r.daily)} ₮</b>, сард (30 хоног) <b>{num(r.monthly)} ₮</b>.
           </p>
+          {people1km != null && people1km > 0 && (
+            <p className="mt-2 border-t border-sky-200 pt-2 text-xs text-slate-700">
+              {placeName ? `${placeName}: 1` : "Энэ газрын 1"} км дотор ≈ <b>{num(Math.round(people1km / 100) * 100)}</b> хүн амьдардаг.
+              Өдөр бүр тэдний <b>{shareOf(r.footTraffic, people1km)}</b>-тай тэнцэх хүн таны хаалганы өмнүүр өнгөрөх хэрэгтэй.
+              {r.footTraffic > people1km * 0.2 && " Энэ нь их өндөр — зорилгоо эсвэл байршлаа дахин бодоорой."}
+              <span className="block text-slate-500">Оршин суугч бүр өнгөрдөггүй, ажилчид, зорчигчид ч өнгөрдөг тул зөвхөн жишиг.</span>
+            </p>
+          )}
         </div>
       )}
       {!r && !t.error && !g.error && !c.error && (ticket || target || conv) && (

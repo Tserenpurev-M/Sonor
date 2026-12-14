@@ -6,8 +6,10 @@ export type VerificationStatus = "verified" | "conditional" | "not_verified" | "
 export type LicenseStatus = "permitted" | "conditional" | "pending" | "restricted" | "unknown";
 
 export interface SourceMetadata {
-  layer: "population" | "poi" | "boundary" | "rental" | "listings" | "footfall";
+  layer: "population" | "worldpop" | "poi" | "boundary" | "rental" | "listings" | "footfall";
   label: string;                 // UI-д харагдах нэр
+  /** Хэрэглэгчид зориулсан нэг мөр (аудит 12-14: цонх дотоод тэмдэглэл шиг байсан). Техникийн хэсэг нь limitations. */
+  summary: string;
   source_name: string | null;
   source_url: string | null;
   source_version: string | null;
@@ -22,10 +24,11 @@ export interface SourceMetadata {
 
 export const POPULATION_SOURCE: SourceMetadata = {
   layer: "population",
-  label: "Хүн ам, өрхийн тоо",
+  label: "Хүн ам, өрх, нас",
+  summary: "Хороо бүрийн 2025 оны албан ёсны хүн ам, өрх, насны бүлэг. «Энэ хороонд … хүн» гэсэн тоо эндээс.",
   source_name: "Үндэсний статистикийн хороо (ҮСХ), 1212.mn нээлттэй API",
   source_url: "https://data.1212.mn/api/v1/mn/NSO/Population%2C%20household/1_Population%2C%20household/DT_NSO_0300_004V5.px",
-  source_version: "DT_NSO_0300_004V5 (хүн ам), DT_NSO_0300_006V5 (өрх)",
+  source_version: "DT_NSO_0300_004V5 (хүн ам), DT_NSO_0300_006V5 (өрх), DT_NSO_0300_067V2 (насны бүлэг)",
   // Анхны CSV таталтын event баталгаагүй (original_retrieved_at = null).
   // Доорх нь verification query-г татсан хугацаа (population-verification audit).
   retrieved_at: null,
@@ -43,12 +46,33 @@ export const POPULATION_SOURCE: SourceMetadata = {
   ],
 };
 
+export const WORLDPOP_SOURCE: SourceMetadata = {
+  layer: "worldpop",
+  label: "Ойр орчмын хүн ам (1 км дотор)",
+  summary: "100 м-ийн нүдээр тооцоолсон хүн амын зураг. «1 км дотор ≈ … хүн» болон онооны «хүн ам нягт» хэсэг эндээс.",
+  source_name: "WorldPop R2025A v1 (constrained, 100 м), University of Southampton",
+  source_url: "https://hub.worldpop.org/geodata/summary?id=74415",
+  source_version: "R2025A v1, DOI 10.5258/SOTON/WP00839",
+  retrieved_at: null,
+  data_period: { label: "2025 он", start: "2025-01-01", end: "2025-12-31" },
+  license: "CC BY 4.0",
+  license_url: "https://creativecommons.org/licenses/by/4.0/",
+  license_status: "permitted",
+  verification_status: "conditional",
+  limitations: [
+    "Тооллого биш, загвараар тооцоолсон ойролцоо тоо. Хотын нийт дүн ҮСХ-оос +0.6%, 9 дүүргийн 7 нь ±10% дотор (Чингэлтэй +18%).",
+    "Хороо бүрийн түвшинд зөрүү их (204-ийн 61 нь ±25%-иас их) — хорооны хил албан бус байгаатай холбоотой. Тиймээс зөвхөн цэгийн эргэн тойрны тойргийн тооцоонд ашигладаг.",
+    "1 км тойрог хөрш хороодыг хамардаг тул хорооны ҮСХ-ны тооноос хэд дахин их гарч болно.",
+  ],
+};
+
 /** Population verification query-ийн хугацаа — анхны татлагаас ТУСДАА. */
 export const POPULATION_VERIFICATION_QUERY_AT = "2026-12-05T16:04:47.173507Z";
 
 export const POI_SOURCE: SourceMetadata = {
   layer: "poi",
-  label: "Ойр орчмын газрууд (POI)",
+  label: "Ойр орчмын газрууд",
+  summary: "Нээлттэй газрын зураг (OpenStreetMap)-т бүртгэлтэй кафе, дэлгүүр, буудал зэрэг 7 407 газар. Бүх газар бүртгэгдээгүй.",
   source_name: "OpenStreetMap via Overpass",
   source_url: null,       // аль Overpass endpoint ашигласны log байхгүй
   source_version: null,
@@ -60,7 +84,7 @@ export const POI_SOURCE: SourceMetadata = {
   verification_status: "conditional",
   limitations: [
     "OSM-д сайн дурынхны бүртгэсэн, сонгосон 11 ангиллын 7,407 цэг. Улаанбаатарын бүх бизнес, байгууллагын бүрэн жагсаалт биш.",
-    "Татсан огноо, OSM хувилбар хадгалагдаагүй — хэр шинэ болохыг баталгаажуулах боломжгүй.",
+    "2026-12-05 гэхэд татаж апп-д оруулсан (git түүх). OSM-ийн яг хувилбар хадгалагдаагүй. Demo Day-ийн дараа дахин татаж огноог тэмдэглэнэ.",
     "617 цэг нэргүй (8.33%). Устгаагүй, «Нэргүй» гэж харуулна.",
     "Яг ижил координаттай 6 хос, 10 м доторх олон хос бий (audit: 483; бүрэн тооллогоор: 921). Давхардал гэж батлагдаагүй тул устгаагүй.",
     "Цэгийн тоо нь хүний урсгал, эрэлт, борлуулалтыг илэрхийлэхгүй. Ойр байгаа газар бүр өрсөлдөгч биш.",
@@ -70,6 +94,7 @@ export const POI_SOURCE: SourceMetadata = {
 export const BOUNDARY_SOURCE: SourceMetadata = {
   layer: "boundary",
   label: "Хорооны хил",
+  summary: "Олон нийтийн бэлтгэсэн, албан бус хил. Хоёр хорооны хил давхацсан цэгт апп хороог өөрөө сонгуулна.",
   source_name: "Tuvshin-Level/khoroo-map (олон нийтийн бэлтгэсэн, албан бус)",
   source_url: "https://raw.githubusercontent.com/Tuvshin-Level/khoroo-map/821ba8379d404790900bb07bf61771f4ae7abfb7/khoroos.json",
   source_version: "commit 821ba8379d404790900bb07bf61771f4ae7abfb7",
@@ -89,6 +114,7 @@ export const BOUNDARY_SOURCE: SourceMetadata = {
 export const RENTAL_SOURCE: SourceMetadata = {
   layer: "rental",
   label: "Түрээсийн дундаж үнэ",
+  summary: "Одоогоор байхгүй.",
   source_name: null, source_url: null, source_version: null, retrieved_at: null, data_period: null,
   license: null, license_url: null, license_status: "unknown",
   verification_status: "not_available",
@@ -98,6 +124,7 @@ export const RENTAL_SOURCE: SourceMetadata = {
 export const LISTINGS_SOURCE: SourceMetadata = {
   layer: "listings",
   label: "Түрээсийн зар (unegui.mn)",
+  summary: "Апп зар хадгалдаггүй — товч дарахад unegui.mn дээрх тухайн хороо (зарим газар дүүрэг) хайлтыг нээнэ.",
   source_name: "unegui.mn — хорооны шууд хайлтын холбоос; баг шалгасан зарын холбоос, үнэ, талбай",
   source_url: "https://www.unegui.mn/l-hdlh/l-hdlh-treesllne/",
   source_version: null,
@@ -118,13 +145,14 @@ export const LISTINGS_SOURCE: SourceMetadata = {
 export const FOOTFALL_SOURCE: SourceMetadata = {
   layer: "footfall",
   label: "Хүний урсгал",
+  summary: "Одоогоор хэмжээгүй. Тооцоолуур таны оруулсан тоо дээр л бодно.",
   source_name: null, source_url: null, source_version: null, retrieved_at: null, data_period: null,
   license: null, license_url: null, license_status: "unknown",
   verification_status: "not_available",
   limitations: ["Газар дээр тоолсон хүний урсгалын өгөгдөл байхгүй. POI-ийн тооноос хүний урсгал таамаглахгүй."],
 };
 
-export const ALL_SOURCES = [POPULATION_SOURCE, POI_SOURCE, BOUNDARY_SOURCE, LISTINGS_SOURCE, RENTAL_SOURCE, FOOTFALL_SOURCE];
+export const ALL_SOURCES = [POPULATION_SOURCE, WORLDPOP_SOURCE, POI_SOURCE, BOUNDARY_SOURCE, LISTINGS_SOURCE, RENTAL_SOURCE, FOOTFALL_SOURCE];
 
 /** Байхгүй үзүүлэлтүүд — тайлан болон UI-д `not_available` гэж харуулна. */
 export const UNAVAILABLE_INDICATORS = [
@@ -132,7 +160,6 @@ export const UNAVAILABLE_INDICATORS = [
   "Бодит хүний урсгал (footfall)",
   "Бизнесийн орлого",
   "Борлуулалтын таамаг",
-  "Радиусын доторх хүн амын тоо (зөвхөн хорооны нийт дүн бий)",
   "Хэрэглэгчийн худалдан авах чадвар, зарлага",
 ] as const;
 
@@ -141,6 +168,6 @@ export const METHOD_LIMITATIONS = [
   "Зайг хоёр цэгийн хоорондох шулуун (haversine) зайгаар тооцсон. Явган болон машины замын зай биш.",
   "POI нь OSM-ийн сонгосон 11 ангилал. Бүрэн бус, шинэчлэгдсэн огноо тодорхойгүй.",
   "Хорооны хил албан бус. Давхцсан бүсэд хороог хэрэглэгч өөрөө сонгоно.",
-  "Хүн ам, өрх нь хорооны 2025 оны нийт дүн. Сонгосон цэгийн ойр орчныг яг төлөөлөхгүй.",
+  "Хүн ам, өрх нь хорооны 2025 оны нийт дүн. Сонгосон цэгийн ойр орчны хүн ам нь WorldPop-ын тооцоолсон ойролцоо тоо.",
   "Бизнесийн ангиллыг POI ангилалтай холбохдоо зөвхөн шууд тохирох ангиллыг харуулсан. «Ижил ангилал» гэдэг нь өрсөлдөгч гэсэн үг биш.",
 ] as const;
