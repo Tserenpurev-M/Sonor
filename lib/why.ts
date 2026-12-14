@@ -24,7 +24,7 @@ export function whyLine(key: FitKey, v: number, f: KhorooFacts, bizLabel: string
     const n = f.same_category ?? 0;
     if (n === 0) return `1 км дотор ${lower} бүртгэгдээгүй — өрсөлдөөн бага байж магадгүй, газар дээр нь шалгаарай`;
     const share = Math.round((n / Math.max(1, n + f.other_commerce)) * 100);
-    const zone = f.zone ? `«${ZONE_LABEL[f.zone]}» бүсийн` : "ижил бүсийн";
+    const zone = f.zone ? `«${ZONE_LABEL[f.zone]}» бүлгийн` : "төстэй";
     const level = crowded === true ? `өрсөлдөөн өндөр — ${zone} хороодын ихэнхээс олон`
       : crowded === false ? `${zone} хороодын ихэнхтэй ойролцоо буюу цөөн`
       : v >= 50 ? "өрсөлдөөн харьцангуй бага" : "өрсөлдөөн харьцангуй их";

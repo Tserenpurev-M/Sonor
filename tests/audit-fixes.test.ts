@@ -42,7 +42,7 @@ test("high competition is judged against khoroos of the same zone (top 20%), wha
 });
 
 test("why-line competition verdict matches the warning (no 'high' without the alert)", () => {
-  assert.match(whyLine("low_competition", 16, base, "Кофе шоп", true), /өрсөлдөөн өндөр — «Хотын төв» бүсийн хороодын ихэнхээс олон/);
+  assert.match(whyLine("low_competition", 16, base, "Кофе шоп", true), /өрсөлдөөн өндөр — «Нягт, худалдаа идэвхтэй» бүлгийн хороодын ихэнхээс олон/);
   const calm = whyLine("low_competition", 16, { ...base, same_category: 9 }, "Кофе шоп", false);
   assert.doesNotMatch(calm, /өрсөлдөөн өндөр|харьцангуй их/);
 });

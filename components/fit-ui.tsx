@@ -13,7 +13,7 @@ const ZONE_STYLE: Record<Zone, string> = {
 export function ZoneTag({ zone }: { zone: Zone | null }) {
   if (!zone) return null;
   return (
-    <span title={`${ZONE_HELP[zone]} (K-means бүлэглэл)`}
+    <span title={`${ZONE_HELP[zone]}. Хороодыг хүн ам, худалдаа, буудлын тоогоор бүлэглэсэн (K-means), газрын байршлаар биш.`}
       className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 whitespace-nowrap ${ZONE_STYLE[zone]}`}>
       {ZONE_LABEL[zone]}
     </span>

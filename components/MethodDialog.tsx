@@ -105,7 +105,8 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
             <h3 className="font-black">3. Хорооны 4 төрөл (K-means бүлэглэл)</h3>
             <p className="mt-1 text-slate-600">
               204 хороог гол цэгээс 1 км доторх хүн, худалдаа, буудал, сургууль/эмнэлгээр нь 4 бүлэгт автоматаар хуваав.
-              Жагсаалт дээрх шошго эндээс ирнэ.
+              Жагсаалт дээрх шошго эндээс ирнэ. Бүлэг нь газрын байршил биш, шинж чанар — жишээ нь «Нягт, худалдаа идэвхтэй»
+              бүлэгт хотын төвөөс гадна Баянзүрх, Сонгинохайрхны нягт хороод ч орно.
             </p>
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-xs">

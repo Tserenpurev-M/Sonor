@@ -54,3 +54,11 @@ test("copy no longer over-promises or contradicts", () => {
   const header = readFileSync(new URL("../components/Header.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(header, /Эх сурвалж</);
 });
+
+test("zone tags describe the cluster, not a place: Songinokhairkhan is never called 'city centre'", async () => {
+  const { ZONE_LABEL, ZONE_HELP } = await import("../lib/fit.ts");
+  const names = Object.values(ZONE_LABEL).join(" ");
+  assert.doesNotMatch(names, /Хотын төв|Гэр хороолол|орон сууц/i);
+  const zones = (model as unknown as { zones: Record<string, { n: number }> }).zones;
+  for (const [z, info] of Object.entries(zones)) assert.match(ZONE_HELP[z as keyof typeof ZONE_HELP], new RegExp(`\\(${info.n} хороо\\)`), z);
+});

@@ -168,7 +168,7 @@ function WhyCard({ fit, facts, bizLabel, onMethod, thresholds }: { fit: Fit; fac
       {alert && facts.zone && (
         <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300" role="status">
           <div className="font-extrabold text-amber-900">⚠ Өрсөлдөөн өндөр</div>
-          <p className="mt-0.5 text-amber-900">{alert} — «{ZONE_LABEL[facts.zone]}» бүсийн хороодын ихэнхээс олон. Энд нээвэл тэдгээрээс юугаараа ялгарахаа эхлээд бодоорой.</p>
+          <p className="mt-0.5 text-amber-900">{alert} — «{ZONE_LABEL[facts.zone]}» бүлгийн хороодын ихэнхээс олон. Энд нээвэл тэдгээрээс юугаараа ялгарахаа эхлээд бодоорой.</p>
         </div>
       )}
       {facts.zone === "sparse" && (
