@@ -5,7 +5,7 @@ import { useState } from "react";
 import { getBusinessType } from "@/lib/businessTypes";
 import { num } from "@/lib/format";
 import type { Fit, KhorooFacts } from "@/lib/fit";
-import { competitionAlert, strongestReason } from "@/lib/why";
+import { competitionAlert, strongestReason, type CompetitionThresholds } from "@/lib/why";
 import { FitBadge, ZoneTag } from "./fit-ui";
 
 export interface RankedPlace { f: KhorooFacts; fit: Fit; n: number }
@@ -23,6 +23,7 @@ interface Props {
   shown: number;
   onShowMore: () => void;
   onMethod: () => void;
+  thresholds: CompetitionThresholds;
 }
 
 export default function PlaceList(p: Props) {
@@ -76,12 +77,12 @@ export default function PlaceList(p: Props) {
                   <span className="block font-extrabold leading-snug">{f.name}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
                     <ZoneTag zone={f.zone} />
-                    {f.people_1km != null && <span>1 км дотор ≈ {num(Math.round(f.people_1km / 100) * 100)} хүн{f.same_category != null && !competitionAlert(f, bt?.label ?? null) ? "," : ""}</span>}
-                    {f.same_category != null && !competitionAlert(f, bt?.label ?? null) && <span>{bt?.label.toLowerCase()} {f.same_category}</span>}
+                    {f.people_1km != null && <span>1 км дотор ≈ {num(Math.round(f.people_1km / 100) * 100)} хүн{f.same_category != null && !competitionAlert(f, bt?.label ?? null, p.thresholds) ? "," : ""}</span>}
+                    {f.same_category != null && !competitionAlert(f, bt?.label ?? null, p.thresholds) && <span>{bt?.label.toLowerCase()} {f.same_category}</span>}
                   </span>
                   {strongestReason(fit) && <span className="mt-1 block text-[13px] font-semibold leading-snug text-slate-800">✓ {strongestReason(fit)}</span>}
-                  {competitionAlert(f, bt?.label ?? null) && (
-                    <span className="mt-1 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-900">⚠ Өрсөлдөөн өндөр · {competitionAlert(f, bt?.label ?? null)}</span>
+                  {competitionAlert(f, bt?.label ?? null, p.thresholds) && (
+                    <span className="mt-1 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-900">⚠ Өрсөлдөөн өндөр · {competitionAlert(f, bt?.label ?? null, p.thresholds)}</span>
                   )}
                 </span>
                 <FitBadge total={fit.total} size="sm" />

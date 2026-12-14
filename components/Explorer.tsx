@@ -20,6 +20,7 @@ import SourcesDialog from "./SourcesDialog";
 import MethodDialog, { type ZoneStats } from "./MethodDialog";
 import { PRIORITY_LABEL, WeightControls } from "./fit-ui";
 import type { ReportRequest } from "./ReportPanel";
+import { competitionThresholds } from "@/lib/why";
 import type { MapKhoroo } from "./KhorooMap";
 
 const KhorooMap = dynamic(() => import("./KhorooMap"), {
@@ -68,6 +69,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   }, [businessType]);
   const rows = facts && facts.business === businessType ? facts.rows : null;
   const model = facts && facts.business === businessType ? facts.model : null;
+  const thresholds = useMemo(() => competitionThresholds(rows ?? []), [rows]);
   const factsById = useMemo(() => new Map((rows ?? []).map((f) => [f.id, f])), [rows]);
   const fitById = useMemo(() => new Map<string, Fit>((rows ?? []).map((f) => [f.id, computeFit(khorooFitValues(f), weights)])), [rows, weights]);
   const ranked: RankedPlace[] | null = useMemo(() => {
@@ -256,6 +258,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               onUnpin={() => setPinned(null)}
               report={report}
               onMethod={() => setMethodOpen(true)}
+              thresholds={thresholds}
             />
           ) : (
             <PlaceList
@@ -271,6 +274,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               shown={shown}
               onShowMore={() => setShown((n) => n + PAGE)}
               onMethod={() => setMethodOpen(true)}
+              thresholds={thresholds}
             />
           )}
           <footer className="px-4 pb-6 pt-2 text-center text-[11px] text-slate-400">

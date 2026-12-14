@@ -14,7 +14,7 @@ import { ZONE_LABEL, type Fit, type KhorooFacts } from "@/lib/fit";
 import { listingHref, priceLabel, uneguiSearchUrl, type ListingType, type ListingWithFacts } from "@/lib/listings";
 import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
 import { BreakEvenCard, FactTag, StatusLegend } from "./evidence-ui";
-import { competitionAlert, whyLine } from "@/lib/why";
+import { competitionAlert, isCrowded, whyLine, type CompetitionThresholds } from "@/lib/why";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
 
@@ -40,6 +40,7 @@ interface Props {
   onUnpin: () => void;
   report: ReportRequest | null;
   onMethod: () => void;
+  thresholds: CompetitionThresholds;
 }
 
 export default function PlaceDetail(p: Props) {
@@ -74,7 +75,7 @@ export default function PlaceDetail(p: Props) {
           {/* Утсан дээр түрээсийн товч эрт харагдана (аудит 12-14); desktop-д онооны доор */}
           <div className="lg:hidden"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
 
-          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} />}
+          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} thresholds={p.thresholds} />}
 
           <div className="hidden lg:block"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
 
@@ -149,7 +150,8 @@ function KhorooNotice({ a, onChoose }: { a: LocationAnalysis; onChoose: (id: str
   return null;
 }
 
-function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null; onMethod: () => void }) {
+function WhyCard({ fit, facts, bizLabel, onMethod, thresholds }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null; onMethod: () => void; thresholds: CompetitionThresholds }) {
+  const alert = competitionAlert(facts, bizLabel, thresholds);
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Таны шалгуураар оноо">
       <div className="flex items-center gap-4">
@@ -162,10 +164,10 @@ function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFa
           <div className="text-[11px] text-slate-500">Хорооны хүн олонтой хэсгээс 1 км дотор</div>
         </div>
       </div>
-      {competitionAlert(facts, bizLabel) && (
+      {alert && facts.zone && (
         <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300" role="status">
           <div className="font-extrabold text-amber-900">⚠ Өрсөлдөөн өндөр</div>
-          <p className="mt-0.5 text-amber-900">{competitionAlert(facts, bizLabel)} байна. Энд нээвэл тэдгээрээс юугаараа ялгарахаа эхлээд бодоорой.</p>
+          <p className="mt-0.5 text-amber-900">{alert} — «{ZONE_LABEL[facts.zone]}» бүсийн хороодын ихэнхээс олон. Энд нээвэл тэдгээрээс юугаараа ялгарахаа эхлээд бодоорой.</p>
         </div>
       )}
       {facts.zone === "sparse" && (
@@ -187,7 +189,7 @@ function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFa
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: PART_COLOR[pt.key] }} />
             <span className="flex-1 leading-snug">{pt.value == null
               ? pt.key === "low_competition" ? `${pt.label}: худалдааны газар 5-аас цөөн тул тооцоогүй` : `${pt.label}: мэдээлэл алга`
-              : whyLine(pt.key, pt.value, facts, bizLabel)}{" "}<FactTag k={pt.key} value={pt.value} /></span>
+              : whyLine(pt.key, pt.value, facts, bizLabel, isCrowded(facts, thresholds))}{" "}<FactTag k={pt.key} value={pt.value} /></span>
             {!fit.insufficient && <span className="shrink-0 font-black tabular-nums text-slate-700">+{Math.round(pt.points)}</span>}
           </li>
         ))}
