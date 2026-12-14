@@ -47,6 +47,15 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
       </div>
 
       <div className="space-y-6 p-5 text-sm leading-relaxed">
+        <section className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+          <h3 className="font-black">Товчхондоо</h3>
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-slate-800">
+            <li>Хороо бүрийн хүн олонтой хэсгээс 1 км тойрогт хэдэн хүн амьдардаг, хэдэн дэлгүүр, кафе, автобусны буудал байгааг тоолно.</li>
+            <li>Үзүүлэлт бүрээр 204 хороог хооронд нь харьцуулж, 0–100 болгоно.</li>
+            <li>Таны «Юу чухал вэ?» сонголтоор жигнэж нийт оноо гаргана. Ашиг, борлуулалтыг таамагладаггүй.</li>
+          </ol>
+          <p className="mt-2 text-xs text-slate-600">Доорх нь статистикийн дэлгэрэнгүй (сургалтын арга зүй, шалгалт).</p>
+        </section>
         <section className="rounded-2xl bg-sky-50 p-4 ring-1 ring-sky-200">
           <h3 className="font-black">Хороо бүрийг хаанаас нь хэмждэг вэ?</h3>
           <p className="mt-1 text-slate-700">
@@ -105,7 +114,7 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
             <h3 className="font-black">3. Хорооны 4 төрөл (K-means бүлэглэл)</h3>
             <p className="mt-1 text-slate-600">
               204 хороог гол цэгээс 1 км доторх хүн, худалдаа, буудал, сургууль/эмнэлгээр нь 4 бүлэгт автоматаар хуваав.
-              Жагсаалт дээрх шошго эндээс ирнэ. Бүлэг нь газрын байршил биш, шинж чанар — жишээ нь «Нягт, худалдаа идэвхтэй»
+              Жагсаалт дээрх шошго эндээс ирнэ. Бүлэг нь газрын байршил биш, шинж чанар — жишээ нь «Нягт»
               бүлэгт хотын төвөөс гадна Баянзүрх, Сонгинохайрхны нягт хороод ч орно.
             </p>
             <div className="mt-2 overflow-x-auto">

@@ -6,7 +6,7 @@ import { ctx, readJson } from "./helpers.ts";
 import { buildKhorooFacts, type KhorooModel } from "../lib/khorooFacts.ts";
 import { computeFit, khorooFitValues, startWeights, type FitKey, type KhorooFacts, type Weight } from "../lib/fit.ts";
 import { competitionThresholds, isCrowded } from "../lib/why.ts";
-import { GAP_WEIGHTS, gapEligible, modeAvailable } from "../lib/modes.ts";
+import { GAP_WEIGHTS, ZERO_CAP, gapCompetition, gapEligible, modeAvailable } from "../lib/modes.ts";
 import { ALL_SOURCES, UNAVAILABLE_INDICATORS } from "../lib/sources.ts";
 import { getBusinessType } from "../lib/businessTypes.ts";
 
@@ -16,19 +16,23 @@ const top10 = (rows: KhorooFacts[], w: Record<FitKey, Weight>, keep: (f: KhorooF
     .filter((x) => x.fit.total != null && keep(x.f))
     .sort((a, b) => b.fit.total! - a.fit.total! || a.f.id.localeCompare(b.f.id)).slice(0, 10).map((x) => x.f);
 
-test("'low competition' mode gives a genuinely different list with no crowded places", () => {
-  for (const biz of ["coffee", "restaurant", "office_service"]) {
+test("'low competition' mode: competition per resident, zero capped, genuinely different list", () => {
+  const overlapMax: Record<string, number> = { coffee: 0, restaurant: 0, office_service: 0, retail: 5 };
+  for (const [biz, maxOverlap] of Object.entries(overlapMax)) {
     const rows = buildKhorooFacts(ctx, model, biz);
     const t = competitionThresholds(rows);
+    const comp = gapCompetition(rows);
     const cluster = new Set(top10(rows, startWeights(biz)).map((f) => f.id));
-    const gap = top10(rows, GAP_WEIGHTS, (f) => gapEligible(f, t));
+    const gapRows = rows.map((f) => ({ ...f, pct: { ...f.pct, low_competition: comp.get(f.id) ?? null } }));
+    const gap = top10(gapRows, GAP_WEIGHTS, (f) => gapEligible(f, t, comp.get(f.id)));
     assert.equal(gap.length, 10, biz);
-    assert.ok(gap.every((f) => isCrowded(f, t) !== true), `${biz}: crowded place in gap list`);
-    assert.ok(gap.filter((f) => !cluster.has(f.id)).length >= 4, `${biz}: gap list barely differs`);
+    assert.ok(gap.every((f) => isCrowded(f, t) !== true && f.other_commerce >= 30 && (comp.get(f.id) ?? 0) >= 60), `${biz}: ineligible place in gap list`);
+    assert.ok(gap.filter((f) => cluster.has(f.id)).length <= maxOverlap, `${biz}: gap list overlaps cluster list too much`);
+    for (const f of rows) if (f.same_category === 0) assert.ok((comp.get(f.id) ?? 0) <= ZERO_CAP, `${biz} ${f.id}: unmapped 0 got a top score`);
   }
-  const coffee = buildKhorooFacts(ctx, model, "coffee");
-  const gapIds = top10(coffee, GAP_WEIGHTS, (f) => gapEligible(f, competitionThresholds(coffee))).map((f) => f.id);
-  assert.ok(gapIds.some((id) => id.startsWith("SKHD")), "coffee gap list should surface Songinokhairkhan");
+  // the old share metric called 166 shops 'low competition' (95%); per resident it is not top-tier
+  const retail = buildKhorooFacts(ctx, model, "retail");
+  assert.ok((gapCompetition(retail).get("CHD-02") ?? 100) < 60);
 });
 
 test("'Other' has no competition data → no mode switch, and no 'similar businesses' reason", () => {
@@ -58,7 +62,7 @@ test("copy no longer over-promises or contradicts", () => {
 test("zone tags describe the cluster, not a place: Songinokhairkhan is never called 'city centre'", async () => {
   const { ZONE_LABEL, ZONE_HELP } = await import("../lib/fit.ts");
   const names = Object.values(ZONE_LABEL).join(" ");
-  assert.doesNotMatch(names, /Хотын төв|Гэр хороолол|орон сууц/i);
+  assert.doesNotMatch(names, /Хотын төв|Гэр хороолол|орон сууц|худалдаа/i);
   const zones = (model as unknown as { zones: Record<string, { n: number }> }).zones;
   for (const [z, info] of Object.entries(zones)) assert.match(ZONE_HELP[z as keyof typeof ZONE_HELP], new RegExp(`\\(${info.n} хороо\\)`), z);
 });

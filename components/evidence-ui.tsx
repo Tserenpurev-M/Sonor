@@ -98,7 +98,10 @@ export function BreakEvenCard({ people1km = null, placeName = null }: { people1k
         <h3 className="text-sm font-extrabold">🧮 Өдөрт хэдэн хүн хажуугаар өнгөрөх хэрэгтэй вэ?</h3>
         <FactTag k="calculator" value={1} align="right" />
       </div>
-      <p className="mt-0.5 text-xs text-slate-500">Өөрийн бизнесийн тоог оруулбал зорилгодоо хүрэхэд хэдэн хүн хэрэгтэйг тооцно.</p>
+      <p className="mt-0.5 text-xs text-slate-500">
+        Өөрийн бизнесийн тоог оруулбал зорилгодоо хүрэхэд хэдэн хүн хэрэгтэйг тооцно.
+        {people1km != null && people1km > 0 && <> Хариуг энэ газрын хүн амтай (1 км дотор ≈ <b>{num(Math.round(people1km / 100) * 100)}</b>) харьцуулж харуулна.</>}
+      </p>
       <div className="mt-3 grid gap-2.5">
         {Field({ label: "Нэг худалдан авалт дунджаар хэдэн ₮ вэ?", ph: "жишээ: 12 000", v: ticket, set: setTicket, p: t, mode: "numeric" })}
         {Field({ label: "Өдөрт хэдэн ₮-ийн борлуулалт хийх зорилготой вэ?", ph: "жишээ: 1 000 000", v: target, set: setTarget, p: g, mode: "numeric" })}

@@ -21,7 +21,7 @@ import MethodDialog, { type ZoneStats } from "./MethodDialog";
 import { PRIORITY_LABEL, WeightControls } from "./fit-ui";
 import type { ReportRequest } from "./ReportPanel";
 import { competitionThresholds } from "@/lib/why";
-import { GAP_WEIGHTS, gapEligible, modeAvailable, type ListMode } from "@/lib/modes";
+import { GAP_WEIGHTS, gapCompetition, gapEligible, modeAvailable, type ListMode } from "@/lib/modes";
 import type { MapKhoroo } from "./KhorooMap";
 
 const KhorooMap = dynamic(() => import("./KhorooMap"), {
@@ -73,15 +73,18 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const model = facts && facts.business === businessType ? facts.model : null;
   const thresholds = useMemo(() => competitionThresholds(rows ?? []), [rows]);
   const factsById = useMemo(() => new Map((rows ?? []).map((f) => [f.id, f])), [rows]);
-  const fitById = useMemo(() => new Map<string, Fit>((rows ?? []).map((f) => [f.id, computeFit(khorooFitValues(f), weights)])), [rows, weights]);
+  const gapComp = useMemo(() => gapCompetition(rows ?? []), [rows]);
+  // gap горимд «ижил төрлийн газар цөөн» = оршин суугч тутамд (lib/modes.ts); бусад үед хуучин хувь
+  const fitById = useMemo(() => new Map<string, Fit>((rows ?? []).map((f) => [f.id, computeFit(
+    mode === "gap" ? { ...khorooFitValues(f), low_competition: gapComp.get(f.id) ?? null } : khorooFitValues(f), weights)])), [rows, weights, mode, gapComp]);
   const ranked: RankedPlace[] | null = useMemo(() => {
     if (!rows) return null;
     return rows
       .map((f) => ({ f, fit: fitById.get(f.id)! }))
-      .filter((x) => x.fit.total != null && (mode !== "gap" || gapEligible(x.f, thresholds)))
+      .filter((x) => x.fit.total != null && (mode !== "gap" || gapEligible(x.f, thresholds, gapComp.get(x.f.id))))
       .sort((a, b) => b.fit.total! - a.fit.total! || a.f.id.localeCompare(b.f.id))
       .map((x, i) => ({ ...x, n: i + 1 }));
-  }, [rows, fitById, mode, thresholds]);
+  }, [rows, fitById, mode, thresholds, gapComp]);
   const khorooById = useMemo(() => new Map(khoroos.map((k) => [k.id, k])), [khoroos]);
   // Дугаартай тэмдэг ба сонголт хорооны «гол цэг» дээр — оноо тэндээс 1 км-ээр бодогддог
   const topPlaces = (ranked ?? []).slice(0, shown).map((r) => ({ id: r.f.id, lat: r.f.anchor.lat, lng: r.f.anchor.lng, n: r.n }));
@@ -274,6 +277,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               report={report}
               onMethod={() => setMethodOpen(true)}
               thresholds={thresholds}
+              mode={mode}
             />
           ) : (
             <PlaceList

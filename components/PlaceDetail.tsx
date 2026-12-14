@@ -15,6 +15,7 @@ import { listingHref, priceLabel, uneguiSearchUrl, type ListingType, type Listin
 import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
 import { BreakEvenCard, FactTag, StatusLegend } from "./evidence-ui";
 import { competitionAlert, isCrowded, whyLine, type CompetitionThresholds } from "@/lib/why";
+import { per10k, type ListMode } from "@/lib/modes";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
 
@@ -41,6 +42,7 @@ interface Props {
   report: ReportRequest | null;
   onMethod: () => void;
   thresholds: CompetitionThresholds;
+  mode: ListMode;
 }
 
 export default function PlaceDetail(p: Props) {
@@ -96,7 +98,7 @@ export default function PlaceDetail(p: Props) {
           {/* Утсан дээр түрээсийн товч эрт харагдана (аудит 12-14); desktop-д онооны доор */}
           <div className="lg:hidden"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
 
-          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} thresholds={p.thresholds} />}
+          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} thresholds={p.thresholds} mode={p.mode} />}
 
           <div className="hidden lg:block"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
 
@@ -151,7 +153,7 @@ function KhorooNotice({ a, onChoose }: { a: LocationAnalysis; onChoose: (id: str
   return null;
 }
 
-function WhyCard({ fit, facts, bizLabel, onMethod, thresholds }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null; onMethod: () => void; thresholds: CompetitionThresholds }) {
+function WhyCard({ fit, facts, bizLabel, onMethod, thresholds, mode }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null; onMethod: () => void; thresholds: CompetitionThresholds; mode: ListMode }) {
   const alert = competitionAlert(facts, bizLabel, thresholds);
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Таны шалгуураар оноо">
@@ -190,7 +192,9 @@ function WhyCard({ fit, facts, bizLabel, onMethod, thresholds }: { fit: Fit; fac
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: PART_COLOR[pt.key] }} />
             <span className="flex-1 leading-snug">{pt.value == null
               ? pt.key === "low_competition" ? `${pt.label}: худалдааны газар 5-аас цөөн тул тооцоогүй` : `${pt.label}: мэдээлэл алга`
-              : whyLine(pt.key, pt.value, facts, bizLabel, isCrowded(facts, thresholds))}{" "}<FactTag k={pt.key} value={pt.value} /></span>
+              : whyLine(pt.key, pt.value, facts, bizLabel, isCrowded(facts, thresholds))}
+              {mode === "gap" && pt.key === "low_competition" && per10k(facts) != null && facts.same_category! > 0 &&
+                ` (10 000 оршин суугч тутамд ${Math.round(per10k(facts)! * 10) / 10})`}{" "}<FactTag k={pt.key} value={pt.value} /></span>
             {!fit.insufficient && <span className="shrink-0 font-black tabular-nums text-slate-700">+{Math.round(pt.points)}</span>}
           </li>
         ))}

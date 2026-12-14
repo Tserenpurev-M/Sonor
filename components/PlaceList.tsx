@@ -6,7 +6,7 @@ import { getBusinessType } from "@/lib/businessTypes";
 import { num } from "@/lib/format";
 import type { Fit, KhorooFacts } from "@/lib/fit";
 import { competitionAlert, strongestReason, type CompetitionThresholds } from "@/lib/why";
-import type { ListMode } from "@/lib/modes";
+import { needsFieldCheck, type ListMode } from "@/lib/modes";
 import { FitBadge, ZoneTag } from "./fit-ui";
 
 export interface RankedPlace { f: KhorooFacts; fit: Fit; n: number }
@@ -61,7 +61,8 @@ export default function PlaceList(p: Props) {
           <p className="mt-1.5 text-xs text-slate-600">
             {p.mode === "cluster"
               ? "Ийм бизнес аль хэдийн олон байгаа, худалдаа идэвхтэй газрууд. Эрэлт нь батлагдсан ч өрсөлдөөн их байж болно."
-              : <>Хүн олон амьдардаг ч {bt?.label.toLowerCase() ?? "ижил төрлийн газар"} өөртэй нь төстэй хороодоос олон биш газрууд. «0» нь газрын зурагт бүртгэгдээгүй гэсэн үг байж болно — яагаад цөөн байгааг газар дээр нь шалгаарай.</>}
+              : <>Хүн олон амьдардаг ч оршин суугч тутамд {bt?.label.toLowerCase() ?? "ижил төрлийн газар"} цөөн газрууд. Газрын зураг сайн бүртгэгдсэн хороод л орно. «0» нь бүртгэгдээгүй гэсэн үг байж болох тул 🔍 тэмдэгтэйг газар дээр нь шалгаарай.</>}
+            {" "}<span className="text-slate-500">Оноог зөвхөн нэг горим дотор харьцуулна.</span>
           </p>
         </div>
       )}
@@ -101,6 +102,9 @@ export default function PlaceList(p: Props) {
                     {f.same_category != null && !competitionAlert(f, bt?.label ?? null, p.thresholds) && <span>{bt?.label.toLowerCase()} {f.same_category}</span>}
                   </span>
                   {strongestReason(fit) && <span className="mt-1 block text-[13px] font-semibold leading-snug text-slate-800">✓ {strongestReason(fit)}</span>}
+                  {p.mode === "gap" && needsFieldCheck(f) && (
+                    <span className="mt-1 inline-block rounded-md bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-sky-900">🔍 Газар дээр нь шалгах · газрын зурагт {bt?.label.toLowerCase()} бүртгэгдээгүй</span>
+                  )}
                   {competitionAlert(f, bt?.label ?? null, p.thresholds) && (
                     <span className="mt-1 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-900">⚠ Өрсөлдөөн өндөр · {competitionAlert(f, bt?.label ?? null, p.thresholds)}</span>
                   )}
