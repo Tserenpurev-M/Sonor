@@ -14,7 +14,7 @@ import { ZONE_LABEL, type Fit, type KhorooFacts } from "@/lib/fit";
 import { listingHref, priceLabel, uneguiSearchUrl, type ListingType, type ListingWithFacts } from "@/lib/listings";
 import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
 import { BreakEvenCard, FactTag, StatusLegend } from "./evidence-ui";
-import { whyLine } from "@/lib/why";
+import { competitionAlert, whyLine } from "@/lib/why";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
 
@@ -63,7 +63,7 @@ export default function PlaceDetail(p: Props) {
             </div>
             <p className="text-xs text-slate-500">
               {p.via === "gps" ? <>📍 Таны одоогийн байршил{p.accuracy != null && ` (${accuracyLabel(p.accuracy)})`}</>
-                : p.via === "list" ? "Хорооны хүн амын төв (оноо эндээс 1 км-ээр бодогдсон)"
+                : p.via === "list" ? "Хорооны хүн хамгийн олон амьдардаг хэсэг — оноог эндээс 1 км дотор тооцсон"
                 : p.via === "listing" ? "Түрээсийн зарын байршил"
                 : "Газрын зураг дээр сонгосон цэг"}
             </p>
@@ -71,9 +71,12 @@ export default function PlaceDetail(p: Props) {
 
           <KhorooNotice a={a} onChoose={p.onChooseKhoroo} />
 
+          {/* Утсан дээр түрээсийн товч эрт харагдана (аудит 12-14); desktop-д онооны доор */}
+          <div className="lg:hidden"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
+
           {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} />}
 
-          <RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} />
+          <div className="hidden lg:block"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
 
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={p.onPin} disabled={!a.khoroo}
@@ -155,10 +158,16 @@ function WhyCard({ fit, facts, bizLabel, onMethod }: { fit: Fit; facts: KhorooFa
           <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Таны шалгуураар</div>
           <div className="text-sm text-slate-700">{fit.insufficient
             ? "Нотолгоо хангалтгүй тул нийт оноо гаргаагүй"
-            : "204 хороотой харьцуулсан оноо (100 хүртэл)"}</div>
-          <div className="text-[11px] text-slate-500">Хорооны хүн амын төвөөс 1 км дотор</div>
+            : "Хотын 204 хороотой харьцуулсан оноо (100 хүртэл)"}</div>
+          <div className="text-[11px] text-slate-500">Хорооны хүн олонтой хэсгээс 1 км дотор</div>
         </div>
       </div>
+      {competitionAlert(facts, bizLabel) && (
+        <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300" role="status">
+          <div className="font-extrabold text-amber-900">⚠ Өрсөлдөөн өндөр</div>
+          <p className="mt-0.5 text-amber-900">{competitionAlert(facts, bizLabel)} байна. Энд нээвэл тэдгээрээс юугаараа ялгарахаа эхлээд бодоорой.</p>
+        </div>
+      )}
       {facts.zone === "sparse" && (
         <p className="mt-3 rounded-xl bg-stone-100 p-2.5 text-xs text-stone-800">
           <b>{ZONE_LABEL.sparse}:</b> хороонд {num(facts.households)} өрх амьдардаг ч {num(Math.round(facts.area_km2 ?? 0))} км² талбайд тархсан.

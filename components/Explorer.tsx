@@ -49,6 +49,8 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const [shown, setShown] = useState(PAGE);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [methodOpen, setMethodOpen] = useState(false);
+  // Утсан дээр зураг жижиг (жагсаалт, товч эрт харагдана), хүсвэл томруулна
+  const [mapBig, setMapBig] = useState(false);
 
   const bt = getBusinessType(businessType);
   const listingType = listingTypeFor(businessType);
@@ -176,7 +178,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
       <Header onHome={home} onSources={() => setSourcesOpen(true)} />
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[440px_minmax(0,1fr)] min-h-0">
         {/* Газрын зураг: mobile-д дээр, desktop-д баруун талд */}
-        <section id="map-section" className="relative order-1 lg:order-2 h-[44vh] lg:h-full min-h-[300px]" aria-label="Улаанбаатарын газрын зураг">
+        <section id="map-section" className={`relative order-1 lg:order-2 lg:h-full transition-[height] ${mapBig ? "h-[70vh]" : "h-[30vh] min-h-[220px]"} lg:min-h-[300px]`} aria-label="Улаанбаатарын газрын зураг">
           <KhorooMap
             khoroos={khoroos}
             locations={{
@@ -197,6 +199,10 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             onSelectKhoroo={selectKhoroo}
             detail={!!focus}
           />
+          <button type="button" onClick={() => setMapBig((b) => !b)} aria-expanded={mapBig}
+            className="absolute top-2 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold shadow ring-1 ring-slate-300 lg:hidden">
+            {mapBig ? "▲ Зургийг жижигрүүлэх" : "▼ Зургийг томруулах"}
+          </button>
         </section>
 
         <aside id="sidebar" className="order-2 lg:order-1 bg-slate-50 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-slate-200">

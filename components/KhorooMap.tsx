@@ -57,6 +57,17 @@ function FlyTo({ lat, lng, zoom }: { lat: number | null; lng: number | null; zoo
   return null;
 }
 
+/** Контейнерын өндөр өөрчлөгдөхөд (утсан дээр зураг томруулах/жижигрүүлэх) Leaflet-ийг дахин хэмжүүлнэ. */
+function ResizeWatch() {
+  const map = useMap();
+  useEffect(() => {
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(map.getContainer());
+    return () => ro.disconnect();
+  }, [map]);
+  return null;
+}
+
 function MapButtons({ locating, onLocate }: { locating: boolean; onLocate: () => void }) {
   const map = useMap();
   const btn = "rounded-lg bg-white px-3 py-1.5 text-xs font-bold shadow ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-95 disabled:opacity-60";
@@ -147,6 +158,7 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
           const l = locations[s];
           return l ? <Marker key={s} position={[l.lat, l.lng]} icon={sideIcon(s, s === active)} interactive={false} zIndexOffset={1000} /> : null;
         })}
+        <ResizeWatch />
         <ClickToPick onPick={onPick} />
         <FlyTo lat={cur?.lat ?? null} lng={cur?.lng ?? null} zoom={ZOOM_FOR[radius] ?? 14} />
         <MapButtons locating={locating} onLocate={onLocate} />

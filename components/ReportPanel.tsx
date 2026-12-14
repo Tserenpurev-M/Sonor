@@ -49,7 +49,7 @@ function ReportView({ data, embedded }: { data: ReportResponse; embedded: boolea
   return (
     <div className="mt-3 animate-fade-in" data-report-status={data.status}>
       {ai ? (
-        <div className="mb-2 inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700 ring-1 ring-violet-200">✨ AI бичсэн ({data.model}) · 5-р хэсгийг систем эх metadata-аас бүрдүүлэв</div>
+        <div className="mb-2 inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700 ring-1 ring-violet-200">✨ AI бичсэн · эх сурвалжийн жагсаалтыг апп өөрөө нэмэв</div>
       ) : (
         <div className="mb-3 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-200" role="status">
           <div className="font-extrabold text-amber-900">AI шинжилгээ одоогоор боломжгүй</div>
