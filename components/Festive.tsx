@@ -1,7 +1,7 @@
 "use client";
 
 // 2026-12-15: Шинэ жилийн чимэглэл (lib/festive.ts — хугацаа).
-// Лого «Сонор» болсон (12-15) — Tsepu-гийн хүсэлтээр тэмдэг дээр шинэ жилийн малгай (SantaHat).
+// Лого «Сонор» болсон (12-15) — шинэ жилийн малгай (SantaHat) «СОНОР»-ын «Р» үсэг дээр.
 // Зарчим: ажилд саад болохгүй. Цас зөвхөн эхлэх дэлгэцэнд, газрын зураг/жагсаалт дээр хэзээ ч орохгүй;
 // дарах товчийг хаахгүй (pointer-events: none); «хөдөлгөөн багасгах» тохиргоотой бол цас огт гарахгүй;
 // хэрэглэгч унтраавал санана. Сервер дээр чимэглэлгүй зурж, клиент дээр огноогоор асна (hydration зөрөхгүй).
@@ -213,7 +213,7 @@ export function Snowfall() {
   return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-0 h-full w-full" />;
 }
 
-/** Шинэ жилийн малгай — Сонорын тэмдгийн оройд хазайж суух. Хүрээ нь тэмдгийн дугуй оройд тааруулж муруй. */
+/** Шинэ жилийн малгай — «СОНОР»-ын «Р» үсгийн оройд баруун тийш хазайж сууна (12-15 v2). */
 export function SantaHat({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 32" aria-hidden className={`pointer-events-none ${className}`}>
@@ -223,11 +223,11 @@ export function SantaHat({ className = "" }: { className?: string }) {
           <stop offset="1" stopColor="#b91c1c" />
         </linearGradient>
       </defs>
-      <path d="M6 25 C7.5 13 15 4.5 26 5 C32 5.3 36 9.5 35.2 15 L31.5 12.8 C27.5 11 24.2 14.5 25.5 24 Z" fill="url(#hat-red)" />
-      <path d="M11 13 C14 8.5 19 6.5 24 6.6" stroke="#fecaca" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.6" />
-      <path d="M4.5 27 Q15.5 21.5 28.5 24.8" stroke="#e2e8f0" strokeWidth="7.4" fill="none" strokeLinecap="round" />
-      <path d="M4.5 27 Q15.5 21.5 28.5 24.8" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" />
-      <circle cx="35.2" cy="16" r="3.6" fill="#fff" stroke="#e2e8f0" strokeWidth="0.8" />
+      <path d="M8 25 C9 13 15 5 24 5 C31 5 35.5 9.5 35 15.5 L31.6 13.2 C29 12 27.5 15 30.5 24.5 Z" fill="url(#hat-red)" />
+      <path d="M12 14 C15 9 19 7 23.5 6.8" stroke="#fecaca" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.6" />
+      <path d="M5 27 Q19 20 34 27" stroke="#e2e8f0" strokeWidth="7.4" fill="none" strokeLinecap="round" />
+      <path d="M5 27 Q19 20 34 27" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <circle cx="35" cy="16.5" r="3.6" fill="#fff" stroke="#e2e8f0" strokeWidth="0.8" />
     </svg>
   );
 }

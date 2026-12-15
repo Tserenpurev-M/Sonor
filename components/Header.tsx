@@ -9,12 +9,13 @@ export default function Header({ onHome, onSources, onFeedback }: { onHome: () =
   return (
     <header className="relative z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 md:px-5 py-2.5">
       <button type="button" onClick={onHome} className="flex min-w-0 items-center gap-2 text-left" aria-label="Сонор — эхлэл рүү">
-        <span className="relative shrink-0">
-          <Image src={pin} alt="" priority className="h-9 w-auto" />
-          {festive && <SantaHat className="absolute -left-[3px] -top-[9px] h-[19px] w-[24px] -rotate-12 motion-safe:animate-pop" />}
-        </span>
+        <Image src={pin} alt="" priority className="h-9 w-auto shrink-0" />
         <span className="leading-tight">
-          <Image src={wordmark} alt="Сонор" priority className="block h-[18px] w-auto" />
+          <span className="relative block w-fit">
+            <Image src={wordmark} alt="Сонор" priority className="block h-[18px] w-auto" />
+            {/* Шинэ жилийн малгай «Р» үсгийн оройд (Tsepu-гийн санаа, 12-15) — тэмдэг цэвэр үлдэнэ */}
+            {festive && <SantaHat className="absolute left-[53px] -top-[10px] h-[13.6px] w-[17px] rotate-[16deg] motion-safe:animate-pop" />}
+          </span>
           <span className="mt-1 hidden sm:block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Боломжийг сонордуулъя</span>
         </span>
       </button>
