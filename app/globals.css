@@ -15,6 +15,18 @@
 
 html { scroll-behavior: smooth; }
 
+/* Шинэ жилийн цас (components/Festive.tsx) — цайвар дэвсгэрт мөсөн цэнхэр, бараан дэвсгэрт цагаан + гэрэлтэлт */
+:root {
+  --snow-far: #a3c3ec; --snow-mid: #8fb6e8; --snow-near: #b4d0f3;
+  --snow-crystal: #86b5ec; --snow-crystal-core: #ffffff; --snow-crystal-glow: rgb(147 197 253 / 0.9);
+  --snow-sparkle: #f1b434; --snow-sparkle-glow: rgb(251 191 36 / 0.55);
+}
+.dark {
+  --snow-far: #cfe0f7; --snow-mid: #ffffff; --snow-near: #ffffff;
+  --snow-crystal: #e0edff; --snow-crystal-core: #ffffff; --snow-crystal-glow: rgb(191 219 254 / 0.95);
+  --snow-sparkle: #ffd66b; --snow-sparkle-glow: rgb(255 214 107 / 0.85);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

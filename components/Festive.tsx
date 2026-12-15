@@ -1,12 +1,13 @@
 "use client";
 
 // 2026-12-15: Шинэ жилийн чимэглэл (lib/festive.ts — хугацаа).
+// Лого/нэр удахгүй солигдох тул логон дээр юу ч нэмэхгүй (12-15).
 // Зарчим: ажилд саад болохгүй. Цас зөвхөн эхлэх дэлгэцэнд, газрын зураг/жагсаалт дээр хэзээ ч орохгүй;
 // дарах товчийг хаахгүй (pointer-events: none); «хөдөлгөөн багасгах» тохиргоотой бол цас огт гарахгүй;
 // хэрэглэгч унтраавал санана. Сервер дээр чимэглэлгүй зурж, клиент дээр огноогоор асна (hydration зөрөхгүй).
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { SNOW_PREF_KEY, isFestive, snowCount } from "@/lib/festive";
+import { FLAKE_KINDS, SNOW_PREF_KEY, isFestive, pickKind, snowCount, type FlakeKind } from "@/lib/festive";
 
 const noop = () => () => {};
 
@@ -46,97 +47,168 @@ export function useSnowPref(): [boolean, () => void] {
   return [!off, toggle];
 }
 
-interface Flake { x: number; y: number; r: number; vy: number; drift: number; phase: number; a: number; star: boolean; rot: number; vr: number }
+// ── Цас v2 (12-15): гүний давхарга + зөөлөн ирмэгтэй sprite + салхины түлхэлт ──
+// Өнгө нь CSS хувьсагчаас (--snow-*, app/globals.css) — .dark класс нэмэгдэхэд өөрөө солигдоно.
+
+interface Flake {
+  kind: FlakeKind; x: number; y: number; size: number; vy: number; alpha: number;
+  phase: number; sway: number; swayW: number; angle: number; spin: number; tw: number; twSpeed: number;
+}
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 function makeFlake(w: number, h: number, anywhere: boolean): Flake {
-  const star = Math.random() < 0.16;
-  const r = star ? 4 + Math.random() * 3.5 : 1.2 + Math.random() * 2.4;
+  const kind = pickKind(Math.random());
+  const k = FLAKE_KINDS[kind];
+  const size = rand(...k.size);
   return {
-    x: Math.random() * w,
-    y: anywhere ? Math.random() * h : -10 - Math.random() * 40,
-    r,
-    vy: 18 + r * 7 + Math.random() * 14, // px/сек — том нь хурдан
-    drift: 8 + Math.random() * 16,
-    phase: Math.random() * Math.PI * 2,
-    a: 0.28 + Math.random() * 0.4,
-    star,
-    rot: Math.random() * Math.PI,
-    vr: (Math.random() - 0.5) * 0.8,
+    kind, size,
+    x: rand(0, w),
+    y: anywhere ? rand(-20, h) : rand(-40, -10),
+    vy: rand(...k.speed),
+    alpha: rand(...k.alpha),
+    phase: rand(0, Math.PI * 2),
+    sway: rand(0.4, 1.1),
+    swayW: rand(6, 18) * (0.5 + k.wind / 2),
+    angle: rand(0, Math.PI * 2),
+    spin: k.spin ? rand(-0.5, 0.5) : 0,
+    tw: rand(0, Math.PI * 2),
+    twSpeed: rand(2, 4.5),
   };
 }
 
-/** Бүтэн дэлгэцийн зөөлөн цас — эхлэх дэлгэцийн контентын АРД (бичвэр, картыг хаахгүй), товчлуурыг хаахгүй. Харилцах цонх (dialog) top layer тул дээр нь гарна. */
+const SPRITE = 64;
+function sprite(draw: (c: CanvasRenderingContext2D, r: number) => void): HTMLCanvasElement {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = SPRITE;
+  const c = cv.getContext("2d");
+  if (c) { c.translate(SPRITE / 2, SPRITE / 2); draw(c, SPRITE / 2); }
+  return cv;
+}
+/** Зөөлөн ирмэгтэй бөөрөнхий ширхэг (core = хатуу төвийн хэмжээ) */
+const softDot = (color: string, core: number) => sprite((c, r) => {
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, color); g.addColorStop(core, color); g.addColorStop(1, "rgb(255 255 255 / 0)");
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+});
+/** Мөчиртэй зургаан салаат болор (dendrite) */
+const crystal = (edge: string, core: string, glow: string) => sprite((c, r) => {
+  const L = r * 0.84;
+  const arms = (width: number, color: string) => {
+    c.strokeStyle = color; c.lineWidth = width; c.lineCap = "round"; c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
+      c.moveTo(0, 0); c.lineTo(ca * L, sa * L);
+      for (const [at, len] of [[0.38, 0.3], [0.62, 0.22], [0.82, 0.12]]) {
+        const bx = ca * L * at, by = sa * L * at;
+        for (const side of [-1, 1]) {
+          const b = a + (side * Math.PI) / 3;
+          c.moveTo(bx, by); c.lineTo(bx + Math.cos(b) * L * len, by + Math.sin(b) * L * len);
+        }
+      }
+    }
+    c.stroke();
+  };
+  c.shadowColor = glow; c.shadowBlur = r * 0.2; arms(r * 0.12, edge);
+  c.shadowBlur = 0; arms(r * 0.05, core);
+  c.fillStyle = core; c.beginPath(); c.arc(0, 0, r * 0.1, 0, Math.PI * 2); c.fill();
+});
+/** Дөрвөн салаат гялбаа (шинэ жилийн гялтгануур) */
+const sparkle = (color: string, glow: string) => sprite((c, r) => {
+  const e = r * 0.13, R = r * 0.85;
+  c.shadowColor = glow; c.shadowBlur = r * 0.35; c.fillStyle = color; c.beginPath();
+  c.moveTo(0, -R); c.quadraticCurveTo(e, -e, R, 0); c.quadraticCurveTo(e, e, 0, R);
+  c.quadraticCurveTo(-e, e, -R, 0); c.quadraticCurveTo(-e, -e, 0, -R); c.fill();
+});
+
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n: string, fb: string) => cs.getPropertyValue(n).trim() || fb;
+  return {
+    far: v("--snow-far", "#93b9e8"), mid: v("--snow-mid", "#a5c5ee"),
+    near: v("--snow-near", "#bcd6f5"), crystal: v("--snow-crystal", "#7fb0ea"), crystalCore: v("--snow-crystal-core", "#ffffff"),
+    crystalGlow: v("--snow-crystal-glow", "rgb(147 197 253 / 0.8)"), sparkle: v("--snow-sparkle", "#f3b630"), sparkleGlow: v("--snow-sparkle-glow", "rgb(251 191 36 / 0.6)"),
+  };
+}
+function buildSprites(): Record<FlakeKind, HTMLCanvasElement> {
+  const p = readPalette();
+  return {
+    far: softDot(p.far, 0.45),
+    mid: softDot(p.mid, 0.55),
+    near: softDot(p.near, 0.15),
+    crystal: crystal(p.crystal, p.crystalCore, p.crystalGlow),
+    sparkle: sparkle(p.sparkle, p.sparkleGlow),
+  };
+}
+
+/** Бүтэн дэлгэцийн цас — эхлэх дэлгэцийн контентын АРД (бичвэр, картыг хаахгүй), товчлуурыг хаахгүй.
+ *  Харилцах цонх (dialog) top layer тул дээр нь гарна. */
 export function Snowfall() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    let w = 0, h = 0, raf = 0, last = performance.now();
-    const start = last;
-    let flakes: Flake[] = [];
+    let w = 0, h = 0, raf = 0, last = 0, startAt = 0;
+    const flakes: Flake[] = [];
+    let sprites = buildSprites();
+    // салхи: хэдэн секунд тутам зөөлөн түлхэлт, дараа нь намжина
+    let wind = 0, windTarget = 0, nextGust = rand(3, 7);
+
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth; h = window.innerHeight;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const n = snowCount(w, h);
-      if (flakes.length === 0) flakes = Array.from({ length: n }, () => makeFlake(w, h, true));
-      else if (flakes.length < n) flakes.push(...Array.from({ length: n - flakes.length }, () => makeFlake(w, h, false)));
-      else flakes.length = n;
+      if (flakes.length > n) flakes.length = n;
+      while (flakes.length < n) flakes.push(makeFlake(w, h, last === 0));
     };
-    resize();
-    window.addEventListener("resize", resize);
 
     const frame = (t: number) => {
-      const dt = Math.min((t - last) / 1000, 0.05); // таб буцаж ирэхэд үсрэхгүй
+      if (!startAt) startAt = t;
+      const dt = last ? Math.min((t - last) / 1000, 0.05) : 0; // таб буцаж ирэхэд үсрэхгүй
       last = t;
+      nextGust -= dt;
+      if (nextGust <= 0) { windTarget = Math.random() < 0.35 ? 0 : rand(-38, 38); nextGust = rand(4, 9); }
+      wind += (windTarget - wind) * Math.min(1, dt * 0.6);
+      const fade = Math.min((t - startAt) / 1800, 1);
       ctx.clearRect(0, 0, w, h);
-      ctx.globalAlpha = 1;
-      const fade = Math.min((t - start) / 1500, 1); // эхэндээ зөөлөн гарч ирнэ
-      for (const f of flakes) {
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i], k = FLAKE_KINDS[f.kind];
         f.y += f.vy * dt;
-        f.phase += dt * 0.9;
-        f.rot += f.vr * dt;
-        const x = f.x + Math.sin(f.phase) * f.drift;
-        if (f.y - f.r > h) Object.assign(f, makeFlake(w, h, false));
-        ctx.globalAlpha = f.a * fade;
-        if (f.star) {
-          // зургаан салаат цасан ширхэг
-          ctx.strokeStyle = "#60a5fa";
-          ctx.lineWidth = 1.2;
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          for (let i = 0; i < 3; i++) {
-            const ang = f.rot + (i * Math.PI) / 3;
-            const dx = Math.cos(ang) * f.r, dy = Math.sin(ang) * f.r;
-            ctx.moveTo(x - dx, f.y - dy);
-            ctx.lineTo(x + dx, f.y + dy);
-          }
-          ctx.stroke();
+        f.x += wind * k.wind * dt;
+        f.phase += f.sway * dt;
+        f.angle += f.spin * dt;
+        f.tw += f.twSpeed * dt;
+        if (f.y - f.size > h) { flakes[i] = makeFlake(w, h, false); continue; }
+        if (f.x < -30) f.x += w + 60; else if (f.x > w + 30) f.x -= w + 60;
+        let a = f.alpha * fade;
+        if (k.twinkle) a *= 0.5 + 0.5 * Math.sin(f.tw);
+        ctx.globalAlpha = Math.max(0, a);
+        const x = f.x + Math.sin(f.phase) * f.swayW, half = f.size / 2;
+        if (f.spin) {
+          ctx.save(); ctx.translate(x, f.y); ctx.rotate(f.angle);
+          ctx.drawImage(sprites[f.kind], -half, -half, f.size, f.size);
+          ctx.restore();
         } else {
-          ctx.fillStyle = "#93c5fd";
-          ctx.beginPath();
-          ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.drawImage(sprites[f.kind], x - half, f.y - half, f.size, f.size);
         }
       }
+      ctx.globalAlpha = 1;
       raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
-  }, []);
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-0 h-full w-full animate-fade-in" />;
-}
+    const play = () => { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    const onVis = () => (document.hidden ? stop() : play());
+    // .dark класс солигдоход өнгөө шинэчилнэ (ирээдүйн dark mode)
+    const themeObs = new MutationObserver(() => { sprites = buildSprites(); });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
 
-/** Логоны булан дахь жижиг шинэ жилийн малгай */
-export function SantaHat({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 28 22" aria-hidden className={`pointer-events-none ${className}`}>
-      <path d="M3 16 C5 7 12 2 20 3 C23 3.5 25 6 24.5 9 L22 7.5 C19 6.5 16 9 16 16 Z" fill="#dc2626" />
-      <path d="M8 6 C11 4 15 3.5 19 4.2" stroke="#fca5a5" strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.7" />
-      <rect x="1" y="14.5" width="17" height="5.5" rx="2.75" fill="#fff" stroke="#e2e8f0" strokeWidth="0.8" />
-      <circle cx="24.5" cy="9.5" r="3" fill="#fff" stroke="#e2e8f0" strokeWidth="0.8" />
-    </svg>
-  );
+    resize();
+    play();
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", onVis);
+    return () => { stop(); themeObs.disconnect(); window.removeEventListener("resize", resize); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-0 h-full w-full" />;
 }

@@ -1,7 +1,7 @@
 // 2026-12-15: Шинэ жилийн чимэглэлийн хугацаа, цасны тоо
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isFestive, snowCount } from "../lib/festive.ts";
+import { FLAKE_KINDS, isFestive, pickKind, snowCount } from "../lib/festive.ts";
 
 test("festive window is 12/15 – 1/10 in Ulaanbaatar time", () => {
   assert.equal(isFestive(new Date("2026-12-15T00:00:00+08:00")), true);
@@ -19,8 +19,18 @@ test("festive window is 12/15 – 1/10 in Ulaanbaatar time", () => {
 });
 
 test("snow count scales with screen and stays light", () => {
-  assert.equal(snowCount(320, 568), 24);
-  assert.equal(snowCount(390, 844), 24);
-  assert.equal(snowCount(1280, 800), 64);
-  assert.equal(snowCount(2560, 1440), 90);
+  assert.equal(snowCount(320, 568), 40);
+  assert.equal(snowCount(390, 844), 40);
+  assert.equal(snowCount(1280, 800), 73);
+  assert.equal(snowCount(2560, 1440), 110);
+});
+
+test("depth layers: mostly small far flakes, few big near/crystal ones", () => {
+  const n = 10_000, counts: Record<string, number> = {};
+  for (let i = 0; i < n; i++) { const k = pickKind(i / n); counts[k] = (counts[k] ?? 0) + 1; }
+  assert.ok(counts.far > counts.mid && counts.mid > counts.crystal && counts.crystal > counts.near);
+  assert.equal(pickKind(0), "far");
+  assert.equal(pickKind(0.999999), "sparkle");
+  // ойр давхарга нь бүдэг (контентыг хаахгүй), салхинд илүү хөдөлнө (parallax)
+  assert.ok(FLAKE_KINDS.near.alpha[1] <= 0.3 && FLAKE_KINDS.near.wind > FLAKE_KINDS.far.wind);
 });
