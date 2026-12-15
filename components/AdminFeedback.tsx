@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FEEDBACK_KINDS, khorooLabel, type FeedbackKind, type FeedbackRow, type FeedbackStatus } from "@/lib/feedback";
 import { getBusinessType } from "@/lib/businessTypes";
+import BrandLoader from "./BrandLoader";
 
 type Load = "loading" | "login" | "ready" | "error" | "unavailable";
 const VIEW_LABEL = { landing: "Эхлэл", list: "Жагсаалт", detail: "Газрын дэлгэрэнгүй" } as const;
@@ -100,7 +101,7 @@ export default function AdminFeedback() {
   if (load !== "ready") {
     return (
       <main className="grid min-h-dvh place-items-center p-4 text-center text-slate-600">
-        {load === "loading" ? "Ачаалж байна…" : load === "unavailable" ? "Санал хадгалах сан серверт тохируулаагүй байна." : (
+        {load === "loading" ? <BrandLoader label="Ачаалж байна…" /> : load === "unavailable" ? "Санал хадгалах сан серверт тохируулаагүй байна." : (
           <div>Ачаалж чадсангүй. <button type="button" onClick={refresh} className="font-bold text-sky-700 underline">Дахин оролдох</button></div>
         )}
       </main>

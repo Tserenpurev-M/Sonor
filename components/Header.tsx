@@ -10,7 +10,7 @@ export default function Header({ onHome, onSources, onFeedback }: { onHome: () =
         <Image src={pin} alt="" priority className="h-9 w-auto" />
         <span className="leading-tight">
           <Image src={wordmark} alt="Сонор" priority className="block h-[18px] w-auto" />
-          <span className="mt-1 hidden sm:block text-xs text-slate-500">Бизнесээ хаана нээхээ олоход тусална</span>
+          <span className="mt-1 hidden sm:block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Боломжийг сонордуулъя</span>
         </span>
       </button>
       <div className="flex shrink-0 items-center gap-1.5">

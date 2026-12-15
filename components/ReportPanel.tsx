@@ -3,6 +3,7 @@
 // AI тайлбар. AI ажиллахгүй үед mock-ийг AI мэт ХАРУУЛАХГҮЙ — «AI биш» хураангуйг тодорхой шошготой харуулна.
 import { useState } from "react";
 import { SECTION_KEYS, SECTION_LABELS, type ReportResponse, type ReportSections } from "@/lib/report";
+import BrandLoader from "./BrandLoader";
 
 export interface ReportRequest { locations: { lat: number; lng: number; khorooId: string | null }[]; radius: number; businessType: string | null }
 
@@ -37,6 +38,7 @@ export default function ReportPanel({ request, embedded = false }: { request: Re
         </button>
       </div>
       {!request && <p className="mt-2 text-sm text-slate-500">Эхлээд газрын зураг дээр байршил сонгоно уу.</p>}
+      {cur?.loading && <BrandLoader label="AI тайлбар бэлдэж байна…" size="sm" className="py-6" />}
       {cur?.error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">Тайлан авч чадсангүй: {cur.error}</p>}
       {cur?.data && <ReportView data={cur.data} embedded={embedded} />}
     </section>

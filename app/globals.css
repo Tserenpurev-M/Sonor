@@ -6,12 +6,20 @@
   --animate-slide-up: slide-up 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-slide-in: slide-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pop: pop 0.25s ease-out both;
+  /* Брэнд ачааллын тэмдэг: үнэгтэй тэмдэг «амьсгалж» томорч жижгэрнэ, сүүдэр нь эсрэгээр */
+  --animate-pin-breathe: pin-breathe 1.2s ease-in-out infinite;
+  --animate-pin-shadow: pin-shadow 1.2s ease-in-out infinite;
+  --animate-pin-fade: pin-fade 1.6s ease-in-out infinite;
+  --animate-loader-in: fade-in 0.3s ease-out 0.15s both;
 }
 
 @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(16px) } to { opacity: 1; transform: none } }
 @keyframes pop { from { opacity: 0; transform: scale(0.92) } to { opacity: 1; transform: none } }
+@keyframes pin-breathe { 0%, 100% { transform: translateY(0) scale(1) } 50% { transform: translateY(-6%) scale(1.14) } }
+@keyframes pin-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.32 } 50% { transform: scaleX(0.62); opacity: 0.14 } }
+@keyframes pin-fade { 0%, 100% { opacity: 1 } 50% { opacity: 0.5 } }
 
 html { scroll-behavior: smooth; }
 

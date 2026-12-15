@@ -25,10 +25,11 @@ import type { ReportRequest } from "./ReportPanel";
 import { competitionThresholds } from "@/lib/why";
 import { GAP_WEIGHTS, gapCompetition, gapEligible, modeAvailable, type ListMode } from "@/lib/modes";
 import type { MapKhoroo } from "./KhorooMap";
+import BrandLoader from "./BrandLoader";
 
 const KhorooMap = dynamic(() => import("./KhorooMap"), {
   ssr: false,
-  loading: () => <div className="grid h-full w-full place-items-center bg-slate-100 text-sm text-slate-500 animate-pulse">Газрын зураг ачаалж байна…</div>,
+  loading: () => <div className="grid h-full w-full place-items-center bg-slate-100"><BrandLoader label="Газрын зураг ачаалж байна…" size="lg" /></div>,
 });
 
 export interface KhorooOption { id: string; name: string; district: string; khoroo: string; lat: number; lng: number }

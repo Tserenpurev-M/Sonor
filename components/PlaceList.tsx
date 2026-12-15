@@ -8,6 +8,7 @@ import type { Fit, KhorooFacts } from "@/lib/fit";
 import { competitionAlert, strongestReason, type CompetitionThresholds } from "@/lib/why";
 import { needsFieldCheck, type ListMode } from "@/lib/modes";
 import { FitBadge, ZoneTag } from "./fit-ui";
+import BrandLoader from "./BrandLoader";
 
 export interface RankedPlace { f: KhorooFacts; fit: Fit; n: number }
 
@@ -86,7 +87,7 @@ export default function PlaceList(p: Props) {
       {p.geoMessage && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{p.geoMessage}</p>}
       <p className="mt-2 text-xs text-slate-500">Эсвэл газрын зураг дээр дурын цэг дарж шалгаж болно.</p>
 
-      {!p.places && <div className="mt-4 space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-100" />)}</div>}
+      {!p.places && <BrandLoader label="Тохирох газруудыг тооцоолж байна…" className="py-10" />}
       {p.places && (
         <ol className="mt-4 space-y-2">
           {p.places.slice(0, p.shown).map(({ f, fit, n }) => (

@@ -18,6 +18,7 @@ import { competitionAlert, isCrowded, whyLine, type CompetitionThresholds } from
 import { per10k, type ListMode } from "@/lib/modes";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
+import BrandLoader from "./BrandLoader";
 
 interface Props {
   analysis: LocationAnalysis | null;
@@ -54,7 +55,7 @@ export default function PlaceDetail(p: Props) {
         ← Жагсаалт руу буцах
       </button>
 
-      {p.loading && <div className="space-y-2" aria-busy>{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-100" />)}</div>}
+      {p.loading && <BrandLoader label="Мэдээлэл ачаалж байна…" className="py-10" />}
       {p.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">Мэдээлэл ачаалж чадсангүй: {p.error}</p>}
 
       {a && !p.loading && (
