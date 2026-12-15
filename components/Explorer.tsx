@@ -17,6 +17,8 @@ import Landing from "./Landing";
 import PlaceList, { type RankedPlace } from "./PlaceList";
 import PlaceDetail from "./PlaceDetail";
 import SourcesDialog from "./SourcesDialog";
+import FeedbackDialog from "./FeedbackDialog";
+import type { FeedbackContext } from "@/lib/feedback";
 import MethodDialog, { type ZoneStats } from "./MethodDialog";
 import { PRIORITY_LABEL, WeightControls } from "./fit-ui";
 import type { ReportRequest } from "./ReportPanel";
@@ -52,6 +54,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const [shown, setShown] = useState(PAGE);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [methodOpen, setMethodOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   // Утсан дээр зураг жижиг (жагсаалт, товч эрт харагдана), хүсвэл томруулна
   const [mapBig, setMapBig] = useState(false);
 
@@ -178,12 +181,24 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const prioKeys = PRIORITY_KEYS.filter((k) => (k !== "low_competition" || bt?.sameCategoryKinds.length) && (k !== "similar" || (model?.usable && businessType !== "other")));
   const prioSummary = prioKeys.map((k) => `${PRIORITY_LABEL[k].replace(/ байх$/, "")}: ${WEIGHT_LABEL[weights[k]].toLowerCase()}`).join(" · ");
 
+  // Санал хүсэлтэд хамт очих: юу харж байсан (яг координат биш)
+  const feedbackContext = (): FeedbackContext => ({
+    business: businessType ?? undefined,
+    khoroo: focus?.khorooId ?? undefined,
+    mode: businessType ? mode : undefined,
+    view: !businessType ? "landing" : focus ? "detail" : "list",
+    screen: typeof window !== "undefined" && window.innerWidth < 768 ? "phone" : "desktop",
+  });
+  const header = <Header onHome={home} onSources={() => setSourcesOpen(true)} onFeedback={() => setFeedbackOpen(true)} />;
+  const feedbackDialog = <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} context={feedbackOpen ? feedbackContext() : {}} />;
+
   if (!businessType) {
     return (
       <div className="flex min-h-dvh flex-col">
-        <Header onHome={home} onSources={() => setSourcesOpen(true)} />
+        {header}
         <Landing onPick={chooseBusiness} />
         <SourcesDialog open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
+        {feedbackDialog}
       </div>
     );
   }
@@ -191,7 +206,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   // Desktop: дэлгэцэнд яг багтана (хуудас бүхэлдээ гүйлгэгдэхгүй, зөвхөн зүүн самбар гүйлгэгдэнэ)
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-      <Header onHome={home} onSources={() => setSourcesOpen(true)} />
+      {header}
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[440px_minmax(0,1fr)] min-h-0">
         {/* Газрын зураг: mobile-д дээр, desktop-д баруун талд */}
         <section id="map-section" className={`relative order-1 lg:order-2 lg:h-full transition-[height] ${mapBig ? "h-[70vh]" : "h-[30vh] min-h-[220px]"} lg:min-h-[300px]`} aria-label="Улаанбаатарын газрын зураг">
@@ -307,6 +322,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
         </aside>
       </div>
       <SourcesDialog open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
+      {feedbackDialog}
       <MethodDialog open={methodOpen} onClose={() => setMethodOpen(false)} model={model} zones={facts?.zones ?? null} business={bt?.label ?? null}
         weights={weights} keys={prioKeys} />
     </div>
