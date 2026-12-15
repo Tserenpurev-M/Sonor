@@ -4,7 +4,6 @@
 import { BUSINESS_TYPES } from "@/lib/businessTypes";
 import { useEffect, useState } from "react";
 import { Snowfall, useFestive, useReducedMotion, useSnowPref } from "./Festive";
-import { newYearLabel } from "@/lib/festive";
 import HeroSonar, { HERO_TYPES } from "./HeroSonar";
 
 /** Гарчгийн солигдох үг — HERO_TYPES-ийн дараалалтай ижил (coffee, restaurant, retail, office_service). */
@@ -47,24 +46,13 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
   return (
     <main className="flex-1 overflow-y-auto bg-gradient-to-b from-sky-50 to-white">
       {festive && snowOn && !reduced && <Snowfall />}
+      {festive && !reduced && (
+        <button type="button" onClick={toggleSnow} aria-pressed={snowOn} title={snowOn ? "Цас унтраах" : "Цас асаах"}
+          className="fixed bottom-4 left-4 z-20 grid h-9 min-w-9 place-items-center rounded-full bg-white/90 px-2.5 text-sm sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs font-bold text-slate-600 shadow-md ring-1 ring-slate-300 backdrop-blur hover:bg-white animate-fade-in">
+          ❄<span className="sr-only sm:not-sr-only"> {snowOn ? "Цас унтраах" : "Цас асаах"}</span>
+        </button>
+      )}
       <div className="relative z-10 mx-auto max-w-6xl px-4 py-8 md:py-12 animate-fade-in">
-        {festive && (
-          <div className="mb-5 flex flex-wrap items-center justify-center gap-2 animate-fade-in lg:justify-start">
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-rose-700 shadow-sm ring-1 ring-rose-200">
-              🎄 Шинэ жилийн мэнд хүргэе!
-            </span>
-            {/* festive нь зөвхөн клиент дээр true болдог тул new Date() hydration зөрчихгүй */}
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-800 shadow-sm ring-1 ring-amber-200">
-              ✨ {newYearLabel(new Date())}
-            </span>
-            {!reduced && (
-              <button type="button" onClick={toggleSnow} aria-pressed={snowOn}
-                className="rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-slate-600 ring-1 ring-slate-300 hover:bg-white">
-                ❄ {snowOn ? "Цас унтраах" : "Цас асаах"}
-              </button>
-            )}
-          </div>
-        )}
         <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-10">
         <div className="text-center lg:text-left">
         <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl md:text-6xl">

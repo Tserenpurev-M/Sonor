@@ -1,7 +1,7 @@
 "use client";
 
 // 2026-12-15: Шинэ жилийн чимэглэл (lib/festive.ts — хугацаа).
-// Лого/нэр удахгүй солигдох тул логон дээр юу ч нэмэхгүй (12-15).
+// Лого «Сонор» болсон (12-15) — Tsepu-гийн хүсэлтээр тэмдэг дээр шинэ жилийн малгай (SantaHat).
 // Зарчим: ажилд саад болохгүй. Цас зөвхөн эхлэх дэлгэцэнд, газрын зураг/жагсаалт дээр хэзээ ч орохгүй;
 // дарах товчийг хаахгүй (pointer-events: none); «хөдөлгөөн багасгах» тохиргоотой бол цас огт гарахгүй;
 // хэрэглэгч унтраавал санана. Сервер дээр чимэглэлгүй зурж, клиент дээр огноогоор асна (hydration зөрөхгүй).
@@ -211,4 +211,23 @@ export function Snowfall() {
     return () => { stop(); themeObs.disconnect(); window.removeEventListener("resize", resize); document.removeEventListener("visibilitychange", onVis); };
   }, []);
   return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-0 h-full w-full" />;
+}
+
+/** Шинэ жилийн малгай — Сонорын тэмдгийн оройд хазайж суух. Хүрээ нь тэмдгийн дугуй оройд тааруулж муруй. */
+export function SantaHat({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 32" aria-hidden className={`pointer-events-none ${className}`}>
+      <defs>
+        <linearGradient id="hat-red" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ef4444" />
+          <stop offset="1" stopColor="#b91c1c" />
+        </linearGradient>
+      </defs>
+      <path d="M6 25 C7.5 13 15 4.5 26 5 C32 5.3 36 9.5 35.2 15 L31.5 12.8 C27.5 11 24.2 14.5 25.5 24 Z" fill="url(#hat-red)" />
+      <path d="M11 13 C14 8.5 19 6.5 24 6.6" stroke="#fecaca" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.6" />
+      <path d="M4.5 27 Q15.5 21.5 28.5 24.8" stroke="#e2e8f0" strokeWidth="7.4" fill="none" strokeLinecap="round" />
+      <path d="M4.5 27 Q15.5 21.5 28.5 24.8" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <circle cx="35.2" cy="16" r="3.6" fill="#fff" stroke="#e2e8f0" strokeWidth="0.8" />
+    </svg>
+  );
 }

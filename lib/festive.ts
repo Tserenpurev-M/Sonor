@@ -9,18 +9,6 @@ export function isFestive(now: Date): boolean {
   return (m === 12 && d >= 15) || (m === 1 && d <= 10);
 }
 
-/** Шинэ жилийн тоолуурын бичвэр (UB цаг): «2027 он хүртэл 16 хоног» → 12/31 «Маргааш 2027 он» →
- *  1/1–1/10 «2027 он эхэллээ». Чимэглэлийн хугацаанаас гадуур null. */
-export function newYearLabel(now: Date): string | null {
-  if (!isFestive(now)) return null;
-  const ub = new Date(now.getTime() + 8 * 3_600_000);
-  const y = ub.getUTCFullYear();
-  if (ub.getUTCMonth() === 0) return `${y} он эхэллээ`;
-  const today = Date.UTC(y, ub.getUTCMonth(), ub.getUTCDate());
-  const days = Math.round((Date.UTC(y + 1, 0, 1) - today) / 86_400_000);
-  return days === 1 ? `Маргааш ${y + 1} он` : `${y + 1} он хүртэл ${days} хоног`;
-}
-
 /** Цасны ширхэгийн тоо — дэлгэцийн талбайгаар, утсан дээр цөөн (хурд), том дэлгэцэнд 40–110 */
 export function snowCount(width: number, height: number): number {
   return Math.round(Math.min(110, Math.max(40, (width * height) / 14_000)));

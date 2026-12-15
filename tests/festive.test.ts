@@ -1,7 +1,7 @@
 // 2026-12-15: Шинэ жилийн чимэглэлийн хугацаа, цасны тоо
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FLAKE_KINDS, isFestive, newYearLabel, pickKind, snowCount } from "../lib/festive.ts";
+import { FLAKE_KINDS, isFestive, pickKind, snowCount } from "../lib/festive.ts";
 
 test("festive window is 12/15 – 1/10 in Ulaanbaatar time", () => {
   assert.equal(isFestive(new Date("2026-12-15T00:00:00+08:00")), true);
@@ -35,13 +35,3 @@ test("depth layers: mostly small far flakes, few big near/crystal ones", () => {
   assert.ok(FLAKE_KINDS.near.alpha[1] <= 0.3 && FLAKE_KINDS.near.wind > FLAKE_KINDS.far.wind);
 });
 
-test("New Year countdown label in UB time", () => {
-  assert.equal(newYearLabel(new Date("2026-12-15T09:00:00+08:00")), "2027 он хүртэл 17 хоног");
-  assert.equal(newYearLabel(new Date("2026-12-26T12:00:00+08:00")), "2027 он хүртэл 6 хоног"); // Demo Day
-  assert.equal(newYearLabel(new Date("2026-12-30T23:59:00+08:00")), "2027 он хүртэл 2 хоног");
-  assert.equal(newYearLabel(new Date("2026-12-31T00:00:00+08:00")), "Маргааш 2027 он");
-  assert.equal(newYearLabel(new Date("2026-12-31T16:30:00Z")), "2027 он эхэллээ"); // UTC 12/31 = UB 1/1 00:30
-  assert.equal(newYearLabel(new Date("2027-01-10T23:00:00+08:00")), "2027 он эхэллээ");
-  assert.equal(newYearLabel(new Date("2027-01-11T00:00:00+08:00")), null);
-  assert.equal(newYearLabel(new Date("2026-12-14T12:00:00+08:00")), null);
-});
