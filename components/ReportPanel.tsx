@@ -33,7 +33,7 @@ export default function ReportPanel({ request, embedded = false }: { request: Re
           <p className="text-xs text-slate-500">Дээрх мэдээллийг AI энгийн үгээр тайлбарлана. Хүний урсгал, орлого таамаглахгүй.</p>
         </div>
         <button onClick={run} disabled={!request || cur?.loading}
-          className="w-full sm:w-auto rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-slate-700 active:scale-95 disabled:opacity-40">
+          className="w-full sm:w-auto rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-extrabold text-white dark:text-[#0f172a] transition hover:bg-slate-700 active:scale-95 disabled:opacity-40">
           {cur?.loading ? "Бэлдэж байна…" : request && request.locations.length > 1 ? "Хоёр газрын тайлбар авах" : "Тайлбар авах"}
         </button>
       </div>

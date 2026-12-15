@@ -92,7 +92,7 @@ export default function AdminFeedback() {
               className="w-full rounded-2xl border border-slate-300 p-3 text-base outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200" />
           </label>
           {loginError && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm font-bold text-red-700">{loginError}</p>}
-          <button type="submit" disabled={!password} className="w-full rounded-2xl bg-sky-600 py-3 font-black text-white hover:bg-sky-700 disabled:bg-slate-300">Нэвтрэх</button>
+          <button type="submit" disabled={!password} className="w-full rounded-2xl bg-sky-600 py-3 font-black text-white hover:bg-sky-700 dark:hover:bg-sky-500 disabled:bg-slate-300">Нэвтрэх</button>
         </form>
       </main>
     );
@@ -163,7 +163,7 @@ export default function AdminFeedback() {
                     {tags.map((t) => <span key={t} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t}</span>)}
                   </div>
                   <button type="button" disabled={busy === r.id} onClick={() => toggle(r)}
-                    className={`rounded-full px-3 py-1.5 text-sm font-bold ring-1 disabled:opacity-50 ${r.status === "new" ? "bg-emerald-600 text-white ring-emerald-600 hover:bg-emerald-700" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
+                    className={`rounded-full px-3 py-1.5 text-sm font-bold ring-1 disabled:opacity-50 ${r.status === "new" ? "bg-emerald-600 text-white ring-emerald-600 dark:hover:bg-emerald-500 hover:bg-emerald-700" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
                     {r.status === "new" ? "✓ Шийдсэн" : "↺ Шинэ болгох"}
                   </button>
                 </div>

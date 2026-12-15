@@ -2,6 +2,8 @@
 import Image from "next/image";
 import pin from "@/public/brand/sonor-pin.png";
 import wordmark from "@/public/brand/sonor-wordmark.png";
+import wordmarkLight from "@/public/brand/sonor-wordmark-light.png";
+import ThemeToggle from "./ThemeToggle";
 import { SantaHat, useFestive } from "./Festive";
 
 export default function Header({ onHome, onSources, onFeedback }: { onHome: () => void; onSources: () => void; onFeedback: () => void }) {
@@ -12,7 +14,8 @@ export default function Header({ onHome, onSources, onFeedback }: { onHome: () =
         <Image src={pin} alt="" priority className="h-9 w-auto shrink-0" />
         <span className="leading-tight">
           <span className="relative block w-fit">
-            <Image src={wordmark} alt="Сонор" priority className="block h-[18px] w-auto" />
+            <Image src={wordmark} alt="Сонор" priority className="block h-[18px] w-auto dark:hidden" />
+            <Image src={wordmarkLight} alt="Сонор" priority className="hidden h-[18px] w-auto dark:block" />
             {/* Шинэ жилийн малгай «Р» үсгийн оройд (Tsepu-гийн санаа, 12-15) — тэмдэг цэвэр үлдэнэ */}
             {festive && <SantaHat className="absolute left-[53px] -top-[10px] h-[13.6px] w-[17px] rotate-[16deg] motion-safe:animate-pop" />}
           </span>
@@ -23,6 +26,7 @@ export default function Header({ onHome, onSources, onFeedback }: { onHome: () =
         <button type="button" onClick={onFeedback} aria-label="Санал хүсэлт илгээх" className="rounded-full px-3 py-1.5 text-xs font-bold text-sky-700 ring-1 ring-sky-300 hover:bg-sky-50">
           💬<span className="hidden sm:inline"> Санал хүсэлт</span>
         </button>
+        <ThemeToggle />
         <button type="button" onClick={onSources} aria-label="Мэдээлэл хаанаас вэ?" className="rounded-full px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50">
           ⓘ Мэдээлэл<span className="hidden sm:inline"> хаанаас вэ?</span>
         </button>

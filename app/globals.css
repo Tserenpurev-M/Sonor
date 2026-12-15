@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "./dark-theme.css";
+
+/* Бараан горим: <html class="dark"> (layout.tsx-ийн скрипт + ThemeToggle) */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
@@ -26,7 +30,7 @@
 @keyframes pop { from { opacity: 0; transform: scale(0.92) } to { opacity: 1; transform: none } }
 @keyframes pin-breathe { 0%, 100% { transform: translateY(0) scale(1) } 50% { transform: translateY(-6%) scale(1.14) } }
 @keyframes pin-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.32 } 50% { transform: scaleX(0.62); opacity: 0.14 } }
-@keyframes khoroo-in { from { fill: #eef2f7 } to { fill: var(--to) } }
+@keyframes khoroo-in { from { fill: var(--khoroo-start, #eef2f7) } to { fill: var(--to) } }
 @keyframes sonar { from { transform: scale(0); opacity: 0.7 } to { transform: scale(1); opacity: 0 } }
 @keyframes pin-drop { 0% { transform: translateY(-70px); opacity: 0 } 55% { transform: translateY(3px); opacity: 1 } 75% { transform: translateY(-8px) } 100% { transform: none; opacity: 1 } }
 @keyframes chip-in { from { opacity: 0; transform: translateY(6px) scale(0.9) } to { opacity: 1; transform: none } }
@@ -42,6 +46,7 @@ html { scroll-behavior: smooth; }
   --snow-sparkle: #f1b434; --snow-sparkle-glow: rgb(251 191 36 / 0.55);
 }
 .dark {
+  --khoroo-start: #1e293b;
   --snow-far: #cfe0f7; --snow-mid: #ffffff; --snow-near: #ffffff;
   --snow-crystal: #e0edff; --snow-crystal-core: #ffffff; --snow-crystal-glow: rgb(191 219 254 / 0.95);
   --snow-sparkle: #ffd66b; --snow-sparkle-glow: rgb(255 214 107 / 0.85);

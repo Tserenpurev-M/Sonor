@@ -94,7 +94,7 @@ export default function PlaceList(p: Props) {
             <li key={f.id}>
               <button type="button" onClick={() => p.onSelect(f.id)}
                 className="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left ring-1 ring-slate-200 transition hover:ring-sky-400 hover:shadow-sm active:scale-[0.99]">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-black text-white">{n}</span>
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-black text-white dark:text-[#0f172a]">{n}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-extrabold leading-snug">{f.name}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">

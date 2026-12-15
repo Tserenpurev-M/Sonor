@@ -48,7 +48,7 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
       {festive && snowOn && !reduced && <Snowfall />}
       {festive && !reduced && (
         <button type="button" onClick={toggleSnow} aria-pressed={snowOn} title={snowOn ? "Цас унтраах" : "Цас асаах"}
-          className="fixed bottom-4 left-4 z-20 grid h-9 min-w-9 place-items-center rounded-full bg-white/90 px-2.5 text-sm sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs font-bold text-slate-600 shadow-md ring-1 ring-slate-300 backdrop-blur hover:bg-white animate-fade-in">
+          className="fixed bottom-4 left-4 z-20 inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full bg-white/90 px-2.5 text-sm sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs font-bold text-slate-600 shadow-md ring-1 ring-slate-300 backdrop-blur hover:bg-white animate-fade-in">
           ❄<span className="sr-only sm:not-sr-only"> {snowOn ? "Цас унтраах" : "Цас асаах"}</span>
         </button>
       )}

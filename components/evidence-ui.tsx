@@ -41,7 +41,7 @@ export function FactTag({ k, value, align = "left" }: { k: FactKey | "calculator
       </button>
       {open && (
         <span role="tooltip"
-          className={`absolute top-full z-30 mt-1 block w-64 max-w-[80vw] rounded-xl bg-slate-900 p-3 text-left text-xs font-normal leading-snug text-white shadow-lg ${align === "right" ? "right-0" : "left-0"}`}>
+          className={`absolute top-full z-30 mt-1 block w-64 max-w-[80vw] rounded-xl bg-slate-900 dark:bg-[#334155] p-3 text-left text-xs font-normal leading-snug text-white shadow-lg ${align === "right" ? "right-0" : "left-0"}`}>
           <b className="block">{b.icon} {b.label}</b>
           <span className="mt-1 block">{b.meaning}</span>
           {src && <span className="mt-1.5 block text-slate-300">Эх сурвалж: {src.source} · {src.as_of}</span>}

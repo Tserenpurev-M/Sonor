@@ -37,7 +37,7 @@ export default function MethodDialog({ open, onClose, model, zones, business, we
   const c = model?.confusion;
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className="m-auto w-[min(96vw,760px)] max-h-[88vh] rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/50">
+      className="m-auto bg-white w-[min(96vw,760px)] max-h-[88vh] rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/50 dark:backdrop:bg-black/60">
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
         <div>
           <h2 className="text-lg font-black">Оноо хэрхэн бодогддог вэ?</h2>

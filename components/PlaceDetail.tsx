@@ -218,7 +218,7 @@ function RentCta({ a, type, items, onFocus }: {
         className="flex items-center justify-between gap-3 rounded-2xl bg-amber-500 px-4 py-3.5 text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.99]">
         <span>
           <span className="block text-base font-black leading-tight">Энд түрээсийн зар үзэх</span>
-          <span className="block text-xs text-amber-50">
+          <span className="block text-xs text-amber-50 dark:text-[#fffbeb]">
             {link.caption}
           </span>
         </span>

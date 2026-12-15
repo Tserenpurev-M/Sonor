@@ -255,7 +255,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               </div>
               <button type="button" onClick={() => setPrioOpen((o) => !o)} aria-expanded={prioOpen}
                 aria-label="Юу чухал вэ?"
-                className={`shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold ring-1 transition ${prioOpen ? "bg-slate-900 text-white ring-slate-900" : "bg-white ring-slate-300 hover:bg-slate-50"}`}>
+                className={`shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold ring-1 transition ${prioOpen ? "bg-slate-900 text-white ring-slate-900 dark:text-[#0f172a]" : "bg-white ring-slate-300 hover:bg-slate-50"}`}>
                 {/* Утсан дээр зөвхөн тэмдэг — бизнесийн урт нэр («Жижиглэн худалдаа») багтана */}
                 ⚙<span className="hidden sm:inline"> Юу чухал вэ?</span>
               </button>
@@ -266,7 +266,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
                 <WeightControls weights={weights} onChange={(k, w) => setWeights((x) => ({ ...x, [k]: w }))}
                   keys={prioKeys} />
                 <p className="mt-2 text-[11px] text-slate-500">Оноо, жагсаалт, газрын зургийн өнгө шууд өөрчлөгдөнө.</p>
-                <button type="button" onClick={() => setPrioOpen(false)} className="mt-2 w-full rounded-xl bg-slate-900 py-2 text-sm font-bold text-white">Болсон</button>
+                <button type="button" onClick={() => setPrioOpen(false)} className="mt-2 w-full rounded-xl bg-slate-900 py-2 text-sm font-bold text-white dark:text-[#0f172a]">Болсон</button>
               </div>
             )}
           </div>

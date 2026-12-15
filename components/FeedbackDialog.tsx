@@ -60,7 +60,7 @@ export default function FeedbackDialog({ open, onClose, context }: { open: boole
 
   return (
     <dialog ref={ref} onClose={close} onClick={(e) => { if (e.target === ref.current) close(); }}
-      className="m-auto w-[min(96vw,520px)] max-h-[92dvh] rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/50">
+      className="m-auto bg-white w-[min(96vw,520px)] max-h-[92dvh] rounded-3xl p-0 shadow-2xl backdrop:bg-slate-900/50 dark:backdrop:bg-black/60">
       <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
         <div>
           <h2 className="text-lg font-black">Санал хүсэлт</h2>
@@ -74,7 +74,7 @@ export default function FeedbackDialog({ open, onClose, context }: { open: boole
           <p className="text-4xl" aria-hidden>🙏</p>
           <p className="mt-2 text-lg font-black">Баярлалаа!</p>
           <p className="mt-1 text-sm text-slate-600">Таны санал хүрлээ.</p>
-          <button type="button" onClick={close} className="mt-5 w-full rounded-2xl bg-sky-600 py-3 font-black text-white hover:bg-sky-700">Хаах</button>
+          <button type="button" onClick={close} className="mt-5 w-full rounded-2xl bg-sky-600 py-3 font-black text-white hover:bg-sky-700 dark:hover:bg-sky-500">Хаах</button>
         </div>
       ) : (
         <form onSubmit={send} className="space-y-4 p-5">
@@ -110,7 +110,7 @@ export default function FeedbackDialog({ open, onClose, context }: { open: boole
 
           {error && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
 
-          <button type="submit" disabled={!canSend} className="w-full rounded-2xl bg-sky-600 py-3 font-black text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+          <button type="submit" disabled={!canSend} className="w-full rounded-2xl bg-sky-600 py-3 font-black text-white hover:bg-sky-700 dark:hover:bg-sky-500 disabled:cursor-not-allowed disabled:bg-slate-300">
             {phase === "sending" ? "Илгээж байна…" : "Илгээх"}
           </button>
         </form>
