@@ -5,6 +5,7 @@ import { BUSINESS_TYPES } from "@/lib/businessTypes";
 import { useEffect, useState } from "react";
 import { Snowfall, useFestive, useReducedMotion, useSnowPref } from "./Festive";
 import HeroSonar, { HERO_TYPES } from "./HeroSonar";
+import { Icon } from "./Icon";
 
 /** Гарчгийн солигдох үг — HERO_TYPES-ийн дараалалтай ижил (coffee, restaurant, retail, office_service). */
 const HERO_WORDS = ["Кофе шопоо", "Ресторанаа", "Дэлгүүрээ", "Салоноо"];
@@ -49,7 +50,7 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
       {festive && !reduced && (
         <button type="button" onClick={toggleSnow} aria-pressed={snowOn} title={snowOn ? "Цас унтраах" : "Цас асаах"}
           className="fixed bottom-4 left-4 z-20 inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full bg-white/90 px-2.5 text-sm sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs font-bold text-slate-600 shadow-md ring-1 ring-slate-300 backdrop-blur hover:bg-white animate-fade-in">
-          ❄<span className="sr-only sm:not-sr-only"> {snowOn ? "Цас унтраах" : "Цас асаах"}</span>
+          <Icon name="snow" className="h-4 w-4 text-sky-500" /><span className="sr-only sm:not-sr-only">{snowOn ? "Цас унтраах" : "Цас асаах"}</span>
         </button>
       )}
       <div className="relative z-10 mx-auto max-w-6xl px-4 py-8 md:py-12 animate-fade-in">
@@ -84,8 +85,8 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
             <button key={b.id} type="button" onClick={() => onPick(b.id)}
               onMouseEnter={() => hold(b.id)} onFocus={() => hold(b.id)} onBlur={() => setHeld(false)}
               className={`group flex flex-col items-center rounded-2xl bg-white p-4 md:p-5 text-center shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-sky-400 active:scale-[0.98] last:col-span-2 md:last:col-span-1 ${HERO_TYPES[active] === b.id ? "ring-2 ring-orange-400 bg-orange-50/40" : ""}`}>
-              <span className="text-4xl transition group-hover:scale-110" aria-hidden>{b.icon}</span>
-              <span className="mt-2 font-extrabold leading-tight">{b.label}</span>
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-orange-50 text-orange-600 ring-1 ring-orange-100 transition group-hover:scale-105 group-hover:bg-orange-100" aria-hidden><Icon name={b.icon} className="h-7 w-7" strokeWidth={1.6} /></span>
+              <span className="mt-3 font-extrabold leading-tight">{b.label}</span>
               <span className="mt-0.5 text-xs text-slate-500">{HINT[b.id]}</span>
             </button>
           ))}

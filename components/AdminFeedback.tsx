@@ -2,13 +2,14 @@
 
 // /admin — багийн гишүүд нууц үгээр орж санал хүсэлтийг уншина, «Шийдсэн» гэж тэмдэглэнэ.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FEEDBACK_KINDS, khorooLabel, type FeedbackKind, type FeedbackRow, type FeedbackStatus } from "@/lib/feedback";
+import { FEEDBACK_ICONS, FEEDBACK_KINDS, khorooLabel, type FeedbackKind, type FeedbackRow, type FeedbackStatus } from "@/lib/feedback";
 import { getBusinessType } from "@/lib/businessTypes";
 import BrandLoader from "./BrandLoader";
+import { Icon } from "./Icon";
 
 type Load = "loading" | "login" | "ready" | "error" | "unavailable";
 const VIEW_LABEL = { landing: "Эхлэл", list: "Жагсаалт", detail: "Газрын дэлгэрэнгүй" } as const;
-const SCREEN_LABEL = { phone: "📱 Утас", desktop: "💻 Компьютер" } as const;
+const SCREEN_LABEL = { phone: "Утас", desktop: "Компьютер" } as const;
 
 const fmt = new Intl.DateTimeFormat("mn-MN", {
   timeZone: "Asia/Ulaanbaatar", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
@@ -134,7 +135,7 @@ export default function AdminFeedback() {
         <button type="button" onClick={() => setKind("all")} className={chip(kind === "all")}>Бүх төрөл</button>
         {(Object.keys(FEEDBACK_KINDS) as FeedbackKind[]).map((k) => (
           <button key={k} type="button" onClick={() => setKind(k)} className={chip(kind === k)}>
-            {FEEDBACK_KINDS[k]}{counts[k] ? ` · ${counts[k]} шинэ` : ""}
+            <Icon name={FEEDBACK_ICONS[k]} className="mr-1 h-3.5 w-3.5" />{FEEDBACK_KINDS[k]}{counts[k] ? ` · ${counts[k]} шинэ` : ""}
           </button>
         ))}
       </div>
@@ -154,7 +155,7 @@ export default function AdminFeedback() {
             return (
               <li key={r.id} className={`rounded-3xl bg-white p-4 ring-1 ring-slate-200 ${r.status === "done" ? "opacity-60" : ""}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-black">{FEEDBACK_KINDS[r.kind]}</span>
+                  <span className="inline-flex items-center gap-1.5 text-sm font-black"><Icon name={FEEDBACK_ICONS[r.kind]} className="h-4 w-4 text-slate-500" />{FEEDBACK_KINDS[r.kind]}</span>
                   <time className="text-xs text-slate-500" dateTime={r.created_at}>{fmt.format(new Date(r.created_at))}</time>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{r.message}</p>

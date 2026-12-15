@@ -19,6 +19,7 @@ import { per10k, type ListMode } from "@/lib/modes";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
 import BrandLoader from "./BrandLoader";
+import { Icon } from "./Icon";
 
 interface Props {
   analysis: LocationAnalysis | null;
@@ -66,7 +67,7 @@ export default function PlaceDetail(p: Props) {
               {p.facts && <ZoneTag zone={p.facts.zone} />}
             </div>
             <p className="text-xs text-slate-500">
-              {p.via === "gps" ? <>📍 Таны одоогийн байршил{p.accuracy != null && ` (${accuracyLabel(p.accuracy)})`}</>
+              {p.via === "gps" ? <><Icon name="pin" className="mr-0.5" />Таны одоогийн байршил{p.accuracy != null && ` (${accuracyLabel(p.accuracy)})`}</>
                 : p.via === "list" ? "Хорооны хүн хамгийн олон амьдардаг хэсэг — оноог эндээс 1 км дотор тооцсон"
                 : p.via === "listing" ? "Түрээсийн зарын байршил"
                 : "Газрын зураг дээр сонгосон цэг"}
@@ -78,7 +79,7 @@ export default function PlaceDetail(p: Props) {
           {p.pinned && (
             <section id="compare" className="scroll-mt-4 rounded-2xl bg-pink-50/50 p-3 ring-1 ring-pink-200" aria-label="Харьцуулалт">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-extrabold">⇄ Харьцуулалт</h3>
+                <h3 className="font-extrabold"><Icon name="compare" className="mr-1.5 text-slate-500" />Харьцуулалт</h3>
                 <button type="button" onClick={p.onUnpin} className="text-xs font-bold text-pink-700 underline">Хаах</button>
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2 text-center">
@@ -106,10 +107,10 @@ export default function PlaceDetail(p: Props) {
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={p.onPin} disabled={!a.khoroo}
               className="rounded-xl bg-white px-3 py-2.5 text-sm font-bold ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50">
-              ⇄ Өөр газартай харьцуулах
+              <Icon name="compare" className="mr-1.5 text-slate-500" />Өөр газартай харьцуулах
             </button>
             <a href="#ai-report" className="rounded-xl bg-white px-3 py-2.5 text-center text-sm font-bold ring-1 ring-slate-300 hover:bg-slate-50">
-              🤖 AI тайлбар
+              <Icon name="sparkle" className="mr-1.5 text-violet-600" />AI тайлбар
             </a>
           </div>
 
@@ -170,7 +171,7 @@ function WhyCard({ fit, facts, bizLabel, onMethod, thresholds, mode }: { fit: Fi
       </div>
       {alert && facts.zone && (
         <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300" role="status">
-          <div className="font-extrabold text-amber-900">⚠ Өрсөлдөөн өндөр</div>
+          <div className="flex items-center gap-1.5 font-extrabold text-amber-900"><Icon name="warning" className="h-4 w-4" />Өрсөлдөөн өндөр</div>
           <p className="mt-0.5 text-amber-900">{alert} — «{ZONE_LABEL[facts.zone]}» бүлгийн хороодын ихэнхээс олон. Энд нээвэл тэдгээрээс юугаараа ялгарахаа эхлээд бодоорой.</p>
         </div>
       )}
@@ -202,7 +203,7 @@ function WhyCard({ fit, facts, bizLabel, onMethod, thresholds, mode }: { fit: Fi
       </ul>
       <p className="mt-2 text-[11px] text-slate-500">
         Аль нь хэр чухлыг дээрх «Юу чухал вэ?» хэсэгт өөрчилж болно.{" "}
-        <button type="button" onClick={onMethod} className="inline-block py-1.5 font-bold text-sky-700 underline">📊 Оноо хэрхэн бодогддог вэ?</button>
+        <button type="button" onClick={onMethod} className="inline-block py-1.5 font-bold text-sky-700 underline"><Icon name="chart" className="mr-1" />Оноо хэрхэн бодогддог вэ?</button>
       </p>
     </section>
   );
@@ -215,14 +216,14 @@ function RentCta({ a, type, items, onFocus }: {
   return (
     <section aria-label="Түрээсийн зар">
       <a href={link.url} target="_blank" rel="noopener noreferrer"
-        className="flex items-center justify-between gap-3 rounded-2xl bg-amber-500 px-4 py-3.5 text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.99]">
+        className="flex items-center justify-between gap-3 rounded-2xl bg-amber-500 px-4 py-3.5 text-[#451a03] shadow-sm transition hover:bg-amber-400 active:scale-[0.99]">
         <span>
           <span className="block text-base font-black leading-tight">Энд түрээсийн зар үзэх</span>
-          <span className="block text-xs text-amber-50 dark:text-[#fffbeb]">
+          <span className="block text-xs font-semibold text-[#451a03]/80">
             {link.caption}
           </span>
         </span>
-        <span className="text-2xl" aria-hidden>↗</span>
+        <Icon name="external" className="h-6 w-6" />
       </a>
       {items.length > 0 && (
         <ul className="mt-2 divide-y divide-slate-100 rounded-2xl bg-white ring-1 ring-slate-200">
@@ -314,7 +315,7 @@ function Nearby({ a, radius, onRadius, sameKinds, onFocus }: {
         <div className="flex rounded-xl bg-slate-100 p-0.5" role="group" aria-label="Хэр ойрыг харах">
           {RADII.map((r) => (
             <button key={r} type="button" aria-pressed={radius === r} onClick={() => onRadius(r)}
-              className={`min-h-9 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-bold transition ${radius === r ? "bg-white shadow-sm" : "text-slate-500"}`}>{radiusLabel(r)}</button>
+              className={`min-h-9 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-bold transition ${radius === r ? "bg-white shadow-sm" : "text-slate-600"}`}>{radiusLabel(r)}</button>
           ))}
         </div>
       </div>

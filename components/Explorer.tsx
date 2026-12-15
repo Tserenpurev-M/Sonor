@@ -26,6 +26,7 @@ import { competitionThresholds } from "@/lib/why";
 import { GAP_WEIGHTS, gapCompetition, gapEligible, modeAvailable, type ListMode } from "@/lib/modes";
 import type { MapKhoroo } from "./KhorooMap";
 import BrandLoader from "./BrandLoader";
+import { Icon } from "./Icon";
 
 const KhorooMap = dynamic(() => import("./KhorooMap"), {
   ssr: false,
@@ -245,7 +246,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
           {/* Бизнес ба «Юу чухал вэ?» — үргэлж дээр, хураасан */}
           <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
             <div className="flex items-center gap-2">
-              <span className="text-2xl" aria-hidden>{bt?.icon}</span>
+              {bt && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600 ring-1 ring-orange-100" aria-hidden><Icon name={bt.icon} className="h-5 w-5" /></span>}
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-bold text-slate-500">Нээх бизнес</div>
                 <select aria-label="Бизнесийн төрөл" value={businessType} onChange={(e) => chooseBusiness(e.target.value)}
@@ -255,9 +256,9 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               </div>
               <button type="button" onClick={() => setPrioOpen((o) => !o)} aria-expanded={prioOpen}
                 aria-label="Юу чухал вэ?"
-                className={`shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold ring-1 transition ${prioOpen ? "bg-slate-900 text-white ring-slate-900 dark:text-[#0f172a]" : "bg-white ring-slate-300 hover:bg-slate-50"}`}>
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ring-1 transition ${prioOpen ? "bg-slate-900 text-white ring-slate-900 dark:text-[#0f172a]" : "bg-white ring-slate-300 hover:bg-slate-50"}`}>
                 {/* Утсан дээр зөвхөн тэмдэг — бизнесийн урт нэр («Жижиглэн худалдаа») багтана */}
-                ⚙<span className="hidden sm:inline"> Юу чухал вэ?</span>
+                <Icon name="sliders" className="h-4 w-4" /><span className="hidden sm:inline">Юу чухал вэ?</span>
               </button>
             </div>
             {!prioOpen && <p className="mt-1 truncate text-[11px] text-slate-500">{prioSummary}</p>}

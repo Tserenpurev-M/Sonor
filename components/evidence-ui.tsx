@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BADGE, factBadge, factStatus, type BadgeKind, type FactKey } from "@/lib/dataStatus";
 import { dailySales, parseInput } from "@/lib/breakeven";
 import { num } from "@/lib/format";
+import { Icon } from "./Icon";
 
 const BADGE_STYLE: Record<BadgeKind, string> = {
   official: "bg-emerald-50 text-emerald-800 ring-emerald-200",
@@ -37,15 +38,15 @@ export function FactTag({ k, value, align = "left" }: { k: FactKey | "calculator
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
         aria-label={`${b.label} — энэ тоо юу гэсэн үг вэ?`}
         className={`inline-flex min-h-6 max-w-full items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold ring-1 whitespace-nowrap max-[340px]:whitespace-normal max-[340px]:text-[10px] ${BADGE_STYLE[b.kind]}`}>
-        <span aria-hidden>{b.icon}</span>{b.label}<span aria-hidden className="opacity-60">ⓘ</span>
+        <Icon name={b.icon} className="h-3.5 w-3.5" />{b.label}<Icon name="info" className="h-3 w-3 opacity-60" />
       </button>
       {open && (
         <span role="tooltip"
           className={`absolute top-full z-30 mt-1 block w-64 max-w-[80vw] rounded-xl bg-slate-900 dark:bg-[#334155] p-3 text-left text-xs font-normal leading-snug text-white shadow-lg ${align === "right" ? "right-0" : "left-0"}`}>
-          <b className="block">{b.icon} {b.label}</b>
+          <b className="flex items-center gap-1.5"><Icon name={b.icon} className="h-4 w-4" />{b.label}</b>
           <span className="mt-1 block">{b.meaning}</span>
-          {src && <span className="mt-1.5 block text-slate-300">Эх сурвалж: {src.source} · {src.as_of}</span>}
-          {src?.note && <span className="mt-0.5 block text-slate-300">{src.note}</span>}
+          {src && <span className="mt-1.5 block text-slate-300 dark:text-[#cbd5e1]">Эх сурвалж: {src.source} · {src.as_of}</span>}
+          {src?.note && <span className="mt-0.5 block text-slate-300 dark:text-[#cbd5e1]">{src.note}</span>}
         </span>
       )}
     </span>
@@ -61,7 +62,7 @@ export function StatusLegend() {
       <ul className="mt-2 space-y-1.5">
         {shown.map((k) => (
           <li key={k} className="flex items-start gap-2 text-[11px] leading-snug text-slate-600">
-            <span className={`shrink-0 rounded-full px-2 py-0.5 font-bold ring-1 whitespace-nowrap ${BADGE_STYLE[k]}`}>{BADGE[k].icon} {BADGE[k].label}</span>
+            <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-bold ring-1 whitespace-nowrap ${BADGE_STYLE[k]}`}><Icon name={BADGE[k].icon} className="h-3.5 w-3.5" />{BADGE[k].label}</span>
             <span>{BADGE[k].meaning}</span>
           </li>
         ))}
@@ -98,7 +99,7 @@ export function SalesEstimateCard({ people1km = null, placeName = null }: { peop
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Өдрийн борлуулалтын жишээ тооцоолол">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-extrabold">🧮 Өдрийн борлуулалтын жишээ тооцоолол</h3>
+        <h3 className="text-sm font-extrabold"><Icon name="calculator" className="mr-1.5 text-slate-500" />Өдрийн борлуулалтын жишээ тооцоолол</h3>
         <FactTag k="calculator" value={1} align="right" />
       </div>
       <p className="mt-0.5 text-xs text-slate-500">

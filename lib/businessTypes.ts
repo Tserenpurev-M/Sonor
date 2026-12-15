@@ -3,12 +3,13 @@
 // sameCategoryKinds: OSM tag-ийн одоо байгаа 11 ангиллаас ШУУД тохирохыг л заана (pipeline/poi.py).
 // Шууд тохирох ангилал байхгүй бол хоосон — шинэ mapping зохиохгүй.
 
+import type { IconName } from "./icons.ts";
 import type { PoiKind } from "./types.ts";
 
 export interface BusinessType {
   id: string;
   label: string;
-  icon: string;
+  icon: IconName;
   sameCategoryKinds: PoiKind[];
   /** Ижил ангиллын тайлбар — юуг тоолсныг ил тод хэлнэ. */
   sameCategoryNote: string;
@@ -16,23 +17,23 @@ export interface BusinessType {
 
 export const BUSINESS_TYPES: BusinessType[] = [
   {
-    id: "coffee", label: "Кофе шоп", icon: "☕", sameCategoryKinds: ["cafe"],
+    id: "coffee", label: "Кофе шоп", icon: "coffee", sameCategoryKinds: ["cafe"],
     sameCategoryNote: "OSM amenity=cafe (кафе, кофе шоп хамт)",
   },
   {
-    id: "restaurant", label: "Ресторан", icon: "🍽️", sameCategoryKinds: ["restaurant"],
+    id: "restaurant", label: "Ресторан", icon: "restaurant", sameCategoryKinds: ["restaurant"],
     sameCategoryNote: "OSM amenity=restaurant, fast_food, food_court",
   },
   {
-    id: "retail", label: "Жижиглэн худалдаа", icon: "🛍️", sameCategoryKinds: ["grocery", "mall"],
+    id: "retail", label: "Жижиглэн худалдаа", icon: "retail", sameCategoryKinds: ["grocery", "mall"],
     sameCategoryNote: "Зөвхөн хүнсний дэлгүүр, худалдааны төв. Бусад төрлийн дэлгүүр OSM-ийн энэ багцад ороогүй",
   },
   {
-    id: "office_service", label: "Оффис, үйлчилгээ", icon: "💼", sameCategoryKinds: ["office", "salon"],
+    id: "office_service", label: "Оффис, үйлчилгээ", icon: "office", sameCategoryKinds: ["office", "salon"],
     sameCategoryNote: "OSM office=* ба гоо сайхны салон. Бусад үйлчилгээ энэ багцад ороогүй",
   },
   {
-    id: "other", label: "Бусад", icon: "🏷️", sameCategoryKinds: [],
+    id: "other", label: "Бусад", icon: "tag", sameCategoryKinds: [],
     sameCategoryNote: "Шууд тохирох OSM ангилал байхгүй",
   },
 ];

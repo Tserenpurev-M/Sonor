@@ -3,10 +3,12 @@
 import { getBusinessType } from "./businessTypes.ts";
 
 export const FEEDBACK_KINDS = {
-  idea: "💡 Санал",
-  bug: "🐞 Алдаа",
-  critique: "💬 Шүүмж",
+  idea: "Санал",
+  bug: "Алдаа",
+  critique: "Шүүмж",
 } as const;
+/** Төрөл бүрийн icon (components/Icon.tsx). «Алдаа» = анхааруулгын тойрог, цох биш. */
+export const FEEDBACK_ICONS = { idea: "idea", bug: "alert", critique: "chat" } as const;
 export type FeedbackKind = keyof typeof FEEDBACK_KINDS;
 export const FEEDBACK_STATUSES = ["new", "done"] as const;
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];

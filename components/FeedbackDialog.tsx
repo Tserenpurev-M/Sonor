@@ -2,7 +2,8 @@
 
 // «Санал хүсэлт» — нэргүй. Хэрэглэгч юу харж байсныг (бизнес, хороо) хамт илгээнэ, яг байршлын цэгийг илгээхгүй.
 import { useEffect, useRef, useState } from "react";
-import { FEEDBACK_KINDS, MESSAGE_MAX, MESSAGE_MIN, type FeedbackContext, type FeedbackKind } from "@/lib/feedback";
+import { FEEDBACK_ICONS, FEEDBACK_KINDS, MESSAGE_MAX, MESSAGE_MIN, type FeedbackContext, type FeedbackKind } from "@/lib/feedback";
+import { Icon } from "./Icon";
 
 type Phase = "edit" | "sending" | "sent";
 
@@ -71,7 +72,7 @@ export default function FeedbackDialog({ open, onClose, context }: { open: boole
 
       {phase === "sent" ? (
         <div className="p-6 text-center">
-          <p className="text-4xl" aria-hidden>🙏</p>
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-orange-50 text-orange-600 ring-1 ring-orange-100" aria-hidden><Icon name="heart" className="h-7 w-7" /></span>
           <p className="mt-2 text-lg font-black">Баярлалаа!</p>
           <p className="mt-1 text-sm text-slate-600">Таны санал хүрлээ.</p>
           <button type="button" onClick={close} className="mt-5 w-full rounded-2xl bg-sky-600 py-3 font-black text-white hover:bg-sky-700 dark:hover:bg-sky-500">Хаах</button>
@@ -82,9 +83,9 @@ export default function FeedbackDialog({ open, onClose, context }: { open: boole
             <legend className="mb-2 text-sm font-bold">Юуны тухай вэ?</legend>
             <div className="grid grid-cols-3 gap-2">
               {(Object.keys(FEEDBACK_KINDS) as FeedbackKind[]).map((k) => (
-                <label key={k} className={`cursor-pointer rounded-2xl px-2 py-2.5 text-center text-sm font-bold ring-1 transition ${kind === k ? "bg-sky-600 text-white ring-sky-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
+                <label key={k} className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-2 py-2.5 text-center text-sm font-bold ring-1 transition ${kind === k ? "bg-[#0369a1] text-white ring-[#0369a1]" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
                   <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
-                  {FEEDBACK_KINDS[k]}
+                  <Icon name={FEEDBACK_ICONS[k]} className="h-4 w-4" />{FEEDBACK_KINDS[k]}
                 </label>
               ))}
             </div>

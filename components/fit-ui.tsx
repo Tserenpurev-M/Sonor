@@ -69,7 +69,7 @@ export function WeightControls({ weights, onChange, keys }: {
           <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label={`${PRIORITY_LABEL[k]} — хэр чухал`}>
             {([0, 1, 2, 3] as Weight[]).map((w) => (
               <button key={w} type="button" aria-pressed={weights[k] === w} onClick={() => onChange(k, w)}
-                className={`rounded-lg py-1.5 text-[11px] font-bold transition ${weights[k] === w ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
+                className={`rounded-lg py-1.5 text-[11px] font-bold transition ${weights[k] === w ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-800"}`}>
                 {WEIGHT_LABEL[w]}
               </button>
             ))}

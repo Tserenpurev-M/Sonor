@@ -5,6 +5,7 @@ import wordmark from "@/public/brand/sonor-wordmark.png";
 import wordmarkLight from "@/public/brand/sonor-wordmark-light.png";
 import ThemeToggle from "./ThemeToggle";
 import { SantaHat, useFestive } from "./Festive";
+import { Icon } from "./Icon";
 
 export default function Header({ onHome, onSources, onFeedback }: { onHome: () => void; onSources: () => void; onFeedback: () => void }) {
   const festive = useFestive(); // 12/15–1/10 (UB) — тэмдэгт шинэ жилийн малгай
@@ -17,18 +18,18 @@ export default function Header({ onHome, onSources, onFeedback }: { onHome: () =
             <Image src={wordmark} alt="Сонор" priority className="block h-[18px] w-auto dark:hidden" />
             <Image src={wordmarkLight} alt="Сонор" priority className="hidden h-[18px] w-auto dark:block" />
             {/* Шинэ жилийн малгай «Р» үсгийн оройд (Tsepu-гийн санаа, 12-15) — тэмдэг цэвэр үлдэнэ */}
-            {festive && <SantaHat className="absolute left-[53px] -top-[10px] h-[13.6px] w-[17px] rotate-[16deg] motion-safe:animate-pop" />}
+            {festive && <SantaHat className="absolute left-[57px] -top-[8px] h-[13.6px] w-[17px] rotate-[14deg] motion-safe:animate-pop" />}
           </span>
           <span className="mt-1 hidden sm:block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Боломжийг сонордуулъя</span>
         </span>
       </button>
       <div className="flex shrink-0 items-center gap-1.5">
-        <button type="button" onClick={onFeedback} aria-label="Санал хүсэлт илгээх" className="rounded-full px-3 py-1.5 text-xs font-bold text-sky-700 ring-1 ring-sky-300 hover:bg-sky-50">
-          💬<span className="hidden sm:inline"> Санал хүсэлт</span>
+        <button type="button" onClick={onFeedback} aria-label="Санал хүсэлт илгээх" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-sky-700 ring-1 ring-sky-300 hover:bg-sky-50">
+          <Icon name="chat" className="h-4 w-4" /><span className="hidden sm:inline">Санал хүсэлт</span>
         </button>
         <ThemeToggle />
-        <button type="button" onClick={onSources} aria-label="Мэдээлэл хаанаас вэ?" className="rounded-full px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50">
-          ⓘ Мэдээлэл<span className="hidden sm:inline"> хаанаас вэ?</span>
+        <button type="button" onClick={onSources} aria-label="Мэдээлэл хаанаас вэ?" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50">
+          <Icon name="info" className="h-4 w-4" /><span>Мэдээлэл<span className="hidden sm:inline"> хаанаас вэ?</span></span>
         </button>
       </div>
     </header>

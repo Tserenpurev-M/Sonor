@@ -15,6 +15,7 @@ import { GROUP_COLOR, SIDE_COLOR, dist } from "@/lib/format";
 import { fitColor, fitTextColor, type Fit } from "@/lib/fit";
 import { FitLegendBar } from "./fit-ui";
 import { LISTING_TYPE_LABEL, listingHref, priceLabel, type ListingWithFacts } from "@/lib/listings";
+import { Icon } from "./Icon";
 
 export interface MapKhoroo { id: string; name: string; geometry: unknown }
 export interface MapLocation { lat: number; lng: number; analysis: LocationAnalysis | null }
@@ -74,10 +75,10 @@ function MapButtons({ locating, onLocate }: { locating: boolean; onLocate: () =>
   return (
     <div className="absolute right-3 top-3 z-[1000] flex flex-col items-end gap-1.5">
       <button type="button" className={btn} onClick={(e) => { e.stopPropagation(); map.flyTo(UB_CENTER, UB_ZOOM, { duration: 0.6 }); }}>
-        ⤢ Бүх хот
+        <Icon name="expand" className="h-3.5 w-3.5" /> Бүх хот
       </button>
       <button type="button" className={btn} disabled={locating} onClick={(e) => { e.stopPropagation(); onLocate(); }}>
-        <span className={locating ? "inline-block animate-pulse" : ""} aria-hidden>📍</span> {locating ? "Хайж байна…" : "Миний байршил"}
+        <Icon name="locate" className={`h-3.5 w-3.5 ${locating ? "animate-pulse" : ""}`} /> {locating ? "Хайж байна…" : "Миний байршил"}
       </button>
     </div>
   );

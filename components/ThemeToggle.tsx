@@ -3,6 +3,7 @@
 // Цайвар / бараан горим. Сонголт хийгээгүй бол утас, компьютерын системийн тохиргоог дагана.
 // Анхны будалт: app/layout.tsx-ийн <head> скрипт (анивчихгүй). Газрын зургийн өнгө аль ч горимд ижил.
 import { useEffect, useSyncExternalStore } from "react";
+import { Icon } from "./Icon";
 
 export const THEME_KEY = "sonor.theme";
 
@@ -30,8 +31,8 @@ export default function ThemeToggle() {
   const label = dark ? "Цайвар горим" : "Бараан горим";
   return (
     <button type="button" onClick={toggle} aria-label={label} title={label}
-      className="grid h-[30px] w-[30px] place-items-center rounded-full text-sm ring-1 ring-slate-300 hover:bg-slate-50">
-      <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
+      className="grid h-[30px] w-[30px] place-items-center rounded-full text-slate-600 ring-1 ring-slate-300 hover:bg-slate-50 dark:text-amber-300">
+      <Icon name={dark ? "sun" : "moon"} className="h-4 w-4" />
     </button>
   );
 }

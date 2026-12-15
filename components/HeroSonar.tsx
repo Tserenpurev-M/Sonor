@@ -57,9 +57,6 @@ export default function HeroSonar({ active, cycle, still }: { active: number; cy
           <Image src={pin} alt="" className="h-9 w-auto drop-shadow-md sm:h-12" />
         </span>
       </div>
-      <p className="absolute bottom-2 left-3 rounded-full bg-white/85 px-2 py-0.5 text-[10px] text-slate-500 sm:text-[11px]">
-        Хотын төв. Өнгө нь бодит оноо, анхны шалгуураар
-      </p>
     </div>
   );
 }

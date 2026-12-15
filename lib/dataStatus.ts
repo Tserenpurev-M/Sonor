@@ -3,6 +3,7 @@
 // Газар дээр хэмжсэн / Таамаг / Дутуу / Зөрүүтэй. Дүрэм: 0 = шалгаад олдоогүй бодит тоо, хоосон = мэдээлэл дутуу.
 // «Газар дээр хэмжсэн»-ийг баг тооллого хийтэл ХЭРЭГЛЭХГҮЙ.
 
+import type { IconName } from "./icons.ts";
 import { POPULATION_SOURCE } from "./sources.ts";
 
 export type DataStatus = "source" | "modeled" | "measured" | "assumption" | "missing" | "conflict";
@@ -84,20 +85,20 @@ export type BadgeKind = "official" | "map" | "listing" | "estimate" | "yours" | 
 export interface Badge {
   kind: BadgeKind;
   label: string;
-  icon: string;
+  icon: IconName;
   /** Нэг өгүүлбэр: энэ тоо юу вэ, хэр итгэж болох вэ. */
   meaning: string;
 }
 
 export const BADGE: Record<BadgeKind, Omit<Badge, "kind">> = {
-  official: { label: "Албан статистик", icon: "📊", meaning: "Үндэсний статистикийн хорооны албан ёсны тоо. Хамгийн найдвартай." },
-  map: { label: "Газрын зургаас", icon: "🗺️", meaning: "OpenStreetMap нээлттэй газрын зурагт бүртгэгдсэн газруудыг тоолсон. Газар бүгд бүртгэгдээгүй тул бодит тоо үүнээс их байж болно." },
-  listing: { label: "Зараас", icon: "📋", meaning: "Түрээсийн зарт бичсэн мэдээлэл. Зар шинэчлэгдэхэд өөрчлөгдөнө." },
-  estimate: { label: "Тооцоолсон", icon: "≈", meaning: "Шууд тоолоогүй, бусад мэдээллээс тооцоолж гаргасан ойролцоо тоо. Чиглэл харахад тохиромжтой, яг тоо биш." },
-  yours: { label: "Таны оруулсан", icon: "✍️", meaning: "Таны өөрийн оруулсан тоо дээр бодсон. Тоо тань өөрчлөгдвөл хариу өөрчлөгдөнө." },
-  counted: { label: "Газар дээр тоолсон", icon: "✅", meaning: "Манай баг газар дээр нь очиж тоолсон." },
-  missing: { label: "Мэдээлэл алга", icon: "—", meaning: "Энэ үзүүлэлтийн мэдээлэл одоогоор алга. 0 гэсэн үг биш." },
-  conflict: { label: "Эх сурвалж зөрсөн", icon: "⚠️", meaning: "Хоёр эх сурвалжийн тоо хоорондоо зөрсөн тул болгоомжтой хандана уу." },
+  official: { label: "Албан статистик", icon: "chart", meaning: "Үндэсний статистикийн хорооны албан ёсны тоо. Хамгийн найдвартай." },
+  map: { label: "Газрын зургаас", icon: "map", meaning: "OpenStreetMap нээлттэй газрын зурагт бүртгэгдсэн газруудыг тоолсон. Газар бүгд бүртгэгдээгүй тул бодит тоо үүнээс их байж болно." },
+  listing: { label: "Зараас", icon: "listing", meaning: "Түрээсийн зарт бичсэн мэдээлэл. Зар шинэчлэгдэхэд өөрчлөгдөнө." },
+  estimate: { label: "Тооцоолсон", icon: "approx", meaning: "Шууд тоолоогүй, бусад мэдээллээс тооцоолж гаргасан ойролцоо тоо. Чиглэл харахад тохиромжтой, яг тоо биш." },
+  yours: { label: "Таны оруулсан", icon: "pencil", meaning: "Таны өөрийн оруулсан тоо дээр бодсон. Тоо тань өөрчлөгдвөл хариу өөрчлөгдөнө." },
+  counted: { label: "Газар дээр тоолсон", icon: "check", meaning: "Манай баг газар дээр нь очиж тоолсон." },
+  missing: { label: "Мэдээлэл алга", icon: "minus", meaning: "Энэ үзүүлэлтийн мэдээлэл одоогоор алга. 0 гэсэн үг биш." },
+  conflict: { label: "Эх сурвалж зөрсөн", icon: "warning", meaning: "Хоёр эх сурвалжийн тоо хоорондоо зөрсөн тул болгоомжтой хандана уу." },
 };
 
 export function badgeKind(key: FactKey | "calculator", value: number | null | undefined): BadgeKind {
