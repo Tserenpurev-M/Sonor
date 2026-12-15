@@ -4,6 +4,7 @@
 import { BUSINESS_TYPES } from "@/lib/businessTypes";
 import { useEffect, useState } from "react";
 import { Snowfall, useFestive, useReducedMotion, useSnowPref } from "./Festive";
+import { newYearLabel } from "@/lib/festive";
 import HeroSonar, { HERO_TYPES } from "./HeroSonar";
 
 /** Гарчгийн солигдох үг — HERO_TYPES-ийн дараалалтай ижил (coffee, restaurant, retail, office_service). */
@@ -51,6 +52,10 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
           <div className="mb-5 flex flex-wrap items-center justify-center gap-2 animate-fade-in lg:justify-start">
             <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-rose-700 shadow-sm ring-1 ring-rose-200">
               🎄 Шинэ жилийн мэнд хүргэе!
+            </span>
+            {/* festive нь зөвхөн клиент дээр true болдог тул new Date() hydration зөрчихгүй */}
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-800 shadow-sm ring-1 ring-amber-200">
+              ✨ {newYearLabel(new Date())}
             </span>
             {!reduced && (
               <button type="button" onClick={toggleSnow} aria-pressed={snowOn}
