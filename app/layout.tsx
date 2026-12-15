@@ -9,9 +9,14 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
 });
 
+const DESCRIPTION = "Улаанбаатарын 204 хороог таны бизнест тохирох байдлаар харьцуулж (ҮСХ 2025, OpenStreetMap), unegui.mn дээрх түрээсийн зарын хайлт руу хөтөлнө.";
+
 export const metadata: Metadata = {
-  title: "Байршил AI — бизнесээ хаана нээхээ олоорой",
-  description: "Улаанбаатарын 204 хороог таны бизнест тохирох байдлаар харьцуулж (ҮСХ 2025, OpenStreetMap), unegui.mn дээрх түрээсийн зарын хайлт руу хөтөлнө.",
+  metadataBase: new URL("https://bairshil-ai.vercel.app"),
+  title: "Сонор — бизнесээ хаана нээхээ олоорой",
+  description: DESCRIPTION,
+  applicationName: "Сонор",
+  openGraph: { siteName: "Сонор", title: "Сонор — боломжийг сонордуулъя", description: DESCRIPTION, locale: "mn_MN", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

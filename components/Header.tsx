@@ -1,11 +1,16 @@
+// Брэнд: «Сонор» (2026-12-15-аас). Лого = public/brand (эх файл: ../logos).
+import Image from "next/image";
+import pin from "@/public/brand/sonor-pin.png";
+import wordmark from "@/public/brand/sonor-wordmark.png";
+
 export default function Header({ onHome, onSources, onFeedback }: { onHome: () => void; onSources: () => void; onFeedback: () => void }) {
   return (
     <header className="relative z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 md:px-5 py-2.5">
-      <button type="button" onClick={onHome} className="flex min-w-0 items-center gap-2 text-left" aria-label="Эхлэл рүү">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-600 text-lg font-black text-white">Б</span>
+      <button type="button" onClick={onHome} className="flex min-w-0 items-center gap-2 text-left" aria-label="Сонор — эхлэл рүү">
+        <Image src={pin} alt="" priority className="h-9 w-auto" />
         <span className="leading-tight">
-          <span className="block font-black">Байршил AI</span>
-          <span className="hidden sm:block text-xs text-slate-500">Бизнесээ хаана нээхээ олоход тусална</span>
+          <Image src={wordmark} alt="Сонор" priority className="block h-[18px] w-auto" />
+          <span className="mt-1 hidden sm:block text-xs text-slate-500">Бизнесээ хаана нээхээ олоход тусална</span>
         </span>
       </button>
       <div className="flex shrink-0 items-center gap-1.5">

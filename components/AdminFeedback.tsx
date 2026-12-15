@@ -83,7 +83,7 @@ export default function AdminFeedback() {
         <form onSubmit={login} className="w-full max-w-sm space-y-4 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-slate-200">
           <div>
             <h1 className="text-xl font-black">Санал хүсэлт — Админ</h1>
-            <p className="text-sm text-slate-500">Байршил AI багийн гишүүдэд</p>
+            <p className="text-sm text-slate-500">Сонор багийн гишүүдэд</p>
           </div>
           <label className="block">
             <span className="mb-1 block text-sm font-bold">Нууц үг</span>
