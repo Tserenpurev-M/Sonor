@@ -2,6 +2,7 @@
 
 // Эхлэх дэлгэц: ганц асуулт — «Ямар бизнес нээх гэж байна вэ?». Өөр юу ч харагдахгүй.
 import { BUSINESS_TYPES } from "@/lib/businessTypes";
+import { Snowfall, useFestive, useReducedMotion, useSnowPref } from "./Festive";
 
 const HINT: Record<string, string> = {
   coffee: "Кафе, кофе шоп",
@@ -18,9 +19,26 @@ const STEPS = [
 ];
 
 export default function Landing({ onPick }: { onPick: (id: string) => void }) {
+  const festive = useFestive();
+  const reduced = useReducedMotion();
+  const [snowOn, toggleSnow] = useSnowPref();
   return (
     <main className="flex-1 overflow-y-auto bg-gradient-to-b from-sky-50 to-white">
-      <div className="mx-auto max-w-4xl px-4 py-10 md:py-16 animate-fade-in">
+      {festive && snowOn && !reduced && <Snowfall />}
+      <div className="relative z-10 mx-auto max-w-4xl px-4 py-10 md:py-16 animate-fade-in">
+        {festive && (
+          <div className="mb-4 flex flex-wrap items-center justify-center gap-2 animate-fade-in">
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-rose-700 shadow-sm ring-1 ring-rose-200">
+              🎄 Шинэ оны мэнд хүргэе!
+            </span>
+            {!reduced && (
+              <button type="button" onClick={toggleSnow} aria-pressed={snowOn}
+                className="rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-slate-600 ring-1 ring-slate-300 hover:bg-white">
+                ❄ {snowOn ? "Цас унтраах" : "Цас асаах"}
+              </button>
+            )}
+          </div>
+        )}
         <p className="text-center text-sm font-bold text-sky-700">Улаанбаатарт бизнес нээх газраа олоорой</p>
         <h1 className="mt-2 text-center text-3xl md:text-4xl font-black tracking-tight">Ямар бизнес нээх гэж байна вэ?</h1>
         <p className="mx-auto mt-3 max-w-xl text-center text-slate-600">

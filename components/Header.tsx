@@ -1,8 +1,14 @@
+import { SantaHat, useFestive } from "./Festive";
+
 export default function Header({ onHome, onSources, onFeedback }: { onHome: () => void; onSources: () => void; onFeedback: () => void }) {
+  const festive = useFestive();
   return (
     <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 md:px-5 py-2.5">
       <button type="button" onClick={onHome} className="flex min-w-0 items-center gap-2 text-left" aria-label="Эхлэл рүү">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-600 text-lg font-black text-white">Б</span>
+        <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-600 text-lg font-black text-white">
+          Б
+          {festive && <SantaHat className="absolute -right-2.5 -top-2 h-[18px] w-6 rotate-[18deg] animate-pop" />}
+        </span>
         <span className="leading-tight">
           <span className="block font-black">Байршил AI</span>
           <span className="hidden sm:block text-xs text-slate-500">Бизнесээ хаана нээхээ олоход тусална</span>
