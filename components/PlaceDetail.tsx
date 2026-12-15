@@ -13,7 +13,7 @@ import { POI_KINDS } from "@/lib/types";
 import { ZONE_LABEL, type Fit, type KhorooFacts } from "@/lib/fit";
 import { listingHref, priceLabel, uneguiSearchUrl, type ListingType, type ListingWithFacts } from "@/lib/listings";
 import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
-import { BreakEvenCard, FactTag, StatusLegend } from "./evidence-ui";
+import { SalesEstimateCard, FactTag, StatusLegend } from "./evidence-ui";
 import { competitionAlert, isCrowded, whyLine, type CompetitionThresholds } from "@/lib/why";
 import { per10k, type ListMode } from "@/lib/modes";
 import ComparePanel from "./ComparePanel";
@@ -113,7 +113,7 @@ export default function PlaceDetail(p: Props) {
           </div>
 
 
-          <BreakEvenCard people1km={p.facts?.people_1km ?? null} placeName={a.khoroo?.name ?? null} />
+          <SalesEstimateCard people1km={p.facts?.people_1km ?? null} placeName={a.khoroo?.name ?? null} />
 
           <People a={a} people1km={p.facts?.people_1km ?? null} />
           <Nearby a={a} radius={p.radius} onRadius={p.onRadius} sameKinds={bt?.sameCategoryKinds ?? []} onFocus={p.onFocusPoi} />

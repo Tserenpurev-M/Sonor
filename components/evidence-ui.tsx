@@ -1,10 +1,10 @@
 "use client";
 
 // Тоо бүрийн «хаанаас ирсэн бэ» шошго (дарахад тайлбар нээгдэнэ — утсанд title харагддаггүй)
-// + «Өдөрт хэдэн хүн хэрэгтэй вэ?» тооцоолуур.
-import { useEffect, useRef, useState } from "react";
+// + «Өдрийн борлуулалтын жишээ тооцоолол».
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BADGE, factBadge, factStatus, type BadgeKind, type FactKey } from "@/lib/dataStatus";
-import { breakEven, parseInput } from "@/lib/breakeven";
+import { dailySales, parseInput } from "@/lib/breakeven";
 import { num } from "@/lib/format";
 
 const BADGE_STYLE: Record<BadgeKind, string> = {
@@ -70,66 +70,68 @@ export function StatusLegend() {
   );
 }
 
-/** Хэрэглэгч өөрийн таамгаа оруулж, өдөрт хэдэн хүн хажуугаар өнгөрөх хэрэгтэйг харна. */
-/** 2 800 / 36 100 → «8%»; 1%-иас бага бол «1%-иас бага». */
+/** 150 / 36 100 → «0.4%»; 0.1%-иас бага бол «0.1%-иас бага». */
 const shareOf = (part: number, whole: number) => {
   const pct = (part / whole) * 100;
-  return pct < 1 ? "1%-иас бага" : `${pct < 10 ? Math.round(pct * 10) / 10 : Math.round(pct)}%`;
+  return pct < 0.1 ? "0.1%-иас бага" : `${pct < 10 ? Math.round(pct * 10) / 10 : Math.round(pct)}%`;
 };
+/** Тоо мөрийн дундуур тасрахгүй. */
+const N = ({ children, bold = false }: { children: ReactNode; bold?: boolean }) =>
+  <span className={`whitespace-nowrap ${bold ? "font-bold" : ""}`}>{children}</span>;
 
-export function BreakEvenCard({ people1km = null, placeName = null }: { people1km?: number | null; placeName?: string | null }) {
-  const [ticket, setTicket] = useState("");
-  const [target, setTarget] = useState("");
-  const [conv, setConv] = useState("");
-  const t = parseInput(ticket, "money"), g = parseInput(target, "money"), c = parseInput(conv, "percent");
-  const r = t.value && g.value && c.value ? breakEven({ ticket: t.value, targetDaily: g.value, conversionPct: c.value }) : null;
+/** Хэрэглэгч өдөрт үйлчлүүлэх хүн, сагсны дунджаа оруулж өдрийн/сарын борлуулалтын жишээг харна. */
+export function SalesEstimateCard({ people1km = null, placeName = null }: { people1km?: number | null; placeName?: string | null }) {
+  const [customers, setCustomers] = useState("");
+  const [basket, setBasket] = useState("");
+  const c = parseInput(customers, "count"), b = parseInput(basket, "money");
+  const r = c.value && b.value ? dailySales({ customers: c.value, basket: b.value }) : null;
   const field = (err: string | null) =>
     `w-full rounded-lg bg-white px-3 py-2 text-base tabular-nums ring-1 focus:outline-none focus:ring-2 ${err ? "ring-red-400 focus:ring-red-500" : "ring-slate-300 focus:ring-sky-500"}`;
-  const Field = ({ label, ph, v, set, p, mode }: { label: string; ph: string; v: string; set: (s: string) => void; p: { error: string | null }; mode: "numeric" | "decimal" }) => (
+  const Field = ({ label, ph, v, set, p }: { label: string; ph: string; v: string; set: (s: string) => void; p: { error: string | null } }) => (
     <label className="grid gap-1 text-xs font-bold text-slate-600">
       {label}
-      <input inputMode={mode} placeholder={ph} value={v} onChange={(e) => set(e.target.value)} className={field(p.error)} aria-invalid={!!p.error} />
+      <input inputMode="numeric" placeholder={ph} value={v} onChange={(e) => set(e.target.value)} className={field(p.error)} aria-invalid={!!p.error} />
       {p.error && <span className="font-normal text-red-700">{p.error}</span>}
     </label>
   );
+  const residents = people1km != null && people1km > 0 ? Math.round(people1km / 100) * 100 : null;
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Өдөрт хэдэн хүн хэрэгтэй вэ">
+    <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Өдрийн борлуулалтын жишээ тооцоолол">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-extrabold">🧮 Өдөрт хэдэн хүн хажуугаар өнгөрөх хэрэгтэй вэ?</h3>
+        <h3 className="text-sm font-extrabold">🧮 Өдрийн борлуулалтын жишээ тооцоолол</h3>
         <FactTag k="calculator" value={1} align="right" />
       </div>
       <p className="mt-0.5 text-xs text-slate-500">
-        Өөрийн бизнесийн тоог оруулбал зорилгодоо хүрэхэд хэдэн хүн хэрэгтэйг тооцно.
-        {people1km != null && people1km > 0 && <> Хариуг энэ газрын хүн амтай (1 км дотор ≈ <b>{num(Math.round(people1km / 100) * 100)}</b>) харьцуулж харуулна.</>}
+        Хоёр тоогоо оруулбал өдрийн нийт борлуулалт шууд гарна.
+        {residents != null && <> Үйлчлүүлэгчийн тоог энэ газрын хүн амтай (1 км дотор <N bold>≈ {num(residents)}</N>) харьцуулж харуулна.</>}
       </p>
       <div className="mt-3 grid gap-2.5">
-        {Field({ label: "Нэг худалдан авалт дунджаар хэдэн ₮ вэ?", ph: "жишээ: 12 000", v: ticket, set: setTicket, p: t, mode: "numeric" })}
-        {Field({ label: "Өдөрт хэдэн ₮-ийн борлуулалт хийх зорилготой вэ?", ph: "жишээ: 1 000 000", v: target, set: setTarget, p: g, mode: "numeric" })}
-        {Field({ label: "Хажуугаар өнгөрсөн 100 хүнээс хэд нь орж худалдан авах вэ?", ph: "жишээ: 3", v: conv, set: setConv, p: c, mode: "decimal" })}
+        {Field({ label: "1. Танайхаар өдөрт хэдэн хүн үйлчлүүлэх вэ?", ph: "жишээ: 150", v: customers, set: setCustomers, p: c })}
+        {Field({ label: "2. Нэг үйлчлүүлэгчийн сагсны дундаж хэдэн ₮ вэ?", ph: "жишээ: 12 000", v: basket, set: setBasket, p: b })}
       </div>
-      {r && (
+      {r && c.value && (
         <div className="mt-3 rounded-xl bg-sky-50 p-3 ring-1 ring-sky-200" role="status">
-          <div className="text-2xl font-black tabular-nums">{num(r.footTraffic)} хүн</div>
-          <div className="text-xs text-slate-600">өдөрт хажуугаар өнгөрөх хэрэгтэй</div>
-          <p className="mt-2 text-xs text-slate-700">
-            Үүнээс <b>{num(r.transactions)}</b> нь худалдан авбал өдөрт <b>{num(r.daily)} ₮</b>, сард (30 хоног) <b>{num(r.monthly)} ₮</b>.
+          <div className="text-xs font-bold text-slate-600">3. Өдрийн нийт борлуулалт</div>
+          <div className="text-2xl font-black tabular-nums">{num(r.daily)} ₮</div>
+          <p className="mt-1 text-xs text-slate-700">
+            <N>{num(c.value)}</N> үйлчлүүлэгч × <N>{num(b.value!)} ₮</N>. Сард (30 хоног) <N bold>{num(r.monthly)} ₮</N>.
           </p>
-          {people1km != null && people1km > 0 && (
+          {residents != null && people1km != null && (
             <p className="mt-2 border-t border-sky-200 pt-2 text-xs text-slate-700">
-              {placeName ? `${placeName}: 1` : "Энэ газрын 1"} км дотор ≈ <b>{num(Math.round(people1km / 100) * 100)}</b> хүн амьдардаг.
-              Өдөр бүр тэдний <b>{shareOf(r.footTraffic, people1km)}</b>-тай тэнцэх хүн таны хаалганы өмнүүр өнгөрөх хэрэгтэй.
-              {r.footTraffic > people1km * 0.2 && " Энэ нь их өндөр — зорилгоо эсвэл байршлаа дахин бодоорой."}
-              <span className="block text-slate-500">Оршин суугч бүр өнгөрдөггүй, ажилчид, зорчигчид ч өнгөрдөг тул зөвхөн жишиг.</span>
+              {placeName ? `${placeName}: 1` : "Энэ газрын 1"} км дотор <N bold>≈ {num(residents)}</N> хүн амьдардаг.
+              Өдөрт <N>{num(c.value)}</N> үйлчлүүлэгч гэдэг нь тэдний <N bold>{shareOf(c.value, people1km)}</N>.
+              {c.value > people1km * 0.1 && " Энэ нь их өндөр таамаг — үйлчлүүлэгчийн тоогоо дахин бодоорой."}
+              <span className="block text-slate-500">Оршин суугчаас гадна ажилчид, зорчигчид ч үйлчлүүлдэг тул зөвхөн жишиг.</span>
             </p>
           )}
         </div>
       )}
-      {!r && !t.error && !g.error && !c.error && (ticket || target || conv) && (
-        <p className="mt-2 text-xs text-slate-500">Гурван асуултад бүгдэд нь хариулахад тооцоо гарна.</p>
+      {!r && !c.error && !b.error && (customers || basket) && (
+        <p className="mt-2 text-xs text-slate-500">Хоёр асуултад хоёуланд нь хариулахад тооцоо гарна.</p>
       )}
       <p className="mt-2 text-[11px] leading-snug text-slate-500">
-        Энэ газрын бодит урсгал одоогоор <b>хэмжээгүй</b>. Шалгахын тулд газар дээр нь ажлын 2 өдөр, амралтын 1 өдөр
-        өглөө, өдөр, оройн цагаар хажуугаар өнгөрөх хүнийг тоолоорой.
+        Үйлчлүүлэгчийн тоо, сагсны дундаж нь <b>таны таамаг</b>. Шалгахын тулд газар дээр нь эсвэл ойролцоох ижил төрлийн газарт
+        ажлын 2 өдөр, амралтын 1 өдөр өглөө, өдөр, оройн цагаар хэдэн хүн орж үйлчлүүлж байгааг тоолоорой.
       </p>
     </section>
   );

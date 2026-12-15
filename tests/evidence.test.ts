@@ -1,12 +1,12 @@
 // Багийн «Байршил өгөгдлийн судалгаа» хүснэгтээс авсан 3 дүрэм:
 //  1. Тоо бүр өгөгдлийн төлөвтэй (Эхийн баримт / Загварчилсан / Газар дээр хэмжсэн / Таамаг / Дутуу).
-//  2. Шаардлагатай урсгалын тооцоолуур (дундаж худалдан авалт → гүйлгээ → хүний урсгал).
+//  2. Өдрийн борлуулалтын жишээ тооцоолол (үйлчлүүлэгч × сагсны дундаж → өдөр, сар).
 //  3. Нотолгоо дутвал нийт оноо гаргахгүй.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { START_WEIGHTS, computeFit } from "../lib/fit.ts";
 import { STATUS_LABEL, factStatus } from "../lib/dataStatus.ts";
-import { breakEven } from "../lib/breakeven.ts";
+import { dailySales } from "../lib/breakeven.ts";
 
 // ── 3. Нотолгооны босго ──────────────────────────────────────────────
 test("score is withheld when more than half of the chosen weight has no data", () => {
@@ -59,25 +59,17 @@ test("nothing is labelled as measured on the ground until the team counts it", (
   }
 });
 
-// ── 2. Шаардлагатай урсгалын тооцоолуур ──────────────────────────────
-test("break-even: exact multiple needs exactly that many sales (fixes the sheet's INT()+1 off-by-one)", () => {
-  const r = breakEven({ ticket: 10_000, targetDaily: 10_000_000, conversionPct: 5 })!;
-  assert.equal(r.transactions, 1000);
-  assert.equal(r.footTraffic, 20_000);
+// ── 2. Өдрийн борлуулалтын жишээ тооцоолол ───────────────────────────
+test("daily sales = customers × average basket, month = 30 days", () => {
+  const r = dailySales({ customers: 150, basket: 12_000 })!;
+  assert.equal(r.daily, 1_800_000);
+  assert.equal(r.monthly, 54_000_000);
 });
 
-test("break-even rounds sales and foot traffic up, and reports the resulting day and 30-day sales", () => {
-  const r = breakEven({ ticket: 12_000, targetDaily: 1_000_000, conversionPct: 3 })!;
-  assert.equal(r.transactions, 84);            // 83.3 → 84
-  assert.equal(r.footTraffic, 2800);           // 84 / 0.03 = 2800
-  assert.equal(r.daily, 84 * 12_000);
-  assert.equal(r.monthly, 30 * 84 * 12_000);
-});
-
-test("break-even returns null for empty or impossible inputs instead of a misleading number", () => {
-  assert.equal(breakEven({ ticket: 0, targetDaily: 1_000_000, conversionPct: 3 }), null);
-  assert.equal(breakEven({ ticket: 10_000, targetDaily: 0, conversionPct: 3 }), null);
-  assert.equal(breakEven({ ticket: 10_000, targetDaily: 1_000_000, conversionPct: 0 }), null);
-  assert.equal(breakEven({ ticket: 10_000, targetDaily: 1_000_000, conversionPct: 120 }), null);
-  assert.equal(breakEven({ ticket: NaN, targetDaily: 1_000_000, conversionPct: 3 }), null);
+test("daily sales returns null for empty, zero, negative or fractional-people inputs", () => {
+  assert.equal(dailySales({ customers: 0, basket: 12_000 }), null);
+  assert.equal(dailySales({ customers: 150, basket: 0 }), null);
+  assert.equal(dailySales({ customers: -5, basket: 12_000 }), null);
+  assert.equal(dailySales({ customers: 12.5, basket: 12_000 }), null);
+  assert.equal(dailySales({ customers: NaN, basket: 12_000 }), null);
 });

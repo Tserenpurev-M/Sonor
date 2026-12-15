@@ -49,6 +49,9 @@ test("bad input gets a plain explanation instead of silence", () => {
   assert.match(parseInput("-5000", "money").error ?? "", /0-ээс их/);
   assert.match(parseInput("150", "percent").error ?? "", /100/);
   assert.deepEqual(parseInput("", "money"), { value: null, error: null }); // хоосон бол алдаа биш
+  assert.deepEqual(parseInput("1 200", "count"), { value: 1200, error: null });
+  assert.match(parseInput("12,5", "count").error ?? "", /бүхэл/);
+  assert.match(parseInput("12.5", "count").error ?? "", /бүхэл/);
 });
 
 // ── «Яагаад?» өгүүлбэр ───────────────────────────────────────────────
