@@ -12,7 +12,7 @@ const montserrat = Montserrat({
 const DESCRIPTION = "Улаанбаатарын 204 хороог таны бизнест тохирох байдлаар харьцуулж (ҮСХ 2025, OpenStreetMap), unegui.mn дээрх түрээсийн зарын хайлт руу хөтөлнө.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://bairshil-ai.vercel.app"),
+  metadataBase: new URL("https://sonor-ai.vercel.app"),
   title: "Сонор — бизнесээ хаана нээхээ олоорой",
   description: DESCRIPTION,
   applicationName: "Сонор",

@@ -11,6 +11,13 @@
   --animate-pin-shadow: pin-shadow 1.2s ease-in-out infinite;
   --animate-pin-fade: pin-fade 1.6s ease-in-out infinite;
   --animate-loader-in: fade-in 0.3s ease-out 0.15s both;
+  /* Нүүр хуудасны «сонор»: долгион → хороод өнгөө авна → тэмдэг №1 дээр бууна */
+  --animate-khoroo-in: khoroo-in 0.45s ease-out both;
+  --animate-sonar: sonar 1.5s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  --animate-best-in: fade-in 0.4s ease-out 1.25s both;
+  --animate-pin-drop: pin-drop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) 1.15s both;
+  --animate-chip-in: chip-in 0.35s ease-out 1.6s both;
+  --animate-letter-up: letter-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
@@ -19,6 +26,11 @@
 @keyframes pop { from { opacity: 0; transform: scale(0.92) } to { opacity: 1; transform: none } }
 @keyframes pin-breathe { 0%, 100% { transform: translateY(0) scale(1) } 50% { transform: translateY(-6%) scale(1.14) } }
 @keyframes pin-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.32 } 50% { transform: scaleX(0.62); opacity: 0.14 } }
+@keyframes khoroo-in { from { fill: #eef2f7 } to { fill: var(--to) } }
+@keyframes sonar { from { transform: scale(0); opacity: 0.7 } to { transform: scale(1); opacity: 0 } }
+@keyframes pin-drop { 0% { transform: translateY(-70px); opacity: 0 } 55% { transform: translateY(3px); opacity: 1 } 75% { transform: translateY(-8px) } 100% { transform: none; opacity: 1 } }
+@keyframes chip-in { from { opacity: 0; transform: translateY(6px) scale(0.9) } to { opacity: 1; transform: none } }
+@keyframes letter-up { from { opacity: 0; transform: translateY(0.55em) rotate(6deg); filter: blur(6px) } to { opacity: 1; transform: none; filter: none } }
 @keyframes pin-fade { 0%, 100% { opacity: 1 } 50% { opacity: 0.5 } }
 
 html { scroll-behavior: smooth; }

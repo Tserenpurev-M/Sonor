@@ -2,7 +2,13 @@
 
 // Эхлэх дэлгэц: ганц асуулт — «Ямар бизнес нээх гэж байна вэ?». Өөр юу ч харагдахгүй.
 import { BUSINESS_TYPES } from "@/lib/businessTypes";
+import { useEffect, useState } from "react";
 import { Snowfall, useFestive, useReducedMotion, useSnowPref } from "./Festive";
+import HeroSonar, { HERO_TYPES } from "./HeroSonar";
+
+/** Гарчгийн солигдох үг — HERO_TYPES-ийн дараалалтай ижил (coffee, restaurant, retail, office_service). */
+const HERO_WORDS = ["Кофе шопоо", "Ресторанаа", "Дэлгүүрээ", "Салоноо"];
+const CYCLE_MS = 4600;
 
 const HINT: Record<string, string> = {
   coffee: "Кафе, кофе шоп",
@@ -22,14 +28,29 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
   const festive = useFestive();
   const reduced = useReducedMotion();
   const [snowOn, toggleSnow] = useSnowPref();
+  const [active, setActive] = useState(0);
+  const [cycle, setCycle] = useState(0);
+  const [held, setHeld] = useState(false); // хэрэглэгч карт дээр байвал эргэлтийг зогсооно
+  useEffect(() => {
+    if (reduced || held) return;
+    const t = setInterval(() => { setActive((a) => (a + 1) % HERO_TYPES.length); setCycle((c) => c + 1); }, CYCLE_MS);
+    return () => clearInterval(t);
+  }, [reduced, held]);
+  const hold = (id: string) => {
+    const i = HERO_TYPES.indexOf(id);
+    if (i < 0) return;
+    setHeld(true);
+    if (i !== active) { setActive(i); setCycle((c) => c + 1); }
+  };
+  const word = HERO_WORDS[active];
   return (
     <main className="flex-1 overflow-y-auto bg-gradient-to-b from-sky-50 to-white">
       {festive && snowOn && !reduced && <Snowfall />}
-      <div className="relative z-10 mx-auto max-w-4xl px-4 py-10 md:py-16 animate-fade-in">
+      <div className="relative z-10 mx-auto max-w-6xl px-4 py-8 md:py-12 animate-fade-in">
         {festive && (
-          <div className="mb-4 flex flex-wrap items-center justify-center gap-2 animate-fade-in">
+          <div className="mb-5 flex flex-wrap items-center justify-center gap-2 animate-fade-in lg:justify-start">
             <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-rose-700 shadow-sm ring-1 ring-rose-200">
-              🎄 Шинэ оны мэнд хүргэе!
+              🎄 Шинэ жилийн мэнд хүргэе!
             </span>
             {!reduced && (
               <button type="button" onClick={toggleSnow} aria-pressed={snowOn}
@@ -39,16 +60,37 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
             )}
           </div>
         )}
-        <p className="text-center text-sm font-bold text-sky-700">Улаанбаатарт бизнес нээх газраа олоорой</p>
-        <h1 className="mt-2 text-center text-3xl md:text-4xl font-black tracking-tight">Ямар бизнес нээх гэж байна вэ?</h1>
-        <p className="mx-auto mt-3 max-w-xl text-center text-slate-600">
-          Сонгоход таны бизнест тохирох газруудыг газрын зураг дээр гаргаж, тэнд байгаа түрээсийн зар руу хөтөлнө.
+        <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-10">
+        <div className="text-center lg:text-left">
+        <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl md:text-6xl">
+          <span className="sr-only">Бизнесээ хаана нээх вэ?</span>
+          <span aria-hidden key={`w-${active}-${cycle}`} className="block whitespace-nowrap pb-1">
+            {Array.from(word).map((ch, i) => (
+              <span key={i} className={`inline-block bg-gradient-to-br from-[#f7a034] to-[#e2533a] bg-clip-text text-transparent ${reduced ? "" : "animate-letter-up"}`}
+                style={{ animationDelay: reduced ? undefined : `${i * 32}ms` }}>
+                {ch === " " ? "\u00a0" : ch}
+              </span>
+            ))}
+          </span>
+          <span aria-hidden className="block">хаана нээх вэ?</span>
+        </h1>
+        <p className="mx-auto mt-4 max-w-xl text-slate-600 md:text-lg lg:mx-0">
+          Сонор Улаанбаатарын 204 хороог таны бизнесийн шалгуураар харьцуулж, тохирох газар болон тэнд байгаа түрээсийн зарыг олоход тусална.
         </p>
 
-        <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-5">
+        </div>
+        <div className="mx-auto w-full max-w-2xl">
+          <HeroSonar active={active} cycle={cycle} still={reduced} />
+        </div>
+        </div>
+
+        <div className="mx-auto max-w-4xl">
+        <h2 className="mt-10 text-center text-lg font-extrabold">Бизнесээ сонгоод эхлээрэй</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5" onMouseLeave={() => setHeld(false)}>
           {BUSINESS_TYPES.map((b) => (
             <button key={b.id} type="button" onClick={() => onPick(b.id)}
-              className="group flex flex-col items-center rounded-2xl bg-white p-4 md:p-5 text-center shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-sky-400 active:scale-[0.98] last:col-span-2 md:last:col-span-1">
+              onMouseEnter={() => hold(b.id)} onFocus={() => hold(b.id)} onBlur={() => setHeld(false)}
+              className={`group flex flex-col items-center rounded-2xl bg-white p-4 md:p-5 text-center shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-sky-400 active:scale-[0.98] last:col-span-2 md:last:col-span-1 ${HERO_TYPES[active] === b.id ? "ring-2 ring-orange-400 bg-orange-50/40" : ""}`}>
               <span className="text-4xl transition group-hover:scale-110" aria-hidden>{b.icon}</span>
               <span className="mt-2 font-extrabold leading-tight">{b.label}</span>
               <span className="mt-0.5 text-xs text-slate-500">{HINT[b.id]}</span>
@@ -70,6 +112,7 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
         <p className="mt-6 text-center text-xs text-slate-500">
           Мэдээлэл: Үндэсний статистикийн хороо (2025), OpenStreetMap, unegui.mn. Оноо нь таны шалгуурын харьцуулалт — ашгийн баталгаа биш.
         </p>
+        </div>
       </div>
     </main>
   );

@@ -12,7 +12,8 @@
     "lint": "eslint",
     "test": "node --test tests/*.test.ts",
     "pipeline": "cd pipeline && ../.venv/bin/python boundaries.py && ../.venv/bin/python poi.py && ../.venv/bin/python rent_scraper.py && ../.venv/bin/python population_nso.py && ../.venv/bin/python population.py && ../.venv/bin/python build.py && ../.venv/bin/python age_nso.py && ../.venv/bin/python worldpop.py && ../.venv/bin/python model.py",
-    "listings": "python3 pipeline/listings.py"
+    "listings": "python3 pipeline/listings.py",
+    "hero-map": "node scripts/build-hero-map.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
