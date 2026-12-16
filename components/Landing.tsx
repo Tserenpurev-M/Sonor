@@ -106,6 +106,7 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
         <p className="mt-6 text-center text-xs text-slate-500">
           Мэдээлэл: Үндэсний статистикийн хороо (2025), OpenStreetMap, unegui.mn. Оноо нь таны шалгуурын харьцуулалт — ашгийн баталгаа биш.
         </p>
+        <p className="mt-2 text-center text-xs text-slate-500">© 2026 Сонор</p>
         </div>
       </div>
     </main>
