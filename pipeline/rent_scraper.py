@@ -345,7 +345,7 @@ def load_khoroo_ids() -> dict[tuple[str, int], str]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sources", default="manual,unegui")
+    ap.add_argument("--sources", default="manual")
     ap.add_argument("--max-pages", type=int, default=20)
     args = ap.parse_args()
     ids = load_khoroo_ids()

@@ -147,7 +147,7 @@ python3 -m venv .venv
 cd pipeline
 ../.venv/bin/python boundaries.py     # 1. Хорооны хил → out/khoroo_boundaries.geojson
 ../.venv/bin/python poi.py            # 2. OSM-ээс POI (Overpass) → хороо бүрээр тоолно
-../.venv/bin/python rent_scraper.py   # 3. Түрээсийн зар → хорооны медиан ₮/м²
+../.venv/bin/python rent_scraper.py   # 3. Гараар оруулсан түрээсийн CSV (хоосон байж болно)
 ../.venv/bin/python population_nso.py # 4a. 1212.mn API → хороо бүрийн хүн ам, өрх (raw/population.csv)
 ../.venv/bin/python population.py     # 4b. Хүн ам + газар дээрх тооллогыг хороотой холбоно
 ../.venv/bin/python build.py          # 5. Бүгдийг нэгтгэж → data/khoroo.json, data/poi.json
@@ -187,20 +187,11 @@ mkdir -p pipeline/raw/worldpop && curl -o pipeline/raw/worldpop/mng_pop_2025_CN_
 - Хороог `1-р хороо` эсвэл зүгээр `1` гэж бичнэ.
 - Таних боломжгүй мөрийг `unmatched` гэж тэмдэглээд алгасна.
 
-### Түрээс цуглуулах дүрэм (`rent_scraper.py`)
+### Түрээсийн өгөгдөл (2026-12-10-оос ашиглахгүй)
 
-- Ажиллахаасаа өмнө **robots.txt**-г шалгаж, хориглосон замыг татахгүй.
-- Хүсэлт хооронд **2–5 секунд** хүлээнэ. User-Agent-д төслийн нэр бичигдсэн байна.
-- Зөвхөн үнэ, талбай, байршлын текст, зарын огноо, URL-ийг хадгална. **Утас, нэр, имэйл хадгалахгүй.**
-- Давхардсан зарыг хасна (үнэ, талбай, байршил, текстийн төстэй байдлаар). Outlier-ийг IQR аргаар хасна.
-- Сайт хаавал (403/429, Cloudflare) **тойрохгүй**, зогсоод мэдэгдэнэ.
+Сонор зарын сайтуудаас өгөгдөл **автоматаар цуглуулдаггүй**. unegui.mn манай хүсэлтийг хаасан (HTTP 403) тул тойрох оролдлого хийгээгүй, 2026-12-10-нд баг түрээсийн өгөгдлийг бүтээгдэхүүнээс бүрэн хассан. Оронд нь «Энд түрээсийн зар үзэх» товч хэрэглэгчийг unegui.mn-ийн тухайн хорооны хайлт руу шилжүүлнэ.
 
-```bash
-../.venv/bin/python rent_scraper.py --sources manual          # зөвхөн raw/rent_listings.csv
-../.venv/bin/python rent_scraper.py --sources manual,unegui --max-pages 20
-```
-
-> **Одоогийн байдал (2026-12-05):** unegui.mn манай хүсэлтэд HTTP 403 буцаасан тул түрээсийн өгөгдөл одоогоор хоосон байна. Гарц: `raw/rent_listings.csv`-д зарыг гараар оруулах, эсвэл сайтаас зөвшөөрөл/өгөгдөл хүсэх. Шинэ сайт нэмэх бол `rent_scraper.py` дотор adapter класс бичээд `ADAPTERS`-д бүртгэнэ.
+`rent_scraper.py` нь pipeline-ийн бусад алхамтай холбоотой (`population.py` дүүргийн нэрийн жагсаалтыг эндээс авдаг) тул үлдсэн. Анхдагчаар зөвхөн гараар бөглөсөн `raw/rent_listings.csv`-ийг уншина, гадны сайт руу хандахгүй.
 
 ### Хороо ↔ дүүрэг fallback
 
@@ -243,3 +234,10 @@ Vercel дээр Python pipeline **ажиллахгүй**, шаардлага ч 
 Next.js 16 (App Router, TypeScript), Tailwind CSS 4, Leaflet + react-leaflet (OpenStreetMap tile), Anthropic SDK (`claude-sonnet-5-5`, structured JSON output, server-side fallback), zod; Python: geopandas, requests, BeautifulSoup, rapidfuzz.
 
 Өгөгдлийн эх сурвалж: © OpenStreetMap contributors (ODbL), khoroo-map (0BSD), Үндэсний статистикийн хороо (1212.mn).
+
+---
+
+## Лиценз
+
+Код, баримт бичиг: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) — эх сурвалжийг нэрлэвэл үзэх, хуулах, өөрчлөх боломжтой, **арилжааны зорилгоор ашиглахыг хориглоно**. Дэлгэрэнгүй: [`LICENSE`](LICENSE).
+Гуравдагч этгээдийн өгөгдөл (OpenStreetMap — ODbL, WorldPop — CC BY 4.0, ҮСХ, khoroo-map) өөрийн лицензээ хадгална.
