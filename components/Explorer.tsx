@@ -170,7 +170,31 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
     );
   };
   const pin = () => { if (focus) { setPinned(focus); setFocus(null); scrollTop(); } };
-  const home = () => { setBusinessType(null); setFocus(null); setPinned(null); setShown(PAGE); };
+  const home = () => { setBusinessType(null); setFocus(null); setPinned(null); setShown(PAGE); window.scrollTo({ top: 0 }); };
+
+  // ── Утасны «буцах» (шудрах, Android товч, хөтчийн ←) апп доторх алхмыг дагана ──
+  // Түвшин: 0 = эхлэл, 1 = жагсаалт, 2 = газрын дэлгэрэнгүй. Түүхийн бичлэг бүр түвшнээ хадгална,
+  // тэгэхээр «буцах» дарахад сайтаас гарахгүй, нэг алхам буцна (баг 12-16).
+  const view = !businessType ? 0 : focus ? 2 : 1;
+  useEffect(() => {
+    const at = () => (typeof history.state?.sonor === "number" ? (history.state.sonor as number) : 0);
+    if (history.state?.sonor == null) history.replaceState({ ...history.state, sonor: 0 }, "");
+    history.scrollRestoration = "manual"; // гүйлгэлтийг бид өөрсдөө удирдана
+    const onPop = () => {
+      const lvl = at();
+      if (lvl === 0) { setBusinessType(null); setFocus(null); setPinned(null); setShown(PAGE); window.scrollTo({ top: 0 }); }
+      else if (lvl === 1) { setFocus(null); document.getElementById("sidebar")?.scrollTo({ top: 0 }); }
+      // lvl 2 руу «урагш» очвол нээх газар мэдэгдэхгүй — жагсаалт дээр үлдэнэ
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    const now = typeof history.state?.sonor === "number" ? (history.state.sonor as number) : 0;
+    if (view > now) for (let l = now + 1; l <= view; l++) history.pushState({ sonor: l }, "");
+    else if (view < now) history.go(view - now); // апп доторх товчоор буцсан — түүхийг ч мөн буцаана
+  }, [view]);
+
   const chooseBusiness = (id: string) => { setBusinessType(id); setWeights(startWeights(id)); setMode("cluster"); setFocus(null); setShown(PAGE); };
   const chooseMode = (m: ListMode) => { setMode(m); setWeights(m === "gap" ? { ...GAP_WEIGHTS } : startWeights(businessType)); setShown(PAGE); };
 
@@ -246,7 +270,12 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
           {/* Бизнес ба «Юу чухал вэ?» — үргэлж дээр, хураасан */}
           <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
             <div className="flex items-center gap-2">
-              {bt && <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600 ring-1 ring-orange-100" aria-hidden><Icon name={bt.icon} className="h-5 w-5" /></span>}
+              {/* Эхний нүүр рүү буцах — лого дарахыг хүн бүр мэддэггүй (баг 12-16) */}
+              <button type="button" onClick={home} aria-label="Эхний нүүр рүү буцах" title="Эхний нүүр рүү буцах"
+                className="-ml-1.5 inline-flex h-10 shrink-0 items-center gap-0.5 rounded-xl pl-1 pr-1.5 text-sm font-bold text-sky-700 hover:bg-sky-50 active:bg-sky-100">
+                <Icon name="back" className="h-5 w-5" strokeWidth={2.2} /><span className="hidden sm:inline">Эхлэл</span>
+              </button>
+              {bt && <span className="hidden sm:grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600 ring-1 ring-orange-100" aria-hidden><Icon name={bt.icon} className="h-5 w-5" /></span>}
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-bold text-slate-500">Нээх бизнес</div>
                 <select aria-label="Бизнесийн төрөл" value={businessType} onChange={(e) => chooseBusiness(e.target.value)}
