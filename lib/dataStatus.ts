@@ -27,7 +27,7 @@ export const STATUS_HELP: Record<DataStatus, string> = {
 };
 
 export type FactKey =
-  | "population" | "households" | "radius_population" | "age" | "density" | "activity" | "similar" | "low_competition" | "bus_access" | "budget";
+  | "population" | "households" | "radius_population" | "age" | "density" | "activity" | "similar" | "low_competition" | "bus_access" | "spending" | "value_market" | "budget";
 
 export interface FactStatus {
   status: DataStatus;
@@ -66,6 +66,14 @@ const BASE: Record<FactKey, Omit<FactStatus, "note"> & { note?: string | null }>
   similar: {
     status: "modeled", source: "Манай статистик загвар (204 хорооны мэдээллээр)", as_of: "2025 он", url: null,
     note: "Энэ төрлийн бизнес олонтой хороодтой хэр төстэйг харуулна. Аргачлалыг «Оноо хэрхэн бодогддог вэ?» хэсгээс үзнэ үү.",
+  },
+  spending: {
+    status: "modeled", source: "OpenStreetMap барилга (Geofabrik)", as_of: "2026-12-15", url: "https://www.openstreetmap.org/copyright",
+    note: "Орлогын шууд хэмжүүр биш: 1 км доторх барилгад гэр хорооллын байшин хэр их эзэлж байгаагаас тооцсон. Чинээлэг ба энгийн орон сууцыг ялгахгүй.",
+  },
+  value_market: {
+    status: "modeled", source: "OpenStreetMap барилга (Geofabrik)", as_of: "2026-12-15", url: "https://www.openstreetmap.org/copyright",
+    note: "Худалдан авах чадварын урвуу: гэр хорооллын байшин их байх тусам өндөр. Орлогын шууд хэмжүүр биш.",
   },
   budget: { status: "source", source: "Түрээсийн зар", as_of: "зар шалгасан өдөр", url: null, note: null },
 };

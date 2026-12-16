@@ -3,7 +3,7 @@
 // 2026-12-10-оос: тоонууд хорооны ГОЛ ЦЭГЭЭС 1 КМ тойрогт (хил биш) — хотын төвийн жижиг хорооны гажуудлыг арилгав.
 import type { AnalysisContext } from "./analysis.ts";
 import { getBusinessType } from "./businessTypes.ts";
-import { MIN_AUC, type KhorooAnchor, type KhorooFacts, type ModelSummary, type Zone } from "./fit.ts";
+import { MIN_AUC, percentileOf, type KhorooAnchor, type KhorooFacts, type ModelSummary, type Zone } from "./fit.ts";
 
 const COMMERCE = ["cafe", "restaurant", "grocery", "salon", "mall"];
 
@@ -21,6 +21,12 @@ export interface KhorooModel {
   models: Record<string, ModelBusiness>;
 }
 
+/** data/khoroo_living.json ← pipeline/living.py (OSM барилга). Хороо null = 1 км-т барилга хэт цөөн бүртгэлтэй. */
+export interface LivingData {
+  meta: { source: string; osm_date: string | null; built: string; radius_m: number; min_buildings: number; method: string };
+  khoroos: Record<string, { ger_share: number; buildings: number } | null>;
+}
+
 /** «Бусад» эсвэл тодорхойгүй бизнест ерөнхий худалдааны загвар. */
 const modelKey = (businessId: string | null) => getBusinessType(businessId)?.id ?? "other";
 
@@ -35,8 +41,11 @@ export function modelSummary(m: KhorooModel, businessId: string | null): ModelSu
   };
 }
 
-export function buildKhorooFacts(ctx: AnalysisContext, m: KhorooModel, businessId: string | null): KhorooFacts[] {
+export function buildKhorooFacts(ctx: AnalysisContext, m: KhorooModel, businessId: string | null, living?: LivingData): KhorooFacts[] {
   const bt = getBusinessType(businessId);
+  // Худалдан авах чадвар: гэр хорооллын байшингийн хувь БАГА байх тусам өндөр (мэдээлэлтэй хороодын дунд)
+  const ger = (id: string) => living?.khoroos[id]?.ger_share ?? null;
+  const shares = ctx.khoroos.map((k) => ger(k.id)).filter((x): x is number => x != null).map((x) => -x);
   const kinds: string[] = bt?.sameCategoryKinds ?? [];
   const mb = m.models[modelKey(businessId)];
   const usable = mb.cv.auc >= MIN_AUC;
@@ -45,6 +54,8 @@ export function buildKhorooFacts(ctx: AnalysisContext, m: KhorooModel, businessI
     const mk = mb.khoroos[k.id];
     const c = base?.counts ?? {};
     const same = kinds.length ? kinds.reduce((s, x) => s + (c[x] ?? 0), 0) : null;
+    const g = ger(k.id);
+    const spending = g == null ? null : percentileOf(shares, -g);
     return {
       id: k.id, name: k.name, district: k.district,
       zone: base?.zone ?? null,
@@ -56,12 +67,15 @@ export function buildKhorooFacts(ctx: AnalysisContext, m: KhorooModel, businessI
       other_commerce: COMMERCE.filter((x) => !kinds.includes(x)).reduce((s, x) => s + (c[x] ?? 0), 0),
       bus_stops: c.bus_stop ?? 0,
       model: usable && mk ? { p: mk.p, lo: mk.p_lo, hi: mk.p_hi } : null,
+      ger_share: g,
       pct: {
         density: base?.people_pct ?? null,
         activity: mk?.activity_pct ?? null,
         similar: usable && mk ? mk.p_pct : null,
         low_competition: kinds.length ? mk?.low_competition_pct ?? null : null,
         bus_access: base?.bus_pct ?? null,
+        spending,
+        value_market: spending == null ? null : 100 - spending,
       },
     };
   });

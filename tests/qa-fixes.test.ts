@@ -60,7 +60,8 @@ const facts: KhorooFacts = {
   households: 1918, anchor: { lat: 47.917, lng: 106.889, how: "worldpop" }, people_1km: 43900, area_km2: 0.154,
   same_category: 14, other_commerce: 300, bus_stops: 29,
   model: { p: 0.78, lo: 0.64, hi: 0.9 },
-  pct: { density: 96, activity: 85, similar: 98, low_competition: 40, bus_access: 78 },
+  ger_share: null,
+  pct: { density: 96, activity: 85, similar: 98, low_competition: 40, bus_access: 78, spending: null, value_market: null },
 };
 
 test("why-lines avoid statistics jargon", () => {

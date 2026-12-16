@@ -24,6 +24,7 @@ import { PRIORITY_LABEL, WeightControls } from "./fit-ui";
 import type { ReportRequest } from "./ReportPanel";
 import { competitionThresholds } from "@/lib/why";
 import { GAP_WEIGHTS, gapCompetition, gapEligible, modeAvailable, type ListMode } from "@/lib/modes";
+import { DEFAULT_PRICE_LEVEL, PRICE_LEVELS, withPriceLevel, type PriceLevel } from "@/lib/priceLevel";
 import type { MapKhoroo } from "./KhorooMap";
 import BrandLoader from "./BrandLoader";
 import { Icon } from "./Icon";
@@ -44,6 +45,8 @@ const PAGE = 10;
 export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhoroo)[] }) {
   const [businessType, setBusinessType] = useState<string | null>(null);
   const [weights, setWeights] = useState<Record<FitKey, Weight>>(() => startWeights(null));
+  // Үнийн түвшин бизнес, горим солиход хадгалагдана (хэрэглэгчийн бизнесийн шинж чанар)
+  const [priceLevel, setPriceLevel] = useState<PriceLevel>(DEFAULT_PRICE_LEVEL);
   const [prioOpen, setPrioOpen] = useState(false);
   const [mode, setMode] = useState<ListMode>("cluster");
   const [radius, setRadius] = useState<Radius>(1000);
@@ -80,8 +83,9 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const factsById = useMemo(() => new Map((rows ?? []).map((f) => [f.id, f])), [rows]);
   const gapComp = useMemo(() => gapCompetition(rows ?? []), [rows]);
   // gap горимд «ижил төрлийн газар цөөн» = оршин суугч тутамд (lib/modes.ts); бусад үед хуучин хувь
+  const effWeights = useMemo(() => withPriceLevel(weights, priceLevel), [weights, priceLevel]);
   const fitById = useMemo(() => new Map<string, Fit>((rows ?? []).map((f) => [f.id, computeFit(
-    mode === "gap" ? { ...khorooFitValues(f), low_competition: gapComp.get(f.id) ?? null } : khorooFitValues(f), weights)])), [rows, weights, mode, gapComp]);
+    mode === "gap" ? { ...khorooFitValues(f), low_competition: gapComp.get(f.id) ?? null } : khorooFitValues(f), effWeights)])), [rows, effWeights, mode, gapComp]);
   const ranked: RankedPlace[] | null = useMemo(() => {
     if (!rows) return null;
     return rows
@@ -205,7 +209,8 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const fitOfAnalysis = (x: LocationAnalysis | null) => (x?.khoroo ? fitById.get(x.khoroo.id) ?? null : null);
   // Энэ бизнест хамаарах үзүүлэлтүүд (загвар хангалтгүй, ангилал алга бол харуулахгүй)
   const prioKeys = PRIORITY_KEYS.filter((k) => (k !== "low_competition" || bt?.sameCategoryKinds.length) && (k !== "similar" || (model?.usable && businessType !== "other")));
-  const prioSummary = prioKeys.map((k) => `${PRIORITY_LABEL[k].replace(/ байх$/, "")}: ${WEIGHT_LABEL[weights[k]].toLowerCase()}`).join(" · ");
+  const priceLabel = PRICE_LEVELS.find((x) => x.id === priceLevel)!.label;
+  const prioSummary = [`Үнэ: ${priceLabel.toLowerCase()}`, ...prioKeys.map((k) => `${PRIORITY_LABEL[k].replace(/ байх$/, "")}: ${WEIGHT_LABEL[weights[k]].toLowerCase()}`)].join(" · ");
 
   // Санал хүсэлтэд хамт очих: юу харж байсан (яг координат биш)
   const feedbackContext = (): FeedbackContext => ({
@@ -290,6 +295,20 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
                 <Icon name="sliders" className="h-4 w-4" /><span className="hidden sm:inline">Юу чухал вэ?</span>
               </button>
             </div>
+            {/* Үнийн түвшин — хямд бол олон нийтийн, өндөр бол худалдан авах чадвар өндөр хороолол (lib/priceLevel.ts) */}
+            <div className="mt-2 flex items-center gap-2">
+              <span id="price-level-label" className="shrink-0 text-[11px] font-bold text-slate-500">Үнийн түвшин</span>
+              <div role="radiogroup" aria-labelledby="price-level-label" className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+                {PRICE_LEVELS.map((l) => (
+                  <button key={l.id} type="button" role="radio" aria-checked={priceLevel === l.id} title={l.help}
+                    onClick={() => setPriceLevel(l.id)}
+                    className={`rounded-lg py-1.5 text-xs font-extrabold transition ${priceLevel === l.id ? "bg-slate-900 text-white shadow-sm dark:text-[#0f172a]" : "text-slate-600 hover:bg-white"}`}>
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {prioOpen && <p className="mt-1 text-[11px] text-slate-500">{PRICE_LEVELS.find((x) => x.id === priceLevel)!.help}.</p>}
             {!prioOpen && <p className="mt-1 truncate text-[11px] text-slate-500">{prioSummary}</p>}
             {prioOpen && (
               <div className="mt-3 animate-fade-in">
@@ -326,6 +345,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               onMethod={() => setMethodOpen(true)}
               thresholds={thresholds}
               mode={mode}
+              priceLevel={priceLevel}
             />
           ) : (
             <PlaceList
@@ -355,7 +375,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
       <SourcesDialog open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
       {feedbackDialog}
       <MethodDialog open={methodOpen} onClose={() => setMethodOpen(false)} model={model} zones={facts?.zones ?? null} business={bt?.label ?? null}
-        weights={weights} keys={prioKeys} />
+        weights={effWeights} keys={[...prioKeys, "spending", "value_market"]} />
     </div>
   );
 }

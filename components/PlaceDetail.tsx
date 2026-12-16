@@ -15,6 +15,7 @@ import { listingHref, priceLabel, uneguiSearchUrl, type ListingType, type Listin
 import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
 import { SalesEstimateCard, FactTag, StatusLegend } from "./evidence-ui";
 import { competitionAlert, isCrowded, whyLine, type CompetitionThresholds } from "@/lib/why";
+import { gerWarning, type PriceLevel } from "@/lib/priceLevel";
 import { per10k, type ListMode } from "@/lib/modes";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
@@ -30,6 +31,7 @@ interface Props {
   fit: Fit | null;
   facts: KhorooFacts | null;
   businessType: string | null;
+  priceLevel: PriceLevel;
   radius: Radius;
   onRadius: (r: Radius) => void;
   listingType: ListingType | "all";
@@ -100,7 +102,7 @@ export default function PlaceDetail(p: Props) {
           {/* Утсан дээр түрээсийн товч эрт харагдана (аудит 12-14); desktop-д онооны доор */}
           <div className="lg:hidden"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
 
-          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} thresholds={p.thresholds} mode={p.mode} />}
+          {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} thresholds={p.thresholds} mode={p.mode} priceLevel={p.priceLevel} />}
 
           <div className="hidden lg:block"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
 
@@ -155,8 +157,9 @@ function KhorooNotice({ a, onChoose }: { a: LocationAnalysis; onChoose: (id: str
   return null;
 }
 
-function WhyCard({ fit, facts, bizLabel, onMethod, thresholds, mode }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null; onMethod: () => void; thresholds: CompetitionThresholds; mode: ListMode }) {
+function WhyCard({ fit, facts, bizLabel, onMethod, thresholds, mode, priceLevel }: { fit: Fit; facts: KhorooFacts; bizLabel: string | null; onMethod: () => void; thresholds: CompetitionThresholds; mode: ListMode; priceLevel: PriceLevel }) {
   const alert = competitionAlert(facts, bizLabel, thresholds);
+  const ger = gerWarning(facts, priceLevel);
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Таны шалгуураар оноо">
       <div className="flex items-center gap-4">
@@ -173,6 +176,12 @@ function WhyCard({ fit, facts, bizLabel, onMethod, thresholds, mode }: { fit: Fi
         <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300" role="status">
           <div className="flex items-center gap-1.5 font-extrabold text-amber-900"><Icon name="warning" className="h-4 w-4" />Өрсөлдөөн өндөр</div>
           <p className="mt-0.5 text-amber-900">{alert} — «{ZONE_LABEL[facts.zone]}» бүлгийн хороодын ихэнхээс олон. Энд нээвэл тэдгээрээс юугаараа ялгарахаа эхлээд бодоорой.</p>
+        </div>
+      )}
+      {ger && (
+        <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-300" role="status" data-ger-warning>
+          <div className="flex items-center gap-1.5 font-extrabold text-amber-900"><Icon name="warning" className="h-4 w-4" />Худалдан авах чадвар</div>
+          <p className="mt-0.5 text-amber-900">{ger} Хямд бүтээгдэхүүн биш бол үнэ, хэрэглэгчээ эндхийн оршин суугчидтай тааруулж бодоорой.</p>
         </div>
       )}
       {facts.zone === "sparse" && (
@@ -202,7 +211,7 @@ function WhyCard({ fit, facts, bizLabel, onMethod, thresholds, mode }: { fit: Fi
         ))}
       </ul>
       <p className="mt-2 text-[11px] text-slate-500">
-        Аль нь хэр чухлыг дээрх «Юу чухал вэ?» хэсэгт өөрчилж болно.{" "}
+        Аль нь хэр чухлыг дээрх «Юу чухал вэ?», «Үнийн түвшин» хэсэгт өөрчилж болно.{" "}
         <button type="button" onClick={onMethod} className="inline-block py-1.5 font-bold text-sky-700 underline"><Icon name="chart" className="mr-1" />Оноо хэрхэн бодогддог вэ?</button>
       </p>
     </section>

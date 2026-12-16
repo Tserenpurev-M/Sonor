@@ -31,6 +31,13 @@ export function whyLine(key: FitKey, v: number, f: KhorooFacts, bizLabel: string
     return `1 км дотор ${lower} ${n} — дэлгүүр, үйлчилгээний газруудын ${share}% нь ${lower}, ${level}`;
   }
   if (key === "bus_access") return `1 км дотор автобусны буудал ${f.bus_stops} — ${standing(v)}`;
+  if ((key === "spending" || key === "value_market") && f.ger_share != null) {
+    const pct = Math.round(f.ger_share * 100);
+    const share = pct < 1 ? "1%-иас бага" : `${pct}%`;
+    return key === "spending"
+      ? `1 км доторх барилгын талбайн ${share} нь гэр хорооллын байшин, бусад нь орон сууц, оффис — худалдан авах чадвараар ${standing(v)}`
+      : `1 км доторх барилгын талбайн ${share} нь гэр хорооллын байшин — хямд үнэд тохирох хороололд ${standing(v)}`;
+  }
   return `Түрээс төсөвт багтах байдал: 100-аас ${v}`;
 }
 
@@ -42,6 +49,8 @@ const SHORT: Record<FitKey, string> = {
   density: "хүн ам нягт",
   similar: "ижил бизнесүүд төвлөрдөг бүс",
   low_competition: "өрсөлдөөн бага",
+  spending: "худалдан авах чадвар өндөр",
+  value_market: "хямд үнэд тохирох хороолол",
   budget: "түрээс төсөвт багтана",
 };
 

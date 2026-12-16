@@ -86,8 +86,8 @@ test("business type without an OSM match leaves out 'low competition' instead of
   assert.ok(!("low_competition" in khorooFitValues(f)));
 });
 
-test("score inputs are only NSO households, OSM counts, area and rent budget — no footfall/revenue", () => {
+test("score inputs are only NSO households, OSM counts/buildings, area and rent budget — no footfall/revenue/income", () => {
   const f = buildKhorooFacts(ctx, model, "coffee")[0];
-  assert.deepEqual(Object.keys(f.pct).sort(), ["activity", "bus_access", "density", "low_competition", "similar"]);
-  for (const k of ["foot_traffic", "footfall", "revenue", "rent"]) assert.ok(!(k in f), k);
+  assert.deepEqual(Object.keys(f.pct).sort(), ["activity", "bus_access", "density", "low_competition", "similar", "spending", "value_market"]);
+  for (const k of ["foot_traffic", "footfall", "revenue", "rent", "income"]) assert.ok(!(k in f), k);
 });

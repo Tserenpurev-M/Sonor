@@ -14,7 +14,7 @@ import { percentileOf, type FitKey, type KhorooFacts, type Weight } from "./fit.
 import { isCrowded, type CompetitionThresholds } from "./why.ts";
 
 export type ListMode = "cluster" | "gap";
-export const GAP_WEIGHTS: Record<FitKey, Weight> = { similar: 0, activity: 1, density: 3, bus_access: 1, low_competition: 3, budget: 0 };
+export const GAP_WEIGHTS: Record<FitKey, Weight> = { similar: 0, activity: 1, density: 3, bus_access: 1, low_competition: 3, spending: 0, value_market: 0, budget: 0 };
 export const GAP_MIN_DENSITY_PCT = 60;
 export const GAP_MIN_COMP_PCT = 60;
 export const GAP_MIN_OTHER_COMMERCE = 30;

@@ -6,7 +6,7 @@ export type VerificationStatus = "verified" | "conditional" | "not_verified" | "
 export type LicenseStatus = "permitted" | "conditional" | "pending" | "restricted" | "unknown";
 
 export interface SourceMetadata {
-  layer: "population" | "worldpop" | "poi" | "boundary" | "rental" | "listings" | "footfall";
+  layer: "population" | "worldpop" | "poi" | "buildings" | "boundary" | "rental" | "listings" | "footfall";
   label: string;                 // UI-д харагдах нэр
   /** Хэрэглэгчид зориулсан нэг мөр (аудит 12-14: цонх дотоод тэмдэглэл шиг байсан). Техникийн хэсэг нь limitations. */
   summary: string;
@@ -91,6 +91,27 @@ export const POI_SOURCE: SourceMetadata = {
   ],
 };
 
+export const BUILDINGS_SOURCE: SourceMetadata = {
+  layer: "buildings",
+  label: "Барилгын бүтэц (худалдан авах чадвар)",
+  summary: "Хороо бүрийн 1 км тойрогт гэр хорооллын байшин ба орон сууц, оффисын барилгын харьцаа. «Үнийн түвшин» сонголтод ашиглана.",
+  source_name: "OpenStreetMap барилга (Geofabrik mongolia-latest)",
+  source_url: "https://download.geofabrik.de/asia/mongolia.html",
+  source_version: "2026-12-15",
+  retrieved_at: "2026-12-16",
+  data_period: { label: "OSM 2026-12-15", start: null, end: "2026-12-15" },
+  license: "ODbL 1.0 — © OpenStreetMap contributors",
+  license_url: "https://www.openstreetmap.org/copyright",
+  license_status: "conditional",
+  verification_status: "conditional",
+  limitations: [
+    "Орлого, худалдан авах чадварын ШУУД хэмжүүр биш. Чинээлэг ба энгийн орон сууцыг ялгахгүй — орон сууцны үнийн нээлттэй өгөгдөл олдоогүй.",
+    "Гэр хорооллын байшин = OSM-д house/detached/hut/ger гэж тэмдэглэсэн, эсвэл 150 м²-аас бага, 2-оос доош давхар барилга. Давхар тэмдэглээгүй бол талбайгаар тооцсон.",
+    "УБ-ын 291 815 барилгаас 3 856-д л давхрын тоо бүртгэлтэй. 1 км-т 30-аас цөөн барилгатай 12 хороонд «мэдээлэл алга».",
+    "pipeline/living.py-аар дахин бодно.",
+  ],
+};
+
 export const BOUNDARY_SOURCE: SourceMetadata = {
   layer: "boundary",
   label: "Хорооны хил",
@@ -152,7 +173,7 @@ export const FOOTFALL_SOURCE: SourceMetadata = {
   limitations: ["Газар дээр тоолсон хүний урсгалын өгөгдөл байхгүй. POI-ийн тооноос хүний урсгал таамаглахгүй."],
 };
 
-export const ALL_SOURCES = [POPULATION_SOURCE, WORLDPOP_SOURCE, POI_SOURCE, BOUNDARY_SOURCE, LISTINGS_SOURCE, RENTAL_SOURCE, FOOTFALL_SOURCE];
+export const ALL_SOURCES = [POPULATION_SOURCE, WORLDPOP_SOURCE, POI_SOURCE, BUILDINGS_SOURCE, BOUNDARY_SOURCE, LISTINGS_SOURCE, RENTAL_SOURCE, FOOTFALL_SOURCE];
 
 /** Байхгүй үзүүлэлтүүд — тайлан болон UI-д `not_available` гэж харуулна. */
 export const UNAVAILABLE_INDICATORS = [

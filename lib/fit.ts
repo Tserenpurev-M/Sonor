@@ -11,8 +11,9 @@
 //  * Задаргааны нийлбэр = нийт оноо. Өгөгдөлгүй үзүүлэлтийг 0 гэж тооцохгүй, хасаж тэмдэглэнэ.
 //  * Нотолгооны босго: сонгосон жингийн талаас илүү нь өгөгдөлгүй бол нийт оноо гаргахгүй (insufficient).
 
-export type FitKey = "density" | "activity" | "similar" | "low_competition" | "bus_access" | "budget";
-export const FIT_KEYS: FitKey[] = ["similar", "activity", "density", "bus_access", "low_competition", "budget"];
+/** spending / value_market — «Үнийн түвшин» сонголтоор жин авна (lib/priceLevel.ts), «Юу чухал вэ?»-д гарахгүй. */
+export type FitKey = "density" | "activity" | "similar" | "low_competition" | "bus_access" | "spending" | "value_market" | "budget";
+export const FIT_KEYS: FitKey[] = ["similar", "activity", "density", "bus_access", "low_competition", "spending", "value_market", "budget"];
 export type KhorooFitKey = Exclude<FitKey, "budget">;
 
 export const FIT_LABEL: Record<FitKey, string> = {
@@ -21,6 +22,8 @@ export const FIT_LABEL: Record<FitKey, string> = {
   similar: "Ижил бизнес байдаг газартай төстэй",
   low_competition: "Ижил төрлийн газар цөөн",
   bus_access: "Автобусны буудал нягт",
+  spending: "Худалдан авах чадвар (тооцоолсон)",
+  value_market: "Хямд үнэд тохирох хороолол (тооцоолсон)",
   budget: "Төсөвт багтах",
 };
 
@@ -30,6 +33,8 @@ export const FIT_HELP: Record<FitKey, string> = {
   similar: "Logistic regression: гол цэгийн 1 км орчим энэ төрлийн бизнес олонтой газруудтай хэр төстэй вэ. Дүүргээр хуваасан cross-validation-аар шалгасан.",
   low_competition: "1 км доторх худалдаа, үйлчилгээний газруудын дотор ижил төрлийн эзлэх хувь. Бага байх тусам оноо өндөр. Худалдааны газар 5-аас цөөн бол тооцохгүй (жижиг түүвэр).",
   bus_access: "Гол цэгээс 1 км доторх автобусны буудал (OpenStreetMap).",
+  spending: "Гол цэгээс 1 км доторх барилгын шалны тооцоолсон талбайд гэр хорооллын тусдаа байшин бага байх тусам өндөр (OpenStreetMap барилга). Орлогын шууд хэмжүүр биш — орон сууцны үнийн нээлттэй өгөгдөл алга.",
+  value_market: "Худалдан авах чадварын урвуу: гэр хорооллын байшин их байх тусам өндөр. Хямд бүтээгдэхүүн, боломж тааруу хэрэглэгчдэд зориулсан бизнест (OpenStreetMap барилга).",
   budget: "Зарын сарын түрээс таны тавьсан дээд хязгаарт багтах эсэх. 50%-иас их давбал 0.",
 };
 
@@ -38,12 +43,12 @@ export const WEIGHT_LABEL: Record<Weight, string> = { 0: "Хамаагүй", 1: 
 
 /** Бизнес бүрийн эхлэх жин (хэрэглэгч өөрчилнө). Оффис: хүн амаас илүү худалдааны идэвх, буудал чухал. */
 const START: Record<string, Record<FitKey, Weight>> = {
-  coffee:         { similar: 3, activity: 3, density: 2, bus_access: 2, low_competition: 1, budget: 2 },
-  restaurant:     { similar: 3, activity: 3, density: 2, bus_access: 2, low_competition: 1, budget: 2 },
-  retail:         { similar: 2, activity: 2, density: 3, bus_access: 2, low_competition: 2, budget: 2 },
-  office_service: { similar: 3, activity: 3, density: 1, bus_access: 3, low_competition: 1, budget: 2 },
+  coffee:         { similar: 3, activity: 3, density: 2, bus_access: 2, low_competition: 1, spending: 0, value_market: 0, budget: 2 },
+  restaurant:     { similar: 3, activity: 3, density: 2, bus_access: 2, low_competition: 1, spending: 0, value_market: 0, budget: 2 },
+  retail:         { similar: 2, activity: 2, density: 3, bus_access: 2, low_competition: 2, spending: 0, value_market: 0, budget: 2 },
+  office_service: { similar: 3, activity: 3, density: 1, bus_access: 3, low_competition: 1, spending: 0, value_market: 0, budget: 2 },
   // «Бусад»: загвар нь «худалдаа олонтой газартай төстэй» = activity-ийн давхар → ашиглахгүй (аудит 12-14)
-  other:          { similar: 0, activity: 3, density: 2, bus_access: 2, low_competition: 1, budget: 2 },
+  other:          { similar: 0, activity: 3, density: 2, bus_access: 2, low_competition: 1, spending: 0, value_market: 0, budget: 2 },
 };
 export const START_WEIGHTS: Record<FitKey, Weight> = START.coffee;
 export function startWeights(businessId: string | null | undefined): Record<FitKey, Weight> {
@@ -91,6 +96,8 @@ export interface KhorooFacts {
   bus_stops: number;
   /** Загварын магадлал ба bootstrap 90% интервал (0–1). Загвар хангалтгүй бол null. */
   model: { p: number; lo: number; hi: number } | null;
+  /** 1 км доторх барилгын шалны тооцоолсон талбайд гэр хорооллын байшингийн эзлэх хувь (0–1, OSM). Мэдээлэлгүй бол null. */
+  ger_share: number | null;
   /** 0–100. null = өгөгдөлгүй эсвэл тухайн ангилалд хамаарахгүй. */
   pct: Record<KhorooFitKey, number | null>;
 }

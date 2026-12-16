@@ -23,7 +23,7 @@ test("score is still given when at least half of the chosen weight has data", ()
 });
 
 test("a user who chose only one criterion still gets a score (few criteria is not missing evidence)", () => {
-  const w = { similar: 0, activity: 0, density: 3, bus_access: 0, low_competition: 0, budget: 0 } as const;
+  const w = { similar: 0, activity: 0, density: 3, bus_access: 0, low_competition: 0, spending: 0, value_market: 0, budget: 0 } as const;
   const f = computeFit({ similar: 50, activity: 50, density: 70, bus_access: 50 }, w);
   assert.equal(f.total, 70);
   assert.equal(f.insufficient, false);

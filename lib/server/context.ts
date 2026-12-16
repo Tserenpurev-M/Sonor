@@ -7,9 +7,10 @@ import listingsRaw from "@/data/rent_listings.json";
 import modelRaw from "@/data/khoroo_model.json";
 import worldpopRaw from "@/data/worldpop_ub.json";
 import ageRaw from "@/data/khoroo_age.json";
+import livingRaw from "@/data/khoroo_living.json";
 import { decodeWorldPop, type WorldPopRaw } from "@/lib/worldpop";
 import type { AgeRaw } from "@/lib/age";
-import type { KhorooModel } from "@/lib/khorooFacts";
+import type { KhorooModel, LivingData } from "@/lib/khorooFacts";
 import { createContext, type AnalysisContext } from "@/lib/analysis";
 import type { BoundaryCollection, RawKhorooData, RawPoi } from "@/lib/types";
 import type { RentListing } from "@/lib/listings";
@@ -34,4 +35,9 @@ export function getListings(): RentListing[] {
 /** Хорооны статистик загвар (data/khoroo_model.json ← pipeline/model.py). */
 export function getModel(): KhorooModel {
   return modelRaw as unknown as KhorooModel;
+}
+
+/** Барилгын бүтэц → худалдан авах чадварын тооцоо (data/khoroo_living.json ← pipeline/living.py). */
+export function getLiving(): LivingData {
+  return livingRaw as unknown as LivingData;
 }

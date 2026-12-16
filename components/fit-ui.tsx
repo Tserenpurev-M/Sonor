@@ -21,7 +21,7 @@ export function ZoneTag({ zone }: { zone: Zone | null }) {
 }
 
 export const PART_COLOR: Record<FitKey, string> = {
-  similar: "#1e40af", activity: "#db2777", density: "#0891b2", bus_access: "#7c3aed", low_competition: "#0d9488", budget: "#b45309",
+  similar: "#1e40af", activity: "#db2777", density: "#0891b2", bus_access: "#7c3aed", low_competition: "#0d9488", spending: "#ca8a04", value_market: "#65a30d", budget: "#b45309",
 };
 
 /** Хэрэглэгчид ойлгомжтой нэр (жинг тохируулах үед). */
@@ -31,6 +31,8 @@ export const PRIORITY_LABEL: Record<FitKey, string> = {
   density: "Хүн ам нягт байх",
   low_competition: "Ижил төрлийн газар цөөн байх",
   bus_access: "Автобусны буудал ойр байх",
+  spending: "Худалдан авах чадвар өндөр байх",
+  value_market: "Хямд үнэд тохирох хороолол байх",
   budget: "Түрээс төсөвт багтах",
 };
 

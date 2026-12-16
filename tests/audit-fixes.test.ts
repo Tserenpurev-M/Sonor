@@ -12,7 +12,8 @@ const base: KhorooFacts = {
   households: 1918, anchor: { lat: 47.917, lng: 106.889, how: "worldpop" }, people_1km: 43900, area_km2: 0.154,
   same_category: 28, other_commerce: 339, bus_stops: 29,
   model: { p: 0.78, lo: 0.64, hi: 0.9 },
-  pct: { density: 70, activity: 95, similar: 88, low_competition: 16, bus_access: 90 },
+  ger_share: null,
+  pct: { density: 70, activity: 95, similar: 88, low_competition: 16, bus_access: 90, spending: null, value_market: null },
 };
 
 test("ranking reads as 'top X% of the city', never '94%-иас илүү'", () => {
@@ -27,7 +28,7 @@ test("ranking reads as 'top X% of the city', never '94%-иас илүү'", () =>
 test("list row gives the strongest reason in words, top two by standing", () => {
   const fit = computeFit(khorooFitValues(base), startWeights("coffee"));
   assert.equal(strongestReason(fit), "Худалдаа идэвхтэй, автобусны буудал ойр");
-  const weak = computeFit(khorooFitValues({ ...base, pct: { density: 20, activity: 30, similar: 40, low_competition: 50, bus_access: 10 } }), startWeights("coffee"));
+  const weak = computeFit(khorooFitValues({ ...base, pct: { density: 20, activity: 30, similar: 40, low_competition: 50, bus_access: 10, spending: null, value_market: null } }), startWeights("coffee"));
   assert.equal(strongestReason(weak), null);
 });
 
