@@ -24,6 +24,7 @@ import { PRIORITY_LABEL, WeightControls } from "./fit-ui";
 import type { ReportRequest } from "./ReportPanel";
 import { competitionThresholds } from "@/lib/why";
 import { GAP_WEIGHTS, gapCompetition, gapEligible, modeAvailable, type ListMode } from "@/lib/modes";
+import { sonorLevel } from "@/lib/historyNav";
 import { DEFAULT_PRICE_LEVEL, PRICE_LEVELS, withPriceLevel, type PriceLevel } from "@/lib/priceLevel";
 import type { MapKhoroo } from "./KhorooMap";
 import BrandLoader from "./BrandLoader";
@@ -180,12 +181,16 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   // Түвшин: 0 = эхлэл, 1 = жагсаалт, 2 = газрын дэлгэрэнгүй. Түүхийн бичлэг бүр түвшнээ хадгална,
   // тэгэхээр «буцах» дарахад сайтаас гарахгүй, нэг алхам буцна (баг 12-16).
   const view = !businessType ? 0 : focus ? 2 : 1;
+  const viewRef = useRef(view);
+  useEffect(() => { viewRef.current = view; }, [view]);
   useEffect(() => {
-    const at = () => (typeof history.state?.sonor === "number" ? (history.state.sonor as number) : 0);
-    if (history.state?.sonor == null) history.replaceState({ ...history.state, sonor: 0 }, "");
+    if (sonorLevel(history.state) == null) history.replaceState({ ...history.state, sonor: 0 }, "");
     history.scrollRestoration = "manual"; // гүйлгэлтийг бид өөрсдөө удирдана
     const onPop = () => {
-      const lvl = at();
+      const lvl = sonorLevel(history.state);
+      // Апп-ын бус мөр (жишээ нь #hash холбоос) — одоогийн алхмаа хадгалж, тэр мөрийг түвшинтэй болгоно.
+      // Өмнө нь үүнийг «эхлэл» гэж уншаад «AI тайлбар» дээр дарахад эхний нүүр рүү үсэрдэг байв (12-16).
+      if (lvl == null) { history.replaceState({ ...history.state, sonor: viewRef.current }, ""); return; }
       if (lvl === 0) { setBusinessType(null); setFocus(null); setPinned(null); setShown(PAGE); window.scrollTo({ top: 0 }); }
       else if (lvl === 1) { setFocus(null); document.getElementById("sidebar")?.scrollTo({ top: 0 }); }
       // lvl 2 руу «урагш» очвол нээх газар мэдэгдэхгүй — жагсаалт дээр үлдэнэ
@@ -194,7 +199,8 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   useEffect(() => {
-    const now = typeof history.state?.sonor === "number" ? (history.state.sonor as number) : 0;
+    const now = sonorLevel(history.state);
+    if (now == null) { history.replaceState({ ...history.state, sonor: view }, ""); return; }
     if (view > now) for (let l = now + 1; l <= view; l++) history.pushState({ sonor: l }, "");
     else if (view < now) history.go(view - now); // апп доторх товчоор буцсан — түүхийг ч мөн буцаана
   }, [view]);
@@ -209,8 +215,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const fitOfAnalysis = (x: LocationAnalysis | null) => (x?.khoroo ? fitById.get(x.khoroo.id) ?? null : null);
   // Энэ бизнест хамаарах үзүүлэлтүүд (загвар хангалтгүй, ангилал алга бол харуулахгүй)
   const prioKeys = PRIORITY_KEYS.filter((k) => (k !== "low_competition" || bt?.sameCategoryKinds.length) && (k !== "similar" || (model?.usable && businessType !== "other")));
-  const priceLabel = PRICE_LEVELS.find((x) => x.id === priceLevel)!.label;
-  const prioSummary = [`Үнэ: ${priceLabel.toLowerCase()}`, ...prioKeys.map((k) => `${PRIORITY_LABEL[k].replace(/ байх$/, "")}: ${WEIGHT_LABEL[weights[k]].toLowerCase()}`)].join(" · ");
+  const prioSummary = prioKeys.map((k) => `${PRIORITY_LABEL[k].replace(/ байх$/, "")}: ${WEIGHT_LABEL[weights[k]].toLowerCase()}`).join(" · ");
 
   // Санал хүсэлтэд хамт очих: юу харж байсан (яг координат биш)
   const feedbackContext = (): FeedbackContext => ({
@@ -309,7 +314,13 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               </div>
             </div>
             {prioOpen && <p className="mt-1 text-[11px] text-slate-500">{PRICE_LEVELS.find((x) => x.id === priceLevel)!.help}.</p>}
-            {!prioOpen && <p className="mt-1 truncate text-[11px] text-slate-500">{prioSummary}</p>}
+            {/* Бүтэн харуулна (таслагдаж байсан, 12-16); дарвал «Юу чухал вэ?» нээгдэнэ */}
+            {!prioOpen && (
+              <button type="button" onClick={() => setPrioOpen(true)}
+                className="mt-1 block w-full text-left text-[11px] leading-snug text-slate-500 hover:text-slate-700">
+                {prioSummary}
+              </button>
+            )}
             {prioOpen && (
               <div className="mt-3 animate-fade-in">
                 <WeightControls weights={weights} onChange={(k, w) => setWeights((x) => ({ ...x, [k]: w }))}

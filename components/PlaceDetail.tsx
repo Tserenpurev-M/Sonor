@@ -111,9 +111,11 @@ export default function PlaceDetail(p: Props) {
               className="rounded-xl bg-white px-3 py-2.5 text-sm font-bold ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50">
               <Icon name="compare" className="mr-1.5 text-slate-500" />Өөр газартай харьцуулах
             </button>
-            <a href="#ai-report" className="rounded-xl bg-white px-3 py-2.5 text-center text-sm font-bold ring-1 ring-slate-300 hover:bg-slate-50">
+            {/* Hash холбоос биш: түүхэнд мөр нэмж «буцах»-ын логикийг эвдэж байв (12-16) */}
+            <button type="button" onClick={() => document.getElementById("ai-report")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="rounded-xl bg-white px-3 py-2.5 text-center text-sm font-bold ring-1 ring-slate-300 hover:bg-slate-50">
               <Icon name="sparkle" className="mr-1.5 text-violet-600" />AI тайлбар
-            </a>
+            </button>
           </div>
 
 
