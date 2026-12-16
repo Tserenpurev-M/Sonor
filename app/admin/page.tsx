@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import AdminFeedback from "@/components/AdminFeedback";
 
 export const metadata: Metadata = {
-  title: "Санал хүсэлт — Админ · Сонор",
+  title: "Админ · Сонор",
   robots: { index: false, follow: false },
 };
 

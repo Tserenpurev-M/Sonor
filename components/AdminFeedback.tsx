@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FEEDBACK_ICONS, FEEDBACK_KINDS, khorooLabel, type FeedbackKind, type FeedbackRow, type FeedbackStatus } from "@/lib/feedback";
 import { getBusinessType } from "@/lib/businessTypes";
+import AdminAi from "./AdminAi";
 import BrandLoader from "./BrandLoader";
 import { Icon } from "./Icon";
 
@@ -57,6 +58,8 @@ export default function AdminFeedback() {
     setLoginError(err === "wrong_password" ? "Нууц үг буруу байна." : err === "rate_limited" ? "Олон удаа буруу оролдсон. 15 минут хүлээнэ үү." : err === "admin_not_configured" ? "Админы нууц үг серверт тохируулаагүй байна." : "Нэвтэрч чадсангүй.");
   };
 
+  const toLogin = useCallback(() => { setRows([]); setLoad("login"); }, []);
+
   const logout = async () => {
     await fetch("/api/admin/login", { method: "DELETE" }).catch(() => null);
     setRows([]);
@@ -84,7 +87,7 @@ export default function AdminFeedback() {
       <main className="grid min-h-dvh place-items-center p-4">
         <form onSubmit={login} className="w-full max-w-sm space-y-4 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-slate-200">
           <div>
-            <h1 className="text-xl font-black">Санал хүсэлт — Админ</h1>
+            <h1 className="text-xl font-black">Сонор — Админ</h1>
             <p className="text-sm text-slate-500">Сонор багийн гишүүдэд</p>
           </div>
           <label className="block">
@@ -115,8 +118,8 @@ export default function AdminFeedback() {
     <main className="mx-auto w-full max-w-3xl p-4 md:p-6">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black">Санал хүсэлт</h1>
-          <p className="text-sm text-slate-500">Нийт {counts.all} · шинэ {counts.new} · шийдсэн {counts.done}</p>
+          <h1 className="text-2xl font-black">Админ</h1>
+          <p className="text-sm text-slate-500">Санал: нийт {counts.all} · шинэ {counts.new} · шийдсэн {counts.done}</p>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={refresh} className="rounded-full px-3 py-1.5 text-sm font-bold ring-1 ring-slate-300 hover:bg-white">↻ Шинэчлэх</button>
@@ -124,6 +127,9 @@ export default function AdminFeedback() {
         </div>
       </header>
 
+      <AdminAi onUnauthorized={toLogin} />
+
+      <h2 className="mb-2 text-lg font-black">Хэрэглэгчийн санал</h2>
       <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Төлөв">
         {(["new", "done", "all"] as const).map((s) => (
           <button key={s} type="button" onClick={() => setStatus(s)} className={chip(status === s)}>

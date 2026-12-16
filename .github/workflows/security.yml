@@ -1,0 +1,40 @@
+# Push бүрт: тест, сангуудын эмзэг байдал (npm audit), нууц түлхүүр хайх (gitleaks).
+# AI policy (хичээл #16): «AI санал болгосон сан бүрийг шалгаагүй код гэж үзнэ»,
+# «Commit-ийн өмнө secret scanner ажиллуулах».
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 1 * * 1" # Даваа бүр 09:00 (УБ) — шинээр илэрсэн эмзэг байдлыг барина
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Dependency audit (production)
+        run: npm audit --omit=dev --audit-level=high
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # бүх түүхийг шалгана
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

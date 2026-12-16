@@ -38,6 +38,10 @@ export default function ReportPanel({ request, embedded = false }: { request: Re
           {cur?.loading ? "Бэлдэж байна…" : request && request.locations.length > 1 ? "Хоёр газрын тайлбар авах" : "Тайлбар авах"}
         </button>
       </div>
+      <p className="mt-2 flex gap-1.5 text-[11px] leading-snug text-slate-500" data-ai-data-notice>
+        <Icon name="info" className="mt-px h-3 w-3 shrink-0" />
+        <span>AI-д зөвхөн сонгосон цэгийн байршил, нийтэд нээлттэй статистик, газрын зургийн мэдээлэл илгээгдэнэ. Хувийн мэдээлэл илгээгдэхгүй. Anthropic энэ өгөгдлийг AI сургахад ашигладаггүй.</span>
+      </p>
       {!request && <p className="mt-2 text-sm text-slate-500">Эхлээд газрын зураг дээр байршил сонгоно уу.</p>}
       {cur?.loading && <BrandLoader label="AI тайлбар бэлдэж байна…" size="sm" className="py-6" />}
       {cur?.error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">Тайлан авч чадсангүй: {cur.error}</p>}

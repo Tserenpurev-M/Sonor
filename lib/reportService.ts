@@ -4,11 +4,14 @@
 //   2) AI дуудлага: IP тус бүр (10 минутад) + нийт өдөрт → хэтэрвэл AI-г ДУУДАХГҮЙ,
 //      «AI биш» хураангуйг status "ai_rate_limited"-тэй буцаана (хэрэглэгч өгөгдлөө харсаар).
 // Cache-ээс өгсөн AI хариу хязгаарыг зарцуулахгүй. API түлхүүргүй үед AI хязгаар огт хамаарахгүй.
+// Зогсоох товч (lib/aiOps.ts) унтарсан бол Claude-ыг дуудахгүй, cache-ийн AI хариуг ч өгөхгүй.
+// Тайлан бүрт хувийн мэдээлэлгүй лог мөр (`log`) буцаана — route нь хариу илгээсний дараа хадгална.
 import { analyzeLocation, isRadius, validCoord, type AnalysisContext, type LocationQuery } from "./analysis.ts";
 import { fallbackReport, generateReport, type MessagesClient } from "./aiReport.ts";
 import { getBusinessType } from "./businessTypes.ts";
 import { buildReportInput, type ReportResponse } from "./report.ts";
 import { createRateLimiter, type RateLimiter } from "./rateLimit.ts";
+import { AI_OFF_REASON, buildLogRow, type AiLogRow, type AiSwitchState } from "./aiOps.ts";
 
 export interface ReportBody { locations: LocationQuery[]; radius: number; businessType: string | null }
 
@@ -49,6 +52,8 @@ export interface HandleResult {
   status: number;
   headers: Record<string, string>;
   body: Partial<ReportResponse> & { error?: string; retry_after_s?: number };
+  /** Аудит логийн мөр (зөвхөн тайлан гарсан үед; 400/429-д байхгүй). */
+  log?: AiLogRow;
 }
 
 export async function handleReport(raw: unknown, o: {
@@ -59,7 +64,11 @@ export async function handleReport(raw: unknown, o: {
   client?: MessagesClient;
   useCache?: boolean;
   cache?: Map<string, ReportResponse>;
+  aiSwitch?: () => Promise<AiSwitchState>;
+  now?: () => number;
 }): Promise<HandleResult> {
+  const now = o.now ?? Date.now;
+  const started = now();
   const flood = o.limits.requests.check(o.ip);
   if (!flood.ok) {
     return {
@@ -75,11 +84,23 @@ export async function handleReport(raw: unknown, o: {
   const analyses = body.locations.map((q) => analyzeLocation(o.ctx, q, body.radius, body.businessType, 5));
   const input = buildReportInput(analyses, body.businessType);
 
+  const done = (out: ReportResponse, headers: Record<string, string> = {}, extra: { cached?: boolean; disabled?: boolean } = {}): HandleResult => ({
+    status: 200, headers, body: out,
+    log: buildLogRow(out, {
+      businessType: body.businessType, locationCount: body.locations.length, radius: body.radius,
+      cached: !!extra.cached, durationMs: now() - started, disabled: extra.disabled,
+    }),
+  });
+
   const aiConfigured = !!o.apiKey || !!o.client;
+  if (aiConfigured && o.aiSwitch && !(await o.aiSwitch()).enabled) {
+    return done(fallbackReport(input, "ai_unavailable", AI_OFF_REASON), {}, { disabled: true });
+  }
+
   const key = JSON.stringify(input);
   if (aiConfigured && o.useCache !== false && o.cache) {
     const hit = o.cache.get(key);
-    if (hit) return { status: 200, headers: {}, body: hit };
+    if (hit) return done(hit, {}, { cached: true });
   }
 
   if (aiConfigured) {
@@ -89,11 +110,10 @@ export async function handleReport(raw: unknown, o: {
       const wait = !perIp.ok
         ? `${Math.ceil(perIp.retryAfterSec / 60)} минутын дараа дахин оролдоно уу`
         : "өнөөдрийн нийт хязгаар дүүрсэн, маргааш дахин оролдоно уу";
-      return {
-        status: 200,
-        headers: { "Retry-After": String(!perIp.ok ? perIp.retryAfterSec : global.retryAfterSec) },
-        body: fallbackReport(input, "ai_rate_limited", `AI тайлбарын ашиглалтын хязгаарт хүрлээ (${wait}). Доорх нь өгөгдлөөс шууд бүрдүүлсэн хураангуй.`),
-      };
+      return done(
+        fallbackReport(input, "ai_rate_limited", `AI тайлбарын ашиглалтын хязгаарт хүрлээ (${wait}). Доорх нь өгөгдлөөс шууд бүрдүүлсэн хураангуй.`),
+        { "Retry-After": String(!perIp.ok ? perIp.retryAfterSec : global.retryAfterSec) },
+      );
     }
     o.limits.aiPerIp.check(o.ip);
     o.limits.aiGlobal.check("all");
@@ -101,5 +121,5 @@ export async function handleReport(raw: unknown, o: {
 
   const out = await generateReport(input, { apiKey: o.apiKey, client: o.client });
   if (out.status === "ai_generated" && o.useCache !== false && o.cache) o.cache.set(key, out);
-  return { status: 200, headers: {}, body: out };
+  return done(out);
 }
