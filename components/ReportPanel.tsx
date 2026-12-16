@@ -5,6 +5,7 @@ import { useState } from "react";
 import { SECTION_KEYS, SECTION_LABELS, type ReportResponse, type ReportSections } from "@/lib/report";
 import BrandLoader from "./BrandLoader";
 import { Icon } from "./Icon";
+import { track } from "@/lib/track";
 
 export interface ReportRequest { locations: { lat: number; lng: number; khorooId: string | null }[]; radius: number; businessType: string | null }
 
@@ -15,6 +16,7 @@ export default function ReportPanel({ request, embedded = false }: { request: Re
 
   const run = async () => {
     if (!request || !key) return;
+    track("ai_report", { business: request.businessType, khoroo: request.locations.at(-1)?.khorooId ?? null });
     setState({ key, loading: true });
     try {
       const r = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });

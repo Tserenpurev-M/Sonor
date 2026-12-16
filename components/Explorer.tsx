@@ -25,6 +25,7 @@ import type { ReportRequest } from "./ReportPanel";
 import { competitionThresholds } from "@/lib/why";
 import { GAP_WEIGHTS, gapCompetition, gapEligible, modeAvailable, type ListMode } from "@/lib/modes";
 import { sonorLevel } from "@/lib/historyNav";
+import { track, trackVisit } from "@/lib/track";
 import { DEFAULT_PRICE_LEVEL, PRICE_LEVELS, withPriceLevel, type PriceLevel } from "@/lib/priceLevel";
 import type { MapKhoroo } from "./KhorooMap";
 import BrandLoader from "./BrandLoader";
@@ -174,12 +175,22 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
       (st: GeoStatus) => setGeo(st),
     );
   };
-  const pin = () => { if (focus) { setPinned(focus); setFocus(null); scrollTop(); } };
+  const pin = () => { if (focus) { track("compare", { business: businessType, khoroo: focusA?.khoroo?.id ?? null }); setPinned(focus); setFocus(null); scrollTop(); } };
   const home = () => { setBusinessType(null); setFocus(null); setPinned(null); setShown(PAGE); window.scrollTo({ top: 0 }); };
 
   // ── Утасны «буцах» (шудрах, Android товч, хөтчийн ←) апп доторх алхмыг дагана ──
   // Түвшин: 0 = эхлэл, 1 = жагсаалт, 2 = газрын дэлгэрэнгүй. Түүхийн бичлэг бүр түвшнээ хадгална,
   // тэгэхээр «буцах» дарахад сайтаас гарахгүй, нэг алхам буцна (баг 12-16).
+  // ── Нэргүй хэрэглээний статистик (/admin): табын анхны нээлт, нээсэн хороо (координат биш) ──
+  useEffect(() => { trackVisit(); }, []);
+  const openedKhoroo = focusA?.khoroo?.id ?? null;
+  useEffect(() => {
+    if (!openedKhoroo || !focus) return;
+    track("place_open", { khoroo: openedKhoroo, via: focus.via === "listing" ? null : focus.via, business: businessType, price_level: priceLevel });
+    // зөвхөн шинэ газар нээгдэхэд (жин, үнийн түвшин солиход дахин тоолохгүй)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openedKhoroo, focus]);
+
   const view = !businessType ? 0 : focus ? 2 : 1;
   const viewRef = useRef(view);
   useEffect(() => { viewRef.current = view; }, [view]);
@@ -205,7 +216,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
     else if (view < now) history.go(view - now); // апп доторх товчоор буцсан — түүхийг ч мөн буцаана
   }, [view]);
 
-  const chooseBusiness = (id: string) => { setBusinessType(id); setWeights(startWeights(id)); setMode("cluster"); setFocus(null); setShown(PAGE); };
+  const chooseBusiness = (id: string) => { track("business", { business: id, price_level: priceLevel }); setBusinessType(id); setWeights(startWeights(id)); setMode("cluster"); setFocus(null); setShown(PAGE); };
   const chooseMode = (m: ListMode) => { setMode(m); setWeights(m === "gap" ? { ...GAP_WEIGHTS } : startWeights(businessType)); setShown(PAGE); };
 
   const nearbyListings = focus ? listingsNear(listings, focus.lat, focus.lng, radius) : [];
@@ -306,7 +317,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
               <div role="radiogroup" aria-labelledby="price-level-label" className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
                 {PRICE_LEVELS.map((l) => (
                   <button key={l.id} type="button" role="radio" aria-checked={priceLevel === l.id} title={l.help}
-                    onClick={() => setPriceLevel(l.id)}
+                    onClick={() => { if (l.id !== priceLevel) track("price", { business: businessType, price_level: l.id }); setPriceLevel(l.id); }}
                     className={`rounded-lg py-1.5 text-xs font-extrabold transition ${priceLevel === l.id ? "bg-slate-900 text-white shadow-sm dark:text-[#0f172a]" : "text-slate-600 hover:bg-white"}`}>
                     {l.label}
                   </button>

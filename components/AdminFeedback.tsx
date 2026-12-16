@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FEEDBACK_ICONS, FEEDBACK_KINDS, khorooLabel, type FeedbackKind, type FeedbackRow, type FeedbackStatus } from "@/lib/feedback";
 import { getBusinessType } from "@/lib/businessTypes";
 import AdminAi from "./AdminAi";
+import AdminAnalytics from "./AdminAnalytics";
 import BrandLoader from "./BrandLoader";
 import { Icon } from "./Icon";
 
@@ -127,6 +128,7 @@ export default function AdminFeedback() {
         </div>
       </header>
 
+      <AdminAnalytics onUnauthorized={toLogin} />
       <AdminAi onUnauthorized={toLogin} />
 
       <h2 className="mb-2 text-lg font-black">Хэрэглэгчийн санал</h2>

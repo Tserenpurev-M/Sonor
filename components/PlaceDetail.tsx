@@ -16,6 +16,7 @@ import { FitBadge, PART_COLOR, ZoneTag } from "./fit-ui";
 import { SalesEstimateCard, FactTag, StatusLegend } from "./evidence-ui";
 import { competitionAlert, isCrowded, whyLine, type CompetitionThresholds } from "@/lib/why";
 import { gerWarning, type PriceLevel } from "@/lib/priceLevel";
+import { track } from "@/lib/track";
 import { per10k, type ListMode } from "@/lib/modes";
 import ComparePanel from "./ComparePanel";
 import ReportPanel, { type ReportRequest } from "./ReportPanel";
@@ -100,11 +101,11 @@ export default function PlaceDetail(p: Props) {
           )}
 
           {/* Утсан дээр түрээсийн товч эрт харагдана (аудит 12-14); desktop-д онооны доор */}
-          <div className="lg:hidden"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
+          <div className="lg:hidden"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} onOut={() => track("rent_click", { business: p.businessType, khoroo: a.khoroo?.id ?? null })} /></div>
 
           {p.fit && p.facts && <WhyCard fit={p.fit} facts={p.facts} bizLabel={bt?.label ?? null} onMethod={p.onMethod} thresholds={p.thresholds} mode={p.mode} priceLevel={p.priceLevel} />}
 
-          <div className="hidden lg:block"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} /></div>
+          <div className="hidden lg:block"><RentCta a={a} type={p.listingType} items={p.nearbyListings} onFocus={p.onFocusListing} onOut={() => track("rent_click", { business: p.businessType, khoroo: a.khoroo?.id ?? null })} /></div>
 
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={p.onPin} disabled={!a.khoroo}
@@ -220,13 +221,13 @@ function WhyCard({ fit, facts, bizLabel, onMethod, thresholds, mode, priceLevel 
   );
 }
 
-function RentCta({ a, type, items, onFocus }: {
-  a: LocationAnalysis; type: ListingType | "all"; items: (ListingWithFacts & { distance_m: number })[]; onFocus: (id: string) => void;
+function RentCta({ a, type, items, onFocus, onOut }: {
+  a: LocationAnalysis; type: ListingType | "all"; items: (ListingWithFacts & { distance_m: number })[]; onFocus: (id: string) => void; onOut: () => void;
 }) {
   const link = uneguiSearchUrl(type, a.khoroo);
   return (
     <section aria-label="Түрээсийн зар">
-      <a href={link.url} target="_blank" rel="noopener noreferrer"
+      <a href={link.url} target="_blank" rel="noopener noreferrer" onClick={onOut}
         className="flex items-center justify-between gap-3 rounded-2xl bg-amber-500 px-4 py-3.5 text-[#451a03] shadow-sm transition hover:bg-amber-400 active:scale-[0.99]">
         <span>
           <span className="block text-base font-black leading-tight">Энд түрээсийн зар үзэх</span>
@@ -244,7 +245,7 @@ function RentCta({ a, type, items, onFocus }: {
                 <span className="block truncate text-sm font-semibold">{l.title}</span>
                 <span className="block text-xs text-slate-500">{priceLabel(l.price_mnt)}{l.area_m2 != null && ` · ${l.area_m2} м²`} · {dist(l.distance_m)} · ✓ шалгасан {l.seen_at}</span>
               </button>
-              <a href={listingHref(l, a.khoroo)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-extrabold text-amber-700 underline">Үзэх ↗</a>
+              <a href={listingHref(l, a.khoroo)} target="_blank" rel="noopener noreferrer" onClick={onOut} className="shrink-0 text-xs font-extrabold text-amber-700 underline">Үзэх ↗</a>
             </li>
           ))}
         </ul>
