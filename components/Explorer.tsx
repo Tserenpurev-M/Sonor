@@ -313,7 +313,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
             </div>
             {/* Үнийн түвшин — хямд бол олон нийтийн, өндөр бол худалдан авах чадвар өндөр хороолол (lib/priceLevel.ts) */}
             <div className="mt-2 flex items-center gap-2">
-              <span id="price-level-label" className="shrink-0 text-[11px] font-bold text-slate-500">Үнийн түвшин</span>
+              <span id="price-level-label" className="shrink-0 text-[11px] font-bold text-slate-500">Худалдан авах чадвар</span>
               <div role="radiogroup" aria-labelledby="price-level-label" className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
                 {PRICE_LEVELS.map((l) => (
                   <button key={l.id} type="button" role="radio" aria-checked={priceLevel === l.id} title={l.help}

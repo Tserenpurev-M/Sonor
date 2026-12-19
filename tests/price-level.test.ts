@@ -64,7 +64,7 @@ test("анхааруулга: Go to market-д дунд/өндөр үнэд га�
   const rows = buildKhorooFacts(ctx, model, "restaurant", living);
   const g = rows.find((f) => f.id === GO_TO_MARKET)!, z = rows.find((f) => f.id === ZAISAN)!;
   assert.equal(GER_WARN_SHARE, 0.15);
-  assert.match(gerWarning(g, "mid")!, /18% нь гэр хорооллын байшин/);
+  assert.match(gerWarning(g, "mid")!, /18% нь захын бүс/);
   assert.ok(gerWarning(g, "high"));
   assert.equal(gerWarning(g, "low"), null);
   assert.equal(gerWarning(z, "high"), null);

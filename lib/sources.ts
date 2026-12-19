@@ -94,7 +94,7 @@ export const POI_SOURCE: SourceMetadata = {
 export const BUILDINGS_SOURCE: SourceMetadata = {
   layer: "buildings",
   label: "Барилгын бүтэц (худалдан авах чадвар)",
-  summary: "Хороо бүрийн 1 км тойрогт гэр хорооллын байшин ба орон сууц, оффисын барилгын харьцаа. «Үнийн түвшин» сонголтод ашиглана.",
+  summary: "Хороо бүрийн 1 км тойрогт гэр хорооллын байшин ба орон сууц, оффисын барилгын харьцаа. «Худалдан авах чадвар» сонголтод ашиглана.",
   source_name: "OpenStreetMap барилга (Geofabrik mongolia-latest)",
   source_url: "https://download.geofabrik.de/asia/mongolia.html",
   source_version: "2026-12-15",

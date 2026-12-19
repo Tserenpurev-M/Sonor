@@ -214,7 +214,7 @@ function WhyCard({ fit, facts, bizLabel, onMethod, thresholds, mode, priceLevel 
         ))}
       </ul>
       <p className="mt-2 text-[11px] text-slate-500">
-        Аль нь хэр чухлыг дээрх «Юу чухал вэ?», «Үнийн түвшин» хэсэгт өөрчилж болно.{" "}
+        Аль нь хэр чухлыг дээрх «Юу чухал вэ?», «Худалдан авах чадвар» хэсэгт өөрчилж болно.{" "}
         <button type="button" onClick={onMethod} className="inline-block py-1.5 font-bold text-sky-700 underline"><Icon name="chart" className="mr-1" />Оноо хэрхэн бодогддог вэ?</button>
       </p>
     </section>

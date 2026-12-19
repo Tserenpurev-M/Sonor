@@ -138,7 +138,7 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
           <Bars rows={data.khoroos.map((k) => ({ label: k.name, n: k.n }))} />
         </div>
         <div>
-          <h3 className="text-sm font-extrabold">Үнийн түвшин</h3>
+          <h3 className="text-sm font-extrabold">Худалдан авах чадвар</h3>
           <p className="mb-2 text-xs text-slate-500">Газар нээх үед сонгосон байсан түвшин</p>
           <Bars rows={PRICE_LEVELS.map((l) => ({ label: l.label, n: data.price_levels[l.id] }))} total={priceTotal} />
           <h3 className="mt-4 text-sm font-extrabold">Хаанаас ирсэн</h3>

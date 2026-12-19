@@ -5,7 +5,7 @@ import type { FitKey, KhorooFacts, Weight } from "./fit.ts";
 
 export type PriceLevel = "low" | "mid" | "high";
 export const PRICE_LEVELS: { id: PriceLevel; label: string; help: string }[] = [
-  { id: "low", label: "Хямд", help: "Хямд бүтээгдэхүүн, боломжийн үнэд мэдрэг хэрэглэгчид — олон нийтийн хорооллыг илүүд үзнэ" },
+  { id: "low", label: "Бага", help: "Хямд бүтээгдэхүүн, боломжийн үнэд мэдрэг хэрэглэгчид — олон нийтийн хорооллыг илүүд үзнэ" },
   { id: "mid", label: "Дунд", help: "Дундаж үнэ — худалдан авах чадварыг бага зэрэг харгалзана" },
   { id: "high", label: "Өндөр", help: "Үнэтэй бүтээгдэхүүн — худалдан авах чадвар өндөр хорооллыг хүчтэй илүүд үзнэ" },
 ];
@@ -28,5 +28,5 @@ export const GER_WARN_SHARE = 0.15;
 
 export function gerWarning(f: KhorooFacts, l: PriceLevel): string | null {
   if (l === "low" || f.ger_share == null || f.ger_share < GER_WARN_SHARE) return null;
-  return `1 км доторх барилгын талбайн ${Math.round(f.ger_share * 100)}% нь гэр хорооллын байшин — ойр орчмын худалдан авах чадвар доогуур байж болзошгүй.`;
+  return `1 км доторх барилгын талбайн ${Math.round(f.ger_share * 100)}% нь захын бүс — ойр орчмын худалдан авах чадвар доогуур байж болзошгүй.`;
 }
