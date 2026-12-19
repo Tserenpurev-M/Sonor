@@ -18,6 +18,7 @@ import PlaceList, { type RankedPlace } from "./PlaceList";
 import PlaceDetail from "./PlaceDetail";
 import SourcesDialog from "./SourcesDialog";
 import FeedbackDialog from "./FeedbackDialog";
+import WishDialog from "./WishDialog";
 import type { FeedbackContext } from "@/lib/feedback";
 import MethodDialog, { type ZoneStats } from "./MethodDialog";
 import { PRIORITY_LABEL, WeightControls } from "./fit-ui";
@@ -62,6 +63,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [methodOpen, setMethodOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [wishOpen, setWishOpen] = useState(false);
   // Утсан дээр зураг жижиг (жагсаалт, товч эрт харагдана), хүсвэл томруулна
   const [mapBig, setMapBig] = useState(false);
 
@@ -236,16 +238,18 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
     view: !businessType ? "landing" : focus ? "detail" : "list",
     screen: typeof window !== "undefined" && window.innerWidth < 768 ? "phone" : "desktop",
   });
-  const header = <Header onHome={home} onSources={() => setSourcesOpen(true)} onFeedback={() => setFeedbackOpen(true)} />;
+  const header = <Header onHome={home} onSources={() => setSourcesOpen(true)} onFeedback={() => setFeedbackOpen(true)} onWish={() => setWishOpen(true)} />;
   const feedbackDialog = <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} context={feedbackOpen ? feedbackContext() : {}} />;
+  const wishDialog = <WishDialog open={wishOpen} onClose={() => setWishOpen(false)} khoroos={khoroos} />;
 
   if (!businessType) {
     return (
       <div className="flex min-h-dvh flex-col">
         {header}
-        <Landing onPick={chooseBusiness} />
+        <Landing onPick={chooseBusiness} onWish={() => setWishOpen(true)} />
         <SourcesDialog open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
         {feedbackDialog}
+        {wishDialog}
       </div>
     );
   }
@@ -396,6 +400,7 @@ export default function Explorer({ khoroos }: { khoroos: (KhorooOption & MapKhor
       </div>
       <SourcesDialog open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
       {feedbackDialog}
+      {wishDialog}
       <MethodDialog open={methodOpen} onClose={() => setMethodOpen(false)} model={model} zones={facts?.zones ?? null} business={bt?.label ?? null}
         weights={effWeights} keys={[...prioKeys, "spending", "value_market"]} />
     </div>

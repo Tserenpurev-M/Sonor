@@ -191,6 +191,12 @@ export function createContext(
 
 export const MAX_RECORDS = 400;
 
+/** Хамгийн ойрын maxRecords цэг + хязгаараас хэтэрсэн ч ижил төрлийн БҮХ цэг (газрын зураг дээр өрсөлдөгч бүгд харагдана). Зайн дараалал хадгалагдана. */
+export function keepSame(near: NearbyPoi[], kinds: readonly string[], maxRecords: number): NearbyPoi[] {
+  if (near.length <= maxRecords || !kinds.length) return near.slice(0, maxRecords);
+  return near.filter((p, i) => i < maxRecords || kinds.includes(p.category));
+}
+
 export function analyzeLocation(
   ctx: AnalysisContext, q: LocationQuery, radius: number, businessType: string | null, maxRecords = MAX_RECORDS,
 ): LocationAnalysis {
@@ -248,7 +254,7 @@ export function analyzeLocation(
     radius_population: { status: rp == null ? "not_available" : "modeled", value: rp, radius_m: radius },
     poi: {
       radius_m: radius, total: near.length, by_category, by_group, unnamed, ambiguous_assignment: ambiguous,
-      same_category: same, records: near.slice(0, maxRecords), records_truncated: near.length > maxRecords,
+      same_category: same, records: keepSame(near, same?.kinds ?? [], maxRecords), records_truncated: near.length > maxRecords,
     },
     rental: { status: "not_available", records: [], excluded_from_scoring: true },
     footfall: { status: "not_available" },

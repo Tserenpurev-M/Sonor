@@ -21,6 +21,7 @@
   --animate-best-in: fade-in 0.4s ease-out 1.25s both;
   --animate-pin-drop: pin-drop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) 1.15s both;
   --animate-chip-in: chip-in 0.35s ease-out 1.6s both;
+  --animate-marquee: marquee var(--marquee-s, 60s) linear infinite;
   --animate-letter-up: letter-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -35,6 +36,7 @@
 @keyframes pin-drop { 0% { transform: translateY(-70px); opacity: 0 } 55% { transform: translateY(3px); opacity: 1 } 75% { transform: translateY(-8px) } 100% { transform: none; opacity: 1 } }
 @keyframes chip-in { from { opacity: 0; transform: translateY(6px) scale(0.9) } to { opacity: 1; transform: none } }
 @keyframes letter-up { from { opacity: 0; transform: translateY(0.55em) rotate(6deg); filter: blur(6px) } to { opacity: 1; transform: none; filter: none } }
+@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
 @keyframes pin-fade { 0%, 100% { opacity: 1 } 50% { opacity: 0.5 } }
 
 html { scroll-behavior: smooth; }

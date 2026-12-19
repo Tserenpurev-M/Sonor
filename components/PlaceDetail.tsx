@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { LocationAnalysis, Radius } from "@/lib/analysis";
 import { RADII } from "@/lib/analysis";
 import { POI_LABEL, getBusinessType } from "@/lib/businessTypes";
-import { dist, num, radiusLabel } from "@/lib/format";
+import { SAME_COLOR, dist, num, radiusLabel } from "@/lib/format";
 import { accuracyLabel } from "@/lib/geolocate";
 import { POI_KINDS } from "@/lib/types";
 import { ZONE_LABEL, type Fit, type KhorooFacts } from "@/lib/fit";
@@ -344,14 +344,14 @@ function Nearby({ a, radius, onRadius, sameKinds, onFocus }: {
       {cats.length > 0 && (
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           {cats.map((k) => (
-            <div key={k} className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${sameKinds.includes(k) ? "bg-sky-50 font-bold ring-1 ring-sky-300" : "bg-white ring-1 ring-slate-200"}`}>
-              <span className="truncate">{POI_LABEL[k]}</span>
+            <div key={k} className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${sameKinds.includes(k) ? "bg-orange-50 font-bold ring-1 ring-orange-300" : "bg-white ring-1 ring-slate-200"}`}>
+              <span className="flex min-w-0 items-center gap-1.5">{sameKinds.includes(k) && <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-[#0f172a]" style={{ background: SAME_COLOR }} aria-hidden />}<span className="truncate">{POI_LABEL[k]}</span></span>
               <span className="ml-2 font-black tabular-nums">{poi.by_category[k]}</span>
             </div>
           ))}
         </div>
       )}
-      {sameKinds.length > 0 && <p className="mt-1 text-[11px] text-slate-500">Цэнхэр хүрээтэй нь таны бизнестэй ижил төрлийн газрууд.</p>}
+      {sameKinds.length > 0 && <p className="mt-1 text-[11px] text-slate-500">Улбар шар цэгтэй нь таны бизнестэй ижил төрлийн газрууд — газрын зураг дээр мөн улбар шараар харагдана.</p>}
       {poi.records.length > 0 && (
         <button type="button" onClick={() => setOpen((o) => !o)} className="mt-1 inline-block py-2 text-xs font-bold text-sky-700 underline underline-offset-2">
           {open ? "Нэрсийг нуух" : poi.records.length < poi.total ? `Хамгийн ойрын ${poi.records.length} газрын нэрийг харах (нийт ${num(poi.total)})` : `Газруудын нэрийг харах (${poi.records.length})`}
@@ -365,7 +365,7 @@ function Nearby({ a, radius, onRadius, sameKinds, onFocus }: {
                 <button type="button" onClick={() => onFocus(r.record_id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-slate-50">
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate ${r.name ? "font-semibold" : "italic text-slate-500"}`}>{r.name ?? "Нэр бүртгэгдээгүй"}</span>
-                    <span className="block text-[11px] text-slate-500">{POI_LABEL[r.category]}</span>
+                    <span className={`block text-[11px] ${sameKinds.includes(r.category) ? "font-bold text-orange-700" : "text-slate-500"}`}>{POI_LABEL[r.category]}{sameKinds.includes(r.category) ? " · ижил төрөл" : ""}</span>
                   </span>
                   <span className="shrink-0 text-xs tabular-nums text-slate-500">{dist(r.distance_m)}</span>
                 </button>

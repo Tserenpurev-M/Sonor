@@ -11,7 +11,8 @@ import type { LocationAnalysis, NearbyPoi } from "@/lib/analysis";
 import type { Side } from "@/lib/compare";
 import { spreadPins } from "@/lib/spreadPins";
 import { POI_GROUP, POI_LABEL } from "@/lib/businessTypes";
-import { GROUP_COLOR, SIDE_COLOR, dist } from "@/lib/format";
+import type { PoiKind } from "@/lib/types";
+import { GROUP_COLOR, SAME_COLOR, SIDE_COLOR, dist } from "@/lib/format";
 import { fitColor, fitTextColor, type Fit } from "@/lib/fit";
 import { FitLegendBar } from "./fit-ui";
 import { LISTING_TYPE_LABEL, listingHref, priceLabel, type ListingWithFacts } from "@/lib/listings";
@@ -152,7 +153,9 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
           }}
         />
         {cur && <Circle center={[cur.lat, cur.lng]} radius={radius} pathOptions={{ color: SIDE_COLOR[active], weight: 1.5, fillOpacity: 0.05, dashArray: "4 4" }} interactive={false} />}
-        {records.map((p) => <PoiDot key={p.record_id} p={p} same={same.has(p.category)} focused={p.record_id === focusPoi} />)}
+        {/* Ижил төрлийнхийг сүүлд зурж дээр нь гаргана */}
+        {records.filter((p) => !same.has(p.category)).map((p) => <PoiDot key={p.record_id} p={p} same={false} focused={p.record_id === focusPoi} />)}
+        {records.filter((p) => same.has(p.category)).map((p) => <PoiDot key={p.record_id} p={p} same focused={p.record_id === focusPoi} />)}
         {!detail && <TopPins places={topPlaces} fitTotals={fitTotals} onSelect={onSelectKhoroo} />}
         {listings.map((l) => <RentPin key={l.id} l={l} focused={l.id === focusListing} onPick={onPick} />)}
         {(["A", "B"] as const).map((s) => {
@@ -164,7 +167,7 @@ export default function KhorooMap({ khoroos, locations, active, radius, sameKind
         <FlyTo lat={cur?.lat ?? null} lng={cur?.lng ?? null} zoom={ZOOM_FOR[radius] ?? 14} />
         <MapButtons locating={locating} onLocate={onLocate} />
       </MapContainer>
-      <Legend detail={detail} />
+      <Legend detail={detail} sameKinds={sameKinds as PoiKind[]} sameCount={records.filter((p) => same.has(p.category)).length} />
     </div>
   );
 }
@@ -177,12 +180,14 @@ function PoiDot({ p, same, focused }: { p: NearbyPoi; same: boolean; focused: bo
     <CircleMarker
       ref={ref}
       center={[p.lat, p.lng]}
-      radius={focused ? 9 : same ? 6 : 4}
+      radius={focused ? 9 : same ? 7 : 4}
       bubblingMouseEvents={false}
-      pathOptions={{ color: same || focused ? "#0f172a" : "#ffffff", weight: same || focused ? 1.5 : 1, fillColor: GROUP_COLOR[POI_GROUP[p.category]], fillOpacity: 0.9 }}
+      pathOptions={{ color: same || focused ? "#0f172a" : "#ffffff", weight: same ? 2 : focused ? 1.5 : 1, fillColor: same ? SAME_COLOR : GROUP_COLOR[POI_GROUP[p.category]], fillOpacity: same ? 1 : 0.9 }}
     >
+      {same && !focused && <Tooltip direction="top" offset={[0, -6]}>{p.name ?? "Нэргүй"} · {POI_LABEL[p.category]}</Tooltip>}
       <Popup>
         <div className="text-[13px] leading-snug">
+          {same && <div className="mb-0.5 text-[11px] font-extrabold" style={{ color: "#c2410c" }}>Таны бизнестэй ижил төрөл</div>}
           <div className="font-extrabold">{p.name ?? <span className="italic text-slate-500">Нэргүй (OSM-д нэр бүртгэгдээгүй)</span>}</div>
           <div>{POI_LABEL[p.category]} · {dist(p.distance_m)} (шулуун зай)</div>
           <div className="mt-1 text-[11px] text-slate-500">
@@ -275,7 +280,7 @@ function RentPin({ l, focused, onPick }: { l: ListingWithFacts; focused: boolean
   );
 }
 
-function Legend({ detail }: { detail: boolean }) {
+function Legend({ detail, sameKinds, sameCount }: { detail: boolean; sameKinds: PoiKind[]; sameCount: number }) {
   const dot = (c: string, t: string) => (
     <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{t}</span>
   );
@@ -285,6 +290,12 @@ function Legend({ detail }: { detail: boolean }) {
         <span className="font-extrabold text-slate-700">Таны шалгуураар:</span>
         <FitLegendBar />
       </div>
+      {detail && sameKinds.length > 0 && (
+        <div className="mt-1 flex items-center gap-1.5 font-extrabold">
+          <span className="inline-block h-3 w-3 rounded-full ring-2 ring-[#0f172a]" style={{ background: SAME_COLOR }} />
+          <span>{sameKinds.map((k) => POI_LABEL[k]).join(", ")} — таныхтай ижил төрөл, тойрог дотор: {sameCount}</span>
+        </div>
+      )}
       {detail && (
         <div className="mt-1 hidden md:flex flex-wrap gap-x-3 gap-y-1">
           {dot(GROUP_COLOR.commerce, "Худалдаа, үйлчилгээ")}

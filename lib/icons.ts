@@ -6,5 +6,6 @@ export const ICON_NAMES = [
   "pin", "locate", "expand", "compare", "chart", "map", "listing", "pencil", "check",
   "warning", "approx", "minus", "sparkle", "search", "cluster", "gem",
   "external", "phone", "laptop", "calculator", "sliders", "info", "heart", "back",
+  "download", "quote", "clipboard", "wish", "clock",
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];

@@ -7,7 +7,7 @@ import ThemeToggle from "./ThemeToggle";
 import { SantaHat, useFestive } from "./Festive";
 import { Icon } from "./Icon";
 
-export default function Header({ onHome, onSources, onFeedback }: { onHome: () => void; onSources: () => void; onFeedback: () => void }) {
+export default function Header({ onHome, onSources, onFeedback, onWish }: { onHome: () => void; onSources: () => void; onFeedback: () => void; onWish: () => void }) {
   const festive = useFestive(); // 12/15–1/10 (UB) — тэмдэгт шинэ жилийн малгай
   return (
     <header className="relative z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 md:px-5 py-2.5">
@@ -24,6 +24,9 @@ export default function Header({ onHome, onSources, onFeedback }: { onHome: () =
         </span>
       </button>
       <div className="flex shrink-0 items-center gap-1.5">
+        <button type="button" onClick={onWish} aria-label="Хороондоо дутуу үйлчилгээг хүсэх" title="Танай хороонд юу дутагдаж байна?" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-orange-700 ring-1 ring-orange-300 hover:bg-orange-50">
+          <Icon name="wish" className="h-4 w-4" /><span className="hidden md:inline">Хүсэл үлдээх</span>
+        </button>
         <button type="button" onClick={onFeedback} aria-label="Санал хүсэлт илгээх" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-sky-700 ring-1 ring-sky-300 hover:bg-sky-50">
           <Icon name="chat" className="h-4 w-4" /><span className="hidden sm:inline">Санал хүсэлт</span>
         </button>

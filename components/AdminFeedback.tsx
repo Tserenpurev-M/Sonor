@@ -6,10 +6,17 @@ import { FEEDBACK_ICONS, FEEDBACK_KINDS, khorooLabel, type FeedbackKind, type Fe
 import { getBusinessType } from "@/lib/businessTypes";
 import AdminAi from "./AdminAi";
 import AdminAnalytics from "./AdminAnalytics";
+import AdminSurvey from "./AdminSurvey";
+import AdminWishes from "./AdminWishes";
 import BrandLoader from "./BrandLoader";
 import { Icon } from "./Icon";
 
 type Load = "loading" | "login" | "ready" | "error" | "unavailable";
+type Tab = "survey" | "wishes" | "visits" | "feedback" | "ai";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "survey", label: "Асуумжийн тайлан" }, { id: "wishes", label: "Хүсэл" }, { id: "visits", label: "Хандалт" },
+  { id: "feedback", label: "Санал хүсэлт" }, { id: "ai", label: "AI" },
+];
 const VIEW_LABEL = { landing: "Эхлэл", list: "Жагсаалт", detail: "Газрын дэлгэрэнгүй" } as const;
 const SCREEN_LABEL = { phone: "Утас", desktop: "Компьютер" } as const;
 
@@ -37,6 +44,7 @@ export default function AdminFeedback() {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>("survey");
 
   const apply = useCallback((r: { load: Load; rows?: FeedbackRow[] }) => {
     if (r.rows) setRows(r.rows);
@@ -116,7 +124,7 @@ export default function AdminFeedback() {
   const chip = (active: boolean) => `rounded-full px-3 py-1.5 text-sm font-bold ring-1 ${active ? "bg-sky-600 text-white ring-sky-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`;
 
   return (
-    <main className="mx-auto w-full max-w-3xl p-4 md:p-6">
+    <main className="mx-auto w-full max-w-5xl p-4 md:p-6">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black">Админ</h1>
@@ -128,9 +136,21 @@ export default function AdminFeedback() {
         </div>
       </header>
 
-      <AdminAnalytics onUnauthorized={toLogin} />
-      <AdminAi onUnauthorized={toLogin} />
+      <nav className="sticky top-0 z-20 -mx-1 mb-4 flex gap-1 overflow-x-auto rounded-2xl bg-slate-100/95 p-1 backdrop-blur" role="tablist" aria-label="Админы хэсэг">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+            className={`shrink-0 rounded-xl px-3 py-1.5 text-sm font-extrabold ${tab === t.id ? "bg-white shadow-sm" : "text-slate-600 hover:bg-white/60"}`}>
+            {t.label}{t.id === "feedback" && counts.new ? <span className="ml-1 rounded-full bg-orange-500 px-1.5 text-[11px] text-white">{counts.new}</span> : null}
+          </button>
+        ))}
+      </nav>
 
+      {tab === "survey" && <AdminSurvey onUnauthorized={toLogin} />}
+      {tab === "wishes" && <AdminWishes onUnauthorized={toLogin} />}
+      {tab === "visits" && <AdminAnalytics onUnauthorized={toLogin} />}
+      {tab === "ai" && <AdminAi onUnauthorized={toLogin} />}
+
+      {tab === "feedback" && <>
       <h2 className="mb-2 text-lg font-black">Хэрэглэгчийн санал</h2>
       <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Төлөв">
         {(["new", "done", "all"] as const).map((s) => (
@@ -181,6 +201,7 @@ export default function AdminFeedback() {
           })}
         </ul>
       )}
+      </>}
     </main>
   );
 }

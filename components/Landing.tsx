@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { Snowfall, useFestive, useReducedMotion, useSnowPref } from "./Festive";
 import HeroSonar, { HERO_TYPES } from "./HeroSonar";
 import { Icon } from "./Icon";
+import Testimonials from "./Testimonials";
+import Link from "next/link";
 
 /** Гарчгийн солигдох үг — HERO_TYPES-ийн дараалалтай ижил (coffee, restaurant, retail, office_service). */
 const HERO_WORDS = ["Кофе шопоо", "Ресторанаа", "Дэлгүүрээ", "Салоноо"];
@@ -25,7 +27,7 @@ const STEPS = [
   { n: 3, t: "Түрээсийн зар руу орно", d: "Сонгосон газрынхаа unegui.mn дээрх зарын хайлт руу хөтөлнө." },
 ];
 
-export default function Landing({ onPick }: { onPick: (id: string) => void }) {
+export default function Landing({ onPick, onWish }: { onPick: (id: string) => void; onWish: () => void }) {
   const festive = useFestive();
   const reduced = useReducedMotion();
   const [snowOn, toggleSnow] = useSnowPref();
@@ -103,6 +105,29 @@ export default function Landing({ onPick }: { onPick: (id: string) => void }) {
             </li>
           ))}
         </ol>
+        <Testimonials reduced={reduced} />
+
+        <div className="mt-10 grid gap-3 md:grid-cols-2">
+          <button type="button" onClick={onWish}
+            className="group flex items-center gap-3 rounded-3xl bg-white p-4 text-left shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-orange-300">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-50 text-orange-600 ring-1 ring-orange-100" aria-hidden><Icon name="wish" className="h-6 w-6" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold">Танай хороонд юу дутагдаж байна?</span>
+              <span className="block text-sm text-slate-600">Эмийн сан, цэцэрлэг, кофе шоп… Хүслээ үлдээгээрэй.</span>
+            </span>
+            <span className="text-xl text-orange-500 transition group-hover:translate-x-0.5" aria-hidden>→</span>
+          </button>
+          <Link href="/asuulga"
+            className="group flex items-center gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-sky-300">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sky-50 text-sky-700 ring-1 ring-sky-100" aria-hidden><Icon name="clipboard" className="h-6 w-6" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold">Сонорыг ашигласан уу?</span>
+              <span className="block text-sm text-slate-600">2 минутын асуумж бөглөөд сэтгэгдлээ хуваалцаарай.</span>
+            </span>
+            <span className="text-xl text-sky-600 transition group-hover:translate-x-0.5" aria-hidden>→</span>
+          </Link>
+        </div>
+
         <p className="mt-6 text-center text-xs text-slate-500">
           Мэдээлэл: Үндэсний статистикийн хороо (2025), OpenStreetMap, unegui.mn. Оноо нь таны шалгуурын харьцуулалт — ашгийн баталгаа биш.
         </p>
