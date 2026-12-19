@@ -1,7 +1,7 @@
 // /api/feedback ба /api/admin/* -ийн логик (route-оос салгасан — тестлэхэд хялбар).
 import { isKind, isStatus, parseFeedback } from "./feedback.ts";
 import { createRateLimiter, type RateLimiter } from "./rateLimit.ts";
-import { createSession, passwordMatches, verifySession } from "./adminAuth.ts";
+import { canAdmin, createSession, ownerDenied, passwordMatches, sessionRole, type AdminRole } from "./adminAuth.ts";
 import type { FeedbackStore } from "./server/feedbackStore.ts";
 
 export interface Result { status: number; body: Record<string, unknown>; headers?: Record<string, string> }
@@ -38,21 +38,46 @@ export async function handleFeedback(raw: unknown, o: { ip: string; store: Feedb
   return { status: 200, body: { ok: true } };
 }
 
-export function handleLogin(raw: unknown, o: { ip: string; password: string | undefined; limits: FeedbackLimits; now?: number }): Result & { token?: string } {
+/** Үндсэн админы нууц үгийг эхэлж шалгана; таарахгүй бол багийн нууц үгийг (FEEDBACK_TEAM_PASSWORD). */
+export function handleLogin(raw: unknown, o: { ip: string; password: string | undefined; teamPassword?: string; limits: FeedbackLimits; now?: number }): Result & { token?: string } {
   if (!o.password) return { status: 503, body: { error: "admin_not_configured" } };
   // Зөвхөн БУРУУ оролдлогыг тоолно (зөв нууц үгтэй багийн гишүүд олон удаа нэвтэрч болно)
   const r = o.limits.login.peek(o.ip);
   if (!r.ok) return limited(r.retryAfterSec);
   const given = (raw as { password?: unknown } | null)?.password;
-  if (!passwordMatches(given, o.password)) {
+  const role: AdminRole | null = passwordMatches(given, o.password) ? "owner" : passwordMatches(given, o.teamPassword) ? "team" : null;
+  if (!role) {
     o.limits.login.check(o.ip);
     return { status: 401, body: { error: "wrong_password" } };
   }
-  return { status: 200, body: { ok: true }, token: createSession(o.password, o.now) };
+  return { status: 200, body: { ok: true, role }, token: createSession(role === "owner" ? o.password : o.teamPassword!, o.now, role) };
 }
 
-export async function handleAdminList(q: URLSearchParams, o: { session: string | null; password: string | undefined; store: FeedbackStore | null }): Promise<Result> {
-  if (!verifySession(o.session, o.password)) return { status: 401, body: { error: "unauthorized" } };
+/** GET /api/admin/login → { role } (UI «Устгах» товчийг харуулах эсэхийг мэдэхэд). */
+export function handleWhoAmI(o: { session: string | null; password: string | undefined; teamPassword?: string }): Result {
+  const role = sessionRole(o.session, o.password, o.teamPassword);
+  return role ? { status: 200, body: { role } } : { status: 401, body: { error: "unauthorized" } };
+}
+
+/** Мөр устгах — зөвхөн үндсэн админ. id-г шалгаад, байхгүй бол 404. */
+export async function deleteById(raw: unknown, o: { session: string | null; password: string | undefined; teamPassword?: string }, what: string, remove: (id: number) => Promise<boolean>): Promise<Result> {
+  const denied = ownerDenied(o.session, o.password, o.teamPassword);
+  if (denied) return denied;
+  const id = Number((raw as { id?: unknown } | null)?.id);
+  if (!Number.isSafeInteger(id) || id < 1) return { status: 400, body: { error: "invalid" } };
+  try {
+    if (!(await remove(id))) return { status: 404, body: { error: "not_found" } };
+    console.info(`[admin-delete] owner deleted ${what} #${id}`);
+    return { status: 200, body: { ok: true, id } };
+  } catch {
+    return { status: 502, body: { error: "store_failed" } };
+  }
+}
+
+type AdminAuth = { session: string | null; password: string | undefined; teamPassword?: string; store: FeedbackStore | null };
+
+export async function handleAdminList(q: URLSearchParams, o: AdminAuth): Promise<Result> {
+  if (!canAdmin(o.session, o.password, o.teamPassword)) return { status: 401, body: { error: "unauthorized" } };
   if (!o.store) return { status: 503, body: { error: "unavailable" } };
   const kind = q.get("kind"), status = q.get("status");
   try {
@@ -63,8 +88,14 @@ export async function handleAdminList(q: URLSearchParams, o: { session: string |
   }
 }
 
-export async function handleAdminUpdate(raw: unknown, o: { session: string | null; password: string | undefined; store: FeedbackStore | null }): Promise<Result> {
-  if (!verifySession(o.session, o.password)) return { status: 401, body: { error: "unauthorized" } };
+export async function handleAdminDelete(raw: unknown, o: AdminAuth): Promise<Result> {
+  if (!o.store) return ownerDenied(o.session, o.password, o.teamPassword) ?? { status: 503, body: { error: "unavailable" } };
+  const store = o.store;
+  return deleteById(raw, o, "feedback", (id) => store.remove(id));
+}
+
+export async function handleAdminUpdate(raw: unknown, o: AdminAuth): Promise<Result> {
+  if (!canAdmin(o.session, o.password, o.teamPassword)) return { status: 401, body: { error: "unauthorized" } };
   if (!o.store) return { status: 503, body: { error: "unavailable" } };
   const b = raw as { id?: unknown; status?: unknown } | null;
   const id = Number(b?.id);

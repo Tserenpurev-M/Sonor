@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { khorooLabel } from "@/lib/feedback";
 import { WISH_CATEGORIES, summarizeWishes, wishLabel, wishesCsv, type WishRow } from "@/lib/wish";
 import { Icon } from "./Icon";
+import ConfirmDelete, { deleteRow } from "./ConfirmDelete";
 
 type Loaded = { kind: "ok"; rows: WishRow[] } | { kind: "login" } | { kind: "error"; msg: string } | { kind: "loading" };
 const BAR = "bg-[#ea580c]";
@@ -35,7 +36,7 @@ function Bars({ rows }: { rows: { key: string; label: string; n: number; note?: 
   );
 }
 
-export default function AdminWishes({ onUnauthorized }: { onUnauthorized: () => void }) {
+export default function AdminWishes({ onUnauthorized, canDelete = false }: { onUnauthorized: () => void; canDelete?: boolean }) {
   const [state, setState] = useState<Loaded>({ kind: "loading" });
   const [cat, setCat] = useState<string>("all");
   useEffect(() => {
@@ -48,6 +49,12 @@ export default function AdminWishes({ onUnauthorized }: { onUnauthorized: () => 
   const rows = useMemo(() => (cat === "all" ? all : all.filter((r) => r.category === cat)), [all, cat]);
   const s = useMemo(() => summarizeWishes(rows), [rows]);
   const used = useMemo(() => new Set(all.map((r) => r.category)), [all]);
+
+  const remove = async (id: number) => {
+    const ok = await deleteRow("/api/admin/wishes", id, onUnauthorized);
+    if (ok) setState((st) => (st.kind === "ok" ? { kind: "ok", rows: st.rows.filter((x) => x.id !== id) } : st));
+    return ok;
+  };
 
   const download = () => {
     const blob = new Blob(["\ufeff" + wishesCsv(s)], { type: "text/csv;charset=utf-8" });
@@ -133,7 +140,9 @@ export default function AdminWishes({ onUnauthorized }: { onUnauthorized: () => 
                 <li key={r.id} className="px-4 py-2.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span><b>{r.category === "other" && r.other_text ? `Бусад: ${r.other_text}` : wishLabel(r.category)}</b> · {khorooLabel(r.khoroo)}</span>
-                    <span className="text-xs text-slate-500">{r.how === "gps" ? "байршлаар" : "гараар"} · <time dateTime={r.created_at}>{fmt.format(new Date(r.created_at))}</time></span>
+                    <span className="flex flex-wrap items-center gap-2 text-xs text-slate-500">{r.how === "gps" ? "байршлаар" : "гараар"} · <time dateTime={r.created_at}>{fmt.format(new Date(r.created_at))}</time>
+                      {canDelete && <ConfirmDelete onConfirm={() => remove(r.id)} />}
+                    </span>
                   </div>
                   {r.note && <p className="mt-1 whitespace-pre-wrap break-words text-slate-600">{r.note}</p>}
                 </li>

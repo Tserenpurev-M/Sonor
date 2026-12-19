@@ -1,6 +1,7 @@
 "use client";
 
 // /admin — багийн гишүүд нууц үгээр орж санал хүсэлтийг уншина, «Шийдсэн» гэж тэмдэглэнэ.
+// Хоёр түвшин: үндсэн админ (Tsepu: бүх үйлдэл + устгах) ба багийн админ (устгахаас бусад бүгд).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FEEDBACK_ICONS, FEEDBACK_KINDS, khorooLabel, type FeedbackKind, type FeedbackRow, type FeedbackStatus } from "@/lib/feedback";
 import { getBusinessType } from "@/lib/businessTypes";
@@ -10,6 +11,7 @@ import AdminSurvey from "./AdminSurvey";
 import AdminWishes from "./AdminWishes";
 import BrandLoader from "./BrandLoader";
 import { Icon } from "./Icon";
+import ConfirmDelete, { deleteRow } from "./ConfirmDelete";
 
 type Load = "loading" | "login" | "ready" | "error" | "unavailable";
 type Tab = "survey" | "wishes" | "visits" | "feedback" | "ai";
@@ -24,13 +26,19 @@ const fmt = new Intl.DateTimeFormat("mn-MN", {
   timeZone: "Asia/Ulaanbaatar", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
 });
 
-async function fetchRows(): Promise<{ load: Load; rows?: FeedbackRow[] }> {
+type Role = "owner" | "team";
+
+async function fetchRows(): Promise<{ load: Load; rows?: FeedbackRow[]; role?: Role }> {
   try {
-    const r = await fetch("/api/admin/feedback", { cache: "no-store" });
+    const [r, who] = await Promise.all([
+      fetch("/api/admin/feedback", { cache: "no-store" }),
+      fetch("/api/admin/login", { cache: "no-store" }).then((w) => (w.ok ? w.json() : null)).catch(() => null),
+    ]);
     if (r.status === 401) return { load: "login" };
     if (r.status === 503) return { load: "unavailable" };
     if (!r.ok) return { load: "error" };
-    return { load: "ready", rows: (await r.json()).rows };
+    // Түвшинг мэдэхгүй бол багийн админ гэж үзнэ (устгах товч харуулахгүй — аюулгүй тал)
+    return { load: "ready", rows: (await r.json()).rows, role: who?.role === "owner" ? "owner" : "team" };
   } catch {
     return { load: "error" };
   }
@@ -45,9 +53,12 @@ export default function AdminFeedback() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("survey");
+  const [role, setRole] = useState<Role>("team");
+  const isOwner = role === "owner";
 
-  const apply = useCallback((r: { load: Load; rows?: FeedbackRow[] }) => {
+  const apply = useCallback((r: { load: Load; rows?: FeedbackRow[]; role?: Role }) => {
     if (r.rows) setRows(r.rows);
+    if (r.role) setRole(r.role);
     setLoad(r.load);
   }, []);
   const refresh = useCallback(async () => apply(await fetchRows()), [apply]);
@@ -82,6 +93,12 @@ export default function AdminFeedback() {
     if (r?.status === 401) setLoad("login");
     else if (r?.ok) { const { row: updated } = await r.json(); setRows((rs) => rs.map((x) => (x.id === updated.id ? updated : x))); }
     setBusy(null);
+  };
+
+  const removeFeedback = async (id: number) => {
+    const ok = await deleteRow("/api/admin/feedback", id, () => setLoad("login"));
+    if (ok) setRows((rs) => rs.filter((x) => x.id !== id));
+    return ok;
   };
 
   const counts = useMemo(() => {
@@ -127,7 +144,9 @@ export default function AdminFeedback() {
     <main className="mx-auto w-full max-w-5xl p-4 md:p-6">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black">Админ</h1>
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-black">Админ
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ring-1 ${isOwner ? "bg-violet-50 text-violet-800 ring-violet-200" : "bg-slate-100 text-slate-700 ring-slate-300"}`}>{isOwner ? "Үндсэн админ" : "Багийн админ"}</span>
+          </h1>
           <p className="text-sm text-slate-500">Санал: нийт {counts.all} · шинэ {counts.new} · шийдсэн {counts.done}</p>
         </div>
         <div className="flex gap-2">
@@ -145,8 +164,8 @@ export default function AdminFeedback() {
         ))}
       </nav>
 
-      {tab === "survey" && <AdminSurvey onUnauthorized={toLogin} />}
-      {tab === "wishes" && <AdminWishes onUnauthorized={toLogin} />}
+      {tab === "survey" && <AdminSurvey onUnauthorized={toLogin} canDelete={isOwner} />}
+      {tab === "wishes" && <AdminWishes onUnauthorized={toLogin} canDelete={isOwner} />}
       {tab === "visits" && <AdminAnalytics onUnauthorized={toLogin} />}
       {tab === "ai" && <AdminAi onUnauthorized={toLogin} />}
 
@@ -191,10 +210,13 @@ export default function AdminFeedback() {
                   <div className="flex flex-wrap gap-1.5">
                     {tags.map((t) => <span key={t} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t}</span>)}
                   </div>
+                  <span className="flex flex-wrap items-center gap-2">
+                  {isOwner && <ConfirmDelete onConfirm={() => removeFeedback(r.id)} />}
                   <button type="button" disabled={busy === r.id} onClick={() => toggle(r)}
                     className={`rounded-full px-3 py-1.5 text-sm font-bold ring-1 disabled:opacity-50 ${r.status === "new" ? "bg-emerald-600 text-white ring-emerald-600 dark:hover:bg-emerald-500 hover:bg-emerald-700" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
                     {r.status === "new" ? "✓ Шийдсэн" : "↺ Шинэ болгох"}
                   </button>
+                  </span>
                 </div>
               </li>
             );

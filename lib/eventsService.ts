@@ -1,5 +1,5 @@
 // /api/events (сайтаас ирэх нэргүй үйлдэл) ба /api/admin/analytics (админы хураангуй)-ийн логик.
-import { verifySession } from "./adminAuth.ts";
+import { canAdmin } from "./adminAuth.ts";
 import { cleanEvent, isBot, summarizeEvents, type SiteEvent } from "./analytics.ts";
 import type { Result } from "./feedbackService.ts";
 import { createRateLimiter, type RateLimiter } from "./rateLimit.ts";
@@ -22,8 +22,8 @@ export async function handleEvents(raw: unknown, o: { ip: string; ua: string | n
   return { result: accepted(), rows };
 }
 
-export async function handleAnalytics(o: { session: string | null; password: string | undefined; store: EventStore | null; days: number; now?: number; names?: Record<string, string> }): Promise<Result> {
-  if (!verifySession(o.session, o.password)) return { status: 401, body: { error: "unauthorized" } };
+export async function handleAnalytics(o: { session: string | null; password: string | undefined; teamPassword?: string; store: EventStore | null; days: number; now?: number; names?: Record<string, string> }): Promise<Result> {
+  if (!canAdmin(o.session, o.password, o.teamPassword)) return { status: 401, body: { error: "unauthorized" } };
   if (!o.store) return { status: 503, body: { error: "unavailable" } };
   const days = o.days === 30 ? 30 : 7;
   const now = o.now ?? Date.now();

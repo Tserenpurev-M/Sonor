@@ -24,6 +24,7 @@ function memoryStore(fail = false) {
       r.resolved_at = status === "done" ? new Date().toISOString() : null;
       return r;
     },
+    async remove(id) { const i = rows.findIndex((x) => x.id === id); if (i < 0) return false; rows.splice(i, 1); return true; },
   };
   return { rows, store };
 }

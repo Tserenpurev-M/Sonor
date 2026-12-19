@@ -7,6 +7,8 @@ export interface FeedbackStore {
   insert(row: FeedbackInput): Promise<void>;
   list(f: { kind?: FeedbackKind; status?: FeedbackStatus; limit?: number }): Promise<FeedbackRow[]>;
   setStatus(id: number, status: FeedbackStatus): Promise<FeedbackRow | null>;
+  /** true = устгасан, false = ийм id алга. */
+  remove(id: number): Promise<boolean>;
 }
 
 export class StoreError extends Error {}
@@ -39,6 +41,10 @@ export function supabaseFeedbackStore(url: string, key: string, fetchImpl: typeo
         method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify(body),
       })).json();
       return rows[0] ?? null;
+    },
+    async remove(id) {
+      const rows: unknown[] = await (await call(`?id=eq.${Math.trunc(id)}`, { method: "DELETE", headers: { prefer: "return=representation" } })).json();
+      return rows.length > 0;
     },
   };
 }

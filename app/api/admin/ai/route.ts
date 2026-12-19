@@ -7,6 +7,7 @@ import { opsStoreFromEnv } from "@/lib/server/opsStore";
 const auth = (req: Request) => ({
   session: readCookie(req.headers.get("cookie"), ADMIN_COOKIE),
   password: process.env.FEEDBACK_ADMIN_PASSWORD,
+  teamPassword: process.env.FEEDBACK_TEAM_PASSWORD,
   store: opsStoreFromEnv(),
 });
 const noStore = { "cache-control": "no-store" };

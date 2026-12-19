@@ -12,6 +12,7 @@ import {
 import { getBusinessType } from "@/lib/businessTypes";
 import { surveyFileName, surveyReportRows, surveyReportText, surveyWorkbook } from "@/lib/surveyExport";
 import { Icon } from "./Icon";
+import ConfirmDelete, { deleteRow } from "./ConfirmDelete";
 
 const TARGET = 10; // сегмент тус бүрээс
 const C_BEFORE = "bg-[#0284c7] dark:bg-[#0ea5e9]";
@@ -127,7 +128,7 @@ function SegmentCompare({ rows }: { rows: SurveyRow[] }) {
   );
 }
 
-export default function AdminSurvey({ onUnauthorized }: { onUnauthorized: () => void }) {
+export default function AdminSurvey({ onUnauthorized, canDelete = false }: { onUnauthorized: () => void; canDelete?: boolean }) {
   const [state, setState] = useState<Loaded>({ kind: "loading" });
   const [seg, setSeg] = useState<Segment | "all">("all");
   const [busy, setBusy] = useState<number | null>(null);
@@ -161,6 +162,12 @@ export default function AdminSurvey({ onUnauthorized }: { onUnauthorized: () => 
     await navigator.clipboard?.writeText(`${location.origin}/asuulga`).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
+  };
+
+  const remove = async (id: number) => {
+    const ok = await deleteRow("/api/admin/survey", id, onUnauthorized);
+    if (ok) setState((st) => (st.kind === "ok" ? { kind: "ok", rows: st.rows.filter((x) => x.id !== id) } : st));
+    return ok;
   };
 
   const filterLabel = seg === "all" ? "Бүгд" : segmentLabel(seg);
@@ -266,7 +273,7 @@ export default function AdminSurvey({ onUnauthorized }: { onUnauthorized: () => 
 
       {rows.length > 0 && (
         <details className="mt-6 rounded-2xl ring-1 ring-slate-200" open>
-          <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold">Хариулт бүр ({rows.length}) · сэтгэгдлийг нүүр хуудсанд гаргах</summary>
+          <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold">Хариулт бүр ({rows.length}) · сэтгэгдлийг нүүр хуудсанд гаргах{canDelete ? " · тест хариулт устгах" : ""}</summary>
           <ul className="divide-y divide-slate-100">
             {rows.map((r) => (
               <li key={r.id} className="px-4 py-3 text-sm">
@@ -276,7 +283,10 @@ export default function AdminSurvey({ onUnauthorized }: { onUnauthorized: () => 
                     {r.business && <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs text-orange-800">{getBusinessType(r.business)?.label}</span>}
                     {r.featured && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">Нүүрэнд харагдаж байна</span>}
                   </span>
-                  <time className="text-xs text-slate-500" dateTime={r.created_at}>{fmt.format(new Date(r.created_at))}</time>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <time className="text-xs text-slate-500" dateTime={r.created_at}>{fmt.format(new Date(r.created_at))}</time>
+                    {canDelete && <ConfirmDelete onConfirm={() => remove(r.id)} />}
+                  </span>
                 </div>
                 <dl className="mt-2 grid gap-x-4 gap-y-0.5 text-xs text-slate-600 sm:grid-cols-2">
                   <div><dt className="inline font-bold">Өмнө: </dt><dd className="inline">{optionLabel("before", r.before)}</dd></div>

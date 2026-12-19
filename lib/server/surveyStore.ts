@@ -11,6 +11,9 @@ export interface SurveyStore {
   listFeatured(limit?: number): Promise<SurveyRow[]>;
   insertWish(row: WishInput): Promise<void>;
   listWishes(): Promise<WishRow[]>;
+  /** true = устгасан, false = ийм id алга. */
+  deleteSurvey(id: number): Promise<boolean>;
+  deleteWish(id: number): Promise<boolean>;
 }
 
 export function supabaseSurveyStore(url: string, key: string, fetchImpl: typeof fetch = fetch): SurveyStore {
@@ -27,6 +30,10 @@ export function supabaseSurveyStore(url: string, key: string, fetchImpl: typeof 
     const q = new URLSearchParams({ select: "*", order: "created_at.desc", limit: "2000", ...extra });
     return (await call(`/${table}?${q}`, { method: "GET" })).json();
   };
+  const remove = async (table: string, id: number) => {
+    const rows: unknown[] = await (await call(`/${table}?id=eq.${Math.trunc(id)}`, { method: "DELETE", headers: { prefer: "return=representation" } })).json();
+    return rows.length > 0;
+  };
   return {
     insertSurvey: (row) => insert("survey_responses", row),
     listSurveys: () => list<SurveyRow>("survey_responses"),
@@ -39,6 +46,8 @@ export function supabaseSurveyStore(url: string, key: string, fetchImpl: typeof 
     },
     insertWish: (row) => insert("wishes", row),
     listWishes: () => list<WishRow>("wishes"),
+    deleteSurvey: (id) => remove("survey_responses", id),
+    deleteWish: (id) => remove("wishes", id),
   };
 }
 

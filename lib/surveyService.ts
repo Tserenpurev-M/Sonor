@@ -1,5 +1,6 @@
 // /api/survey, /api/wishes, /api/testimonials, /api/admin/survey|wishes — route-оос салгасан логик (тестлэхэд).
-import { verifySession } from "./adminAuth.ts";
+import { canAdmin, ownerDenied } from "./adminAuth.ts";
+import { deleteById } from "./feedbackService.ts";
 import { createRateLimiter, type RateLimiter } from "./rateLimit.ts";
 import { parseSurvey, summarizeSurvey, toTestimonial, type Testimonial } from "./survey.ts";
 import { parseWish, summarizeWishes } from "./wish.ts";
@@ -63,9 +64,23 @@ export async function handleTestimonials(store: SurveyStore | null): Promise<Res
   }
 }
 
-type Auth = { session: string | null; password: string | undefined; store: SurveyStore | null };
+type Auth = { session: string | null; password: string | undefined; teamPassword?: string; store: SurveyStore | null };
 const guard = (o: Auth): Result | null =>
-  !verifySession(o.session, o.password) ? { status: 401, body: { error: "unauthorized" } } : !o.store ? { status: 503, body: { error: "unavailable" } } : null;
+  !canAdmin(o.session, o.password, o.teamPassword) ? { status: 401, body: { error: "unauthorized" } } : !o.store ? { status: 503, body: { error: "unavailable" } } : null;
+
+/** Тест хариулт устгах — зөвхөн үндсэн админ. */
+export async function handleAdminDeleteSurvey(raw: unknown, o: Auth): Promise<Result> {
+  if (!o.store) return ownerDenied(o.session, o.password, o.teamPassword) ?? { status: 503, body: { error: "unavailable" } };
+  const store = o.store;
+  return deleteById(raw, o, "survey", (id) => store.deleteSurvey(id));
+}
+
+/** Тест хүсэл устгах — зөвхөн үндсэн админ. */
+export async function handleAdminDeleteWish(raw: unknown, o: Auth): Promise<Result> {
+  if (!o.store) return ownerDenied(o.session, o.password, o.teamPassword) ?? { status: 503, body: { error: "unavailable" } };
+  const store = o.store;
+  return deleteById(raw, o, "wish", (id) => store.deleteWish(id));
+}
 
 export async function handleAdminSurvey(o: Auth): Promise<Result> {
   const bad = guard(o);
