@@ -10,6 +10,7 @@ import {
   type Segment, type SurveyRow, type SurveySummary,
 } from "@/lib/survey";
 import { getBusinessType } from "@/lib/businessTypes";
+import { surveyFileName, surveyReportRows, surveyReportText, surveyWorkbook } from "@/lib/surveyExport";
 import { Icon } from "./Icon";
 
 const TARGET = 10; // сегмент тус бүрээс
@@ -131,6 +132,7 @@ export default function AdminSurvey({ onUnauthorized }: { onUnauthorized: () => 
   const [seg, setSeg] = useState<Segment | "all">("all");
   const [busy, setBusy] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [reportCopied, setReportCopied] = useState<"ok" | "fail" | null>(null);
 
   const load = useCallback(async () => {
     const l = await fetchRows();
@@ -161,6 +163,24 @@ export default function AdminSurvey({ onUnauthorized }: { onUnauthorized: () => 
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const filterLabel = seg === "all" ? "Бүгд" : segmentLabel(seg);
+
+  const copyReport = async () => {
+    const text = surveyReportText(surveyReportRows(s, filterLabel));
+    const ok = await navigator.clipboard?.writeText(text).then(() => true, () => false);
+    setReportCopied(ok ? "ok" : "fail");
+    setTimeout(() => setReportCopied(null), 2200);
+  };
+
+  const downloadExcel = () => {
+    const blob = new Blob([surveyWorkbook(rows, filterLabel) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = surveyFileName();
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
   if (state.kind === "loading") return <section className="mb-6 h-48 animate-pulse rounded-3xl bg-white ring-1 ring-slate-200" aria-label="Асуумж ачаалж байна" />;
   if (state.kind === "error") return <section className="mb-6 rounded-3xl bg-white p-4 text-sm text-slate-600 ring-1 ring-slate-200">{state.msg} <button type="button" onClick={load} className="font-bold text-sky-700 underline">Дахин</button></section>;
   if (state.kind === "login") return null;
@@ -173,6 +193,14 @@ export default function AdminSurvey({ onUnauthorized }: { onUnauthorized: () => 
         <h2 className="flex items-center gap-1.5 text-lg font-black"><Icon name="clipboard" className="h-4 w-4 text-orange-600" />Хэрэглээний дараах асуумж</h2>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={copyLink} className="rounded-full px-3 py-1.5 text-xs font-bold text-sky-700 ring-1 ring-sky-300 hover:bg-sky-50">{copied ? "✓ Хуулсан" : "Асуумжийн линк хуулах"}</button>
+          <button type="button" onClick={copyReport} disabled={!rows.length} title="Excel, Google Sheets эсвэл чат руу наана"
+            className="rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50">
+            {reportCopied === "ok" ? "✓ Тайлан хуулсан" : reportCopied === "fail" ? "Хуулж чадсангүй" : "Тайлан хуулах"}
+          </button>
+          <button type="button" onClick={downloadExcel} disabled={!rows.length} title="Тайлан + хариулт бүр, .xlsx"
+            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-emerald-700 hover:bg-emerald-800 disabled:opacity-50">
+            <Icon name="download" className="h-3.5 w-3.5" />Excel татах
+          </button>
           <div role="radiogroup" aria-label="Хэрэглэгчийн төрөл" className="flex gap-1 rounded-xl bg-slate-100 p-1">
             <button type="button" role="radio" aria-checked={seg === "all"} onClick={() => setSeg("all")} className={chip(seg === "all")}>Бүгд</button>
             <button type="button" role="radio" aria-checked={seg === "sme"} onClick={() => setSeg("sme")} className={chip(seg === "sme")}>ЖДҮ</button>
