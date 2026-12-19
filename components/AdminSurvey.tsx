@@ -33,8 +33,8 @@ function Bars({ rows, color, total }: { rows: { label: string; n: number }[]; co
   return (
     <ul className="space-y-1.5">
       {rows.map((r) => (
-        <li key={r.label} className="group grid grid-cols-[minmax(0,15rem)_1fr_3.5rem] items-center gap-2 text-sm" title={`${r.label}: ${r.n} хүн (${pct(r.n, total)}%)`}>
-          <span className="truncate text-slate-700">{r.label}</span>
+        <li key={r.label} className="group grid grid-cols-[1fr_3.5rem] items-center gap-x-2 gap-y-0.5 text-sm sm:grid-cols-[minmax(0,15rem)_1fr_3.5rem]" title={`${r.label}: ${r.n} хүн (${pct(r.n, total)}%)`}>
+          <span className="col-span-2 break-words leading-snug text-slate-700 sm:col-span-1">{r.label}</span>
           <span className="h-3 rounded-r bg-slate-100">
             <span className={`block h-full rounded-r ${color} transition-all group-hover:opacity-80`} style={{ width: r.n ? `${Math.max(3, (r.n / max) * 100)}%` : 0 }} />
           </span>

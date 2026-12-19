@@ -25,8 +25,8 @@ function Bars({ rows }: { rows: { key: string; label: string; n: number; note?: 
   return (
     <ul className="space-y-1.5">
       {rows.map((r) => (
-        <li key={r.key} className="group grid grid-cols-[minmax(0,12rem)_1fr_auto] items-center gap-2 text-sm" title={`${r.label}: ${r.n}`}>
-          <span className="truncate">{r.label}{r.note && <span className="ml-1 text-xs text-slate-500">· {r.note}</span>}</span>
+        <li key={r.key} className="group grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-0.5 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]" title={`${r.label}: ${r.n}`}>
+          <span className="col-span-2 break-words leading-snug sm:col-span-1">{r.label}{r.note && <span className="ml-1 text-xs text-slate-500">· {r.note}</span>}</span>
           <span className="h-3 rounded-r bg-slate-100"><span className={`block h-full rounded-r ${BAR} group-hover:opacity-80`} style={{ width: r.n ? `${Math.max(3, (r.n / max) * 100)}%` : 0 }} /></span>
           <span className="tabular-nums font-bold">{r.n}</span>
         </li>
