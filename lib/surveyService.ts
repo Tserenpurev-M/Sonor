@@ -2,7 +2,7 @@
 import { canAdmin, ownerDenied } from "./adminAuth.ts";
 import { deleteById } from "./feedbackService.ts";
 import { createRateLimiter, type RateLimiter } from "./rateLimit.ts";
-import { parseSurvey, summarizeSurvey, toTestimonial, type Testimonial } from "./survey.ts";
+import { parseSurvey, parseTestimonialEdit, summarizeSurvey, toTestimonial, type Testimonial } from "./survey.ts";
 import { parseWish, summarizeWishes } from "./wish.ts";
 import type { SurveyStore } from "./server/surveyStore.ts";
 import type { Result } from "./feedbackService.ts";
@@ -100,6 +100,25 @@ export async function handleAdminFeature(raw: unknown, o: Auth): Promise<Result>
   try {
     const row = await o.store!.setFeatured(id, b.featured);
     return row ? { status: 200, body: { row } } : { status: 404, body: { error: "not_found_or_no_consent" } };
+  } catch { return { status: 502, body: { error: "store_failed" } }; }
+}
+
+/** Нүүрний сэтгэгдлийн бичвэр засах — зөвхөн үндсэн админ (Tsepu 12-21). Эх бичвэр хадгалагдана. */
+export async function handleAdminEditSurvey(raw: unknown, o: Auth): Promise<Result> {
+  const denied = ownerDenied(o.session, o.password, o.teamPassword);
+  if (denied) return denied;
+  if (!o.store) return { status: 503, body: { error: "unavailable" } };
+  const id = Number((raw as { id?: unknown } | null)?.id);
+  if (!Number.isSafeInteger(id) || id < 1) return { status: 400, body: { error: "invalid" } };
+  try {
+    const row = await o.store.getSurvey(id);
+    if (!row) return { status: 404, body: { error: "not_found" } };
+    const p = parseTestimonialEdit(raw, row);
+    if (!p.ok) return { status: p.error === "no_original" ? 409 : 400, body: { error: p.error } };
+    const saved = await o.store.setEdit(id, p.value);
+    if (!saved) return { status: 404, body: { error: "not_found_or_no_consent" } };
+    console.info(`[admin-edit] owner edited survey #${id}`);
+    return { status: 200, body: { row: saved } };
   } catch { return { status: 502, body: { error: "store_failed" } }; }
 }
 

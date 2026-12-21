@@ -17,6 +17,8 @@ function mem() {
     async listSurveys() { return surveys; },
     async setFeatured(id, featured) { const r = surveys.find((x) => x.id === id && x.consent); if (!r) return null; r.featured = featured; return r; },
     async listFeatured() { return surveys.filter((r) => r.featured && r.consent && r.comment); },
+    async getSurvey(id) { return surveys.find((x) => x.id === id) ?? null; },
+    async setEdit(id, edit) { const r = surveys.find((x) => x.id === id && x.consent); if (!r) return null; Object.assign(r, edit); return r; },
     async insertWish(r: WishInput) { wishes.push({ ...r, id: wishes.length + 1, created_at: new Date().toISOString() }); },
     async listWishes() { return wishes; },
     async deleteSurvey(id) { const i = surveys.findIndex((x) => x.id === id); if (i < 0) return false; surveys.splice(i, 1); return true; },

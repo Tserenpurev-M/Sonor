@@ -1,12 +1,15 @@
 // Асуумж (survey_responses) ба хүслийн жагсаалт (wishes) — Supabase «bairshil-feedback».
 // RLS асаалттай, policy байхгүй → зөвхөн сервер secret түлхүүрээр (FEEDBACK_SUPABASE_*).
-import type { SurveyInput, SurveyRow } from "../survey.ts";
+import type { SurveyInput, SurveyRow, TestimonialEdit } from "../survey.ts";
 import type { WishInput, WishRow } from "../wish.ts";
 
 export interface SurveyStore {
   insertSurvey(row: SurveyInput): Promise<void>;
   listSurveys(): Promise<SurveyRow[]>;
   setFeatured(id: number, featured: boolean): Promise<SurveyRow | null>;
+  getSurvey(id: number): Promise<SurveyRow | null>;
+  /** Үндсэн админы засвар (эх баганыг өөрчлөхгүй). Зөвшөөрөлгүй / алга → null. */
+  setEdit(id: number, edit: TestimonialEdit): Promise<SurveyRow | null>;
   /** Нүүр хуудсанд: зөвшөөрсөн + админ сонгосон. */
   listFeatured(limit?: number): Promise<SurveyRow[]>;
   insertWish(row: WishInput): Promise<void>;
@@ -41,6 +44,18 @@ export function supabaseSurveyStore(url: string, key: string, fetchImpl: typeof 
     async setFeatured(id, featured) {
       const rows: SurveyRow[] = await (await call(`/survey_responses?id=eq.${Math.trunc(id)}&consent=eq.true`, {
         method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ featured }),
+      })).json();
+      return rows[0] ?? null;
+    },
+    async getSurvey(id) {
+      const rows = await list<SurveyRow>("survey_responses", { id: `eq.${Math.trunc(id)}`, limit: "1" });
+      return rows[0] ?? null;
+    },
+    async setEdit(id, edit) {
+      const edited = edit.comment_edited || edit.display_name_edited || edit.display_role_edited;
+      const rows: SurveyRow[] = await (await call(`/survey_responses?id=eq.${Math.trunc(id)}&consent=eq.true`, {
+        method: "PATCH", headers: { prefer: "return=representation" },
+        body: JSON.stringify({ ...edit, edited_at: edited ? new Date().toISOString() : null }),
       })).json();
       return rows[0] ?? null;
     },

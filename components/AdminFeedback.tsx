@@ -164,7 +164,7 @@ export default function AdminFeedback() {
         ))}
       </nav>
 
-      {tab === "survey" && <AdminSurvey onUnauthorized={toLogin} canDelete={isOwner} />}
+      {tab === "survey" && <AdminSurvey onUnauthorized={toLogin} canDelete={isOwner} canEdit={isOwner} />}
       {tab === "wishes" && <AdminWishes onUnauthorized={toLogin} canDelete={isOwner} />}
       {tab === "visits" && <AdminAnalytics onUnauthorized={toLogin} />}
       {tab === "ai" && <AdminAi onUnauthorized={toLogin} />}

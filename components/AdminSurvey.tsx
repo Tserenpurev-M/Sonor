@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AFTER, BEFORE, CHOICE_QUESTIONS, SCALE_HIGH, SCALE_MAX, SCALE_QUESTIONS, SEGMENTS,
-  hoursLabel, methodLabel, optionLabel, segmentLabel, summarizeSurvey,
+  COMMENT_MAX, NAME_MAX, ROLE_MAX, hoursLabel, isEdited, methodLabel, optionLabel, segmentLabel, shownText, summarizeSurvey,
   type Segment, type SurveyRow, type SurveySummary,
 } from "@/lib/survey";
 import { getBusinessType } from "@/lib/businessTypes";
@@ -128,10 +128,58 @@ function SegmentCompare({ rows }: { rows: SurveyRow[] }) {
   );
 }
 
-export default function AdminSurvey({ onUnauthorized, canDelete = false }: { onUnauthorized: () => void; canDelete?: boolean }) {
+const ERR_EDIT: Record<string, string> = {
+  owner_only: "Засах эрх зөвхөн үндсэн админд байна.",
+  empty_comment: "Сэтгэгдлийг хоосон болгох боломжгүй. Нуух бол «Нүүрнээс хасах».",
+  too_long: "Хэт урт байна.",
+  no_original: "Хэрэглэгч нэр/албан тушаал бичээгүй тул нэмэх боломжгүй.",
+};
+
+/** Үндсэн админы засвар (Tsepu 12-21): үгийн алдаа, том/жижиг үсэг. Эх бичвэр өгөгдлийн санд хэвээр үлдэнэ. */
+function EditTestimonial({ r, onSaved, onCancel, onUnauthorized }: { r: SurveyRow; onSaved: (row: SurveyRow) => void; onCancel: () => void; onUnauthorized: () => void }) {
+  const shown = shownText(r);
+  const [comment, setComment] = useState(shown.comment ?? "");
+  const [name, setName] = useState(shown.name ?? "");
+  const [role, setRole] = useState(shown.role ?? "");
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const send = async (body: Record<string, unknown>) => {
+    setSaving(true); setErr(null);
+    const res = await fetch("/api/admin/survey", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: r.id, ...body }) }).catch(() => null);
+    setSaving(false);
+    if (res?.status === 401) return onUnauthorized();
+    const b = await res?.json().catch(() => null);
+    if (res?.ok && b?.row) return onSaved(b.row);
+    setErr(ERR_EDIT[b?.error] ?? "Хадгалж чадсангүй. Дахин оролдоно уу.");
+  };
+  const input = "w-full rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500";
+
+  return (
+    <form className="mt-2 space-y-2 rounded-xl bg-sky-50/60 p-3 ring-1 ring-sky-200" onSubmit={(e) => { e.preventDefault(); send({ comment, name, role }); }}>
+      <label className="block text-xs font-bold text-slate-700">Сэтгэгдэл
+        <textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={COMMENT_MAX} rows={4} className={`${input} mt-1 font-normal`} />
+      </label>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {r.display_name && <label className="block text-xs font-bold text-slate-700">Нэр<input value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} className={`${input} mt-1 font-normal`} /></label>}
+        {r.display_role && <label className="block text-xs font-bold text-slate-700">Албан тушаал<input value={role} onChange={(e) => setRole(e.target.value)} maxLength={ROLE_MAX} className={`${input} mt-1 font-normal`} /></label>}
+      </div>
+      <p className="text-xs text-slate-500">Хэрэглэгчийн эх бичвэр устахгүй — доор «Эх бичвэр»-ээс үргэлж харагдана. Нүүр хуудсанд ~5 минутын дотор шинэчлэгдэнэ.</p>
+      {err && <p role="alert" className="text-xs font-bold text-red-700">{err}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={saving} className="rounded-full bg-sky-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-800 disabled:opacity-50">{saving ? "Хадгалж байна…" : "Хадгалах"}</button>
+        <button type="button" disabled={saving} onClick={onCancel} className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Болих</button>
+        {isEdited(r) && <button type="button" disabled={saving} onClick={() => send({ comment: null, name: null, role: null })} className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Эх бичвэр рүү буцаах</button>}
+      </div>
+    </form>
+  );
+}
+
+export default function AdminSurvey({ onUnauthorized, canDelete = false, canEdit = false }: { onUnauthorized: () => void; canDelete?: boolean; canEdit?: boolean }) {
   const [state, setState] = useState<Loaded>({ kind: "loading" });
   const [seg, setSeg] = useState<Segment | "all">("all");
   const [busy, setBusy] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [reportCopied, setReportCopied] = useState<"ok" | "fail" | null>(null);
 
@@ -273,7 +321,7 @@ export default function AdminSurvey({ onUnauthorized, canDelete = false }: { onU
 
       {rows.length > 0 && (
         <details className="mt-6 rounded-2xl ring-1 ring-slate-200" open>
-          <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold">Хариулт бүр ({rows.length}) · сэтгэгдлийг нүүр хуудсанд гаргах{canDelete ? " · тест хариулт устгах" : ""}</summary>
+          <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold">Хариулт бүр ({rows.length}) · сэтгэгдлийг нүүр хуудсанд гаргах{canEdit ? " · засах" : ""}{canDelete ? " · тест хариулт устгах" : ""}</summary>
           <ul className="divide-y divide-slate-100">
             {rows.map((r) => (
               <li key={r.id} className="px-4 py-3 text-sm">
@@ -296,22 +344,45 @@ export default function AdminSurvey({ onUnauthorized, canDelete = false }: { onU
                   <div><dt className="inline font-bold">Дахин: </dt><dd className="inline">{optionLabel("reuse", r.reuse)}</dd></div>
                   {r.methods.length > 0 && <div className="sm:col-span-2"><dt className="inline font-bold">Өмнө нь: </dt><dd className="inline">{r.methods.map(methodLabel).join("; ")}</dd></div>}
                 </dl>
-                {r.comment && (
+                {r.comment && (() => {
+                  const t = shownText(r), edited = isEdited(r);
+                  return (
                   <div className="mt-2 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
-                    <p className="whitespace-pre-wrap break-words">{r.comment}</p>
+                    {editing === r.id ? (
+                      <EditTestimonial r={r} onUnauthorized={onUnauthorized} onCancel={() => setEditing(null)}
+                        onSaved={(row) => { setState((st) => (st.kind === "ok" ? { kind: "ok", rows: st.rows.map((x) => (x.id === row.id ? row : x)) } : st)); setEditing(null); }} />
+                    ) : (
+                      <p className="whitespace-pre-wrap break-words">{t.comment}</p>
+                    )}
+                    {edited && editing !== r.id && (
+                      <details className="mt-2 text-xs text-slate-500">
+                        <summary className="cursor-pointer select-none"><span className="rounded-full bg-sky-50 px-2 py-0.5 font-bold text-sky-800">Засварласан</span>{r.edited_at ? <> · {fmt.format(new Date(r.edited_at))}</> : null} · Эх бичвэр</summary>
+                        <p className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-white p-2 ring-1 ring-slate-200">{r.comment}</p>
+                        {(r.display_name_edited || r.display_role_edited) && <p className="mt-1">Эх нэр: {[r.display_name, r.display_role].filter(Boolean).join(", ")}</p>}
+                      </details>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs text-slate-500">
-                        {r.consent ? <>Нийтлэхийг зөвшөөрсөн{r.display_name || r.display_role ? <> · {[r.display_name, r.display_role].filter(Boolean).join(", ")}</> : " · нэргүй"}</> : "Нийтлэхийг зөвшөөрөөгүй — нүүрэнд гаргах боломжгүй"}
+                        {r.consent ? <>Нийтлэхийг зөвшөөрсөн{t.name || t.role ? <> · {[t.name, t.role].filter(Boolean).join(", ")}</> : " · нэргүй"}</> : "Нийтлэхийг зөвшөөрөөгүй — нүүрэнд гаргах боломжгүй"}
                       </span>
                       {r.consent && (
-                        <button type="button" disabled={busy === r.id} onClick={() => feature(r)}
-                          className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 disabled:opacity-50 ${r.featured ? "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50" : "bg-emerald-600 text-white ring-emerald-600 hover:bg-emerald-700"}`}>
-                          {r.featured ? "Нүүрнээс хасах" : "Нүүрэнд харуулах"}
-                        </button>
+                        <span className="flex flex-wrap gap-2">
+                          {canEdit && editing !== r.id && (
+                            <button type="button" onClick={() => setEditing(r.id)}
+                              className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
+                              <Icon name="pencil" className="h-3.5 w-3.5" />Засах
+                            </button>
+                          )}
+                          <button type="button" disabled={busy === r.id} onClick={() => feature(r)}
+                            className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 disabled:opacity-50 ${r.featured ? "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50" : "bg-emerald-600 text-white ring-emerald-600 hover:bg-emerald-700"}`}>
+                            {r.featured ? "Нүүрнээс хасах" : "Нүүрэнд харуулах"}
+                          </button>
+                        </span>
                       )}
                     </div>
                   </div>
-                )}
+                  );
+                })()}
               </li>
             ))}
           </ul>

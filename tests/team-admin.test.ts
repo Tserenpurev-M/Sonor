@@ -30,6 +30,7 @@ function stores() {
   };
   const survey: SurveyStore = {
     async insertSurvey() {}, async listSurveys() { return sv; }, async listFeatured() { return []; },
+    async getSurvey(id) { return sv.find((x) => x.id === id) ?? null; }, async setEdit() { return null; },
     async setFeatured(id, featured) { const r = sv.find((x) => x.id === id && x.consent); if (!r) return null; r.featured = featured; return r; },
     async insertWish() {}, async listWishes() { return ws; },
     async deleteSurvey(id) { return drop(sv, id); }, async deleteWish(id) { return drop(ws, id); },

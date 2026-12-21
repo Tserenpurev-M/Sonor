@@ -84,7 +84,17 @@ export interface SurveyInput {
   display_role: string | null;
 }
 
-export interface SurveyRow extends SurveyInput { id: number; created_at: string; featured: boolean }
+export interface SurveyRow extends SurveyInput {
+  id: number; created_at: string; featured: boolean;
+  /** Үндсэн админы засвар (Tsepu 12-21). null/байхгүй = засваргүй → эх бичвэр. Эх баганууд өөрчлөгдөхгүй. */
+  comment_edited?: string | null;
+  display_name_edited?: string | null;
+  display_role_edited?: string | null;
+  edited_at?: string | null;
+}
+
+/** Засвар хадгалах утга: null = эх рүү буцаах. */
+export interface TestimonialEdit { comment_edited: string | null; display_name_edited: string | null; display_role_edited: string | null }
 
 /** Нүүр хуудсанд харагдах хэсэг (админ «Нүүрэнд харуулах» дарсан, хэрэглэгч зөвшөөрсөн). */
 export interface Testimonial { id: number; comment: string; name: string | null; role: string | null; segment: Segment }
@@ -210,7 +220,46 @@ export const segmentLabel = (s: string) => SEGMENTS.find((x) => x.id === s)?.lab
 export const optionLabel = (key: ChoiceKey, id: string) => CHOICE_QUESTIONS.find((q) => q.key === key)?.options.find((o) => o.id === id)?.label ?? id;
 export const methodLabel = (id: string) => METHODS.find((m) => m.id === id)?.label ?? id;
 
+/** Нүүрэнд харагдах бичвэр: засвар байвал засвар, үгүй бол хэрэглэгчийн эх бичвэр. */
+export function shownText(r: SurveyRow): { comment: string | null; name: string | null; role: string | null } {
+  return {
+    comment: r.comment ? (r.comment_edited || r.comment) : null,
+    name: r.display_name ? (r.display_name_edited || r.display_name) : null,
+    role: r.display_role ? (r.display_role_edited || r.display_role) : null,
+  };
+}
+export const isEdited = (r: SurveyRow) => !!(r.comment_edited || r.display_name_edited || r.display_role_edited);
+
 export function toTestimonial(r: SurveyRow): Testimonial | null {
   if (!r.featured || !r.consent || !r.comment) return null;
-  return { id: r.id, comment: r.comment, name: r.display_name, role: r.display_role, segment: r.segment };
+  const t = shownText(r);
+  return { id: r.id, comment: t.comment!, name: t.name, role: t.role, segment: r.segment };
+}
+
+export type EditParse = { ok: true; id: number; value: TestimonialEdit } | { ok: false; error: "invalid" | "too_long" | "no_original" | "empty_comment" };
+
+/**
+ * Үндсэн админы засвар шалгана. Талбар бүр: эх бичвэртэй ижил эсвэл хоосон → null (эх рүү буцна).
+ * Нэр/албан тушаалыг зөвхөн хэрэглэгч бичсэн бол засна — нэр зохиож нэмэхгүй.
+ * Сэтгэгдлийг хоосон болгох боломжгүй (нуух бол «Нүүрнээс хасах»).
+ */
+export function parseTestimonialEdit(raw: unknown, row: SurveyRow): EditParse {
+  if (!raw || typeof raw !== "object") return { ok: false, error: "invalid" };
+  const o = raw as Record<string, unknown>;
+  if (!row.consent || !row.comment) return { ok: false, error: "no_original" };
+  const field = (v: unknown, original: string | null, max: number, oneLine: boolean): string | null | "invalid" | "too_long" | "no_original" => {
+    if (v == null) return null;
+    if (typeof v !== "string") return "invalid";
+    let s = cleanMessage(v);
+    if (oneLine) s = s.replace(/\s+/g, " ");
+    if (!s || s === original) return null;
+    if (original == null) return "no_original";
+    return [...s].length > max ? "too_long" : s;
+  };
+  if (typeof o.comment === "string" && cleanMessage(o.comment) === "") return { ok: false, error: "empty_comment" };
+  const c = field(o.comment, row.comment, COMMENT_MAX, false);
+  const n = field(o.name, row.display_name, NAME_MAX, true);
+  const r = field(o.role, row.display_role, ROLE_MAX, true);
+  for (const x of [c, n, r]) if (x === "invalid" || x === "too_long" || x === "no_original") return { ok: false, error: x };
+  return { ok: true, id: row.id, value: { comment_edited: c, display_name_edited: n, display_role_edited: r } };
 }
